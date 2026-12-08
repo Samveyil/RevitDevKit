@@ -28,10 +28,10 @@
     <value>Открывать панель консоли после запуска DLL</value>
   </data>
   <data name="OpenOnProblems" xml:space="preserve">
-    <value>При ошибках</value>
+    <value>При ошибках и предупреждениях</value>
   </data>
   <data name="OpenOnProblemsToolTip" xml:space="preserve">
-    <value>Исключение или предупреждения Revit</value>
+    <value>Ошибка или предупреждения Revit</value>
   </data>
   <data name="OpenOnOutput" xml:space="preserve">
     <value>При любом выводе</value>
@@ -43,16 +43,16 @@
     <value>Всегда</value>
   </data>
   <data name="OpenNever" xml:space="preserve">
-    <value>Никогда</value>
+    <value>Только при ошибках</value>
   </data>
   <data name="OpenNeverToolTip" xml:space="preserve">
-    <value>Только кнопкой Console на ленте</value>
+    <value>Исключение, не найденная команда или DLL, которая не загрузилась. Ошибки открывают консоль при любом выборе</value>
   </data>
   <data name="OpenPaneToolTip" xml:space="preserve">
     <value>Открывать консоль после запуска DLL: {0}</value>
   </data>
   <data name="OpenPaneOnProblems" xml:space="preserve">
-    <value>при ошибках</value>
+    <value>при ошибках и предупреждениях</value>
   </data>
   <data name="OpenPaneOnOutput" xml:space="preserve">
     <value>при выводе</value>
@@ -61,7 +61,7 @@
     <value>всегда</value>
   </data>
   <data name="OpenPaneNever" xml:space="preserve">
-    <value>никогда</value>
+    <value>только при ошибках</value>
   </data>
   <data name="ClearOnRun" xml:space="preserve">
     <value>Чистить консоль</value>

@@ -279,12 +279,14 @@ namespace RevitDevKit.UI.DllRunner
             catch (Exception ex)
             {
                 ConsoleOutput.Exception(ex, string.Format(ExplorerStrings.LoadFailed, path));
+                ShowConsolePane();
                 return;
             }
 
             if (target == null)
             {
                 ConsoleOutput.Error(missing + ExplorerStrings.RefreshCommandList);
+                ShowConsolePane();
                 return;
             }
 
@@ -322,9 +324,14 @@ namespace RevitDevKit.UI.DllRunner
             catch (Exception ex)
             {
                 ConsoleOutput.Exception(ex, ExplorerStrings.RunHandOverFailed);
+                ShowConsolePane();
                 IsRunning = false;
             }
         }
+
+        // A run that fails before it starts writes its error from this window, so the pane opens as for a failed run,
+        // whatever ConsoleOptions.OpenPane says. Showing it needs an API context, which this window's clicks lack.
+        private static void ShowConsolePane() => RevitTaskRunner.Post(ConsolePane.TryShow);
 
         private static RunTarget Resolve(string path, string typeName) =>
             EntryPointResolver.FindAll(CachedAssemblyLoader.Load(path).Assembly, includeMethods: false)

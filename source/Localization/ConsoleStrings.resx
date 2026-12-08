@@ -28,10 +28,10 @@
     <value>Open the console pane after a DLL runs</value>
   </data>
   <data name="OpenOnProblems" xml:space="preserve">
-    <value>On errors</value>
+    <value>On errors and warnings</value>
   </data>
   <data name="OpenOnProblemsToolTip" xml:space="preserve">
-    <value>An exception, or Revit warnings</value>
+    <value>An error, or Revit warnings</value>
   </data>
   <data name="OpenOnOutput" xml:space="preserve">
     <value>On any output</value>
@@ -43,17 +43,17 @@
     <value>Always</value>
   </data>
   <data name="OpenNever" xml:space="preserve">
-    <value>Never</value>
+    <value>Only on errors</value>
   </data>
   <data name="OpenNeverToolTip" xml:space="preserve">
-    <value>Only with the Console button on the ribbon</value>
+    <value>An exception, a missing command or a DLL that does not load. Errors open the console whatever is chosen here</value>
   </data>
   <data name="OpenPaneToolTip" xml:space="preserve">
     <value>Open the console after a DLL runs: {0}</value>
     <comment>{0}: one of OpenPaneOn...</comment>
   </data>
   <data name="OpenPaneOnProblems" xml:space="preserve">
-    <value>on errors</value>
+    <value>on errors and warnings</value>
   </data>
   <data name="OpenPaneOnOutput" xml:space="preserve">
     <value>on output</value>
@@ -62,7 +62,7 @@
     <value>always</value>
   </data>
   <data name="OpenPaneNever" xml:space="preserve">
-    <value>never</value>
+    <value>only on errors</value>
   </data>
   <data name="ClearOnRun" xml:space="preserve">
     <value>Clear console</value>

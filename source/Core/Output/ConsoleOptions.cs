@@ -2,10 +2,11 @@ using System;
 
 namespace RevitDevKit.Core.Output
 {
-    // When a run from Add-in Explorer or Repeat Last opens the console pane.
+    // When a run from Add-in Explorer or Repeat Last opens the console pane, besides a failed run, which always opens it.
+    // The names are kept as they are in settings.json.
     public enum ConsolePaneOpening
     {
-        // It failed, or Revit or the command wrote a warning or an error.
+        // Revit or the command wrote a warning or an error.
         OnProblems,
 
         // As OnProblems, or the command wrote anything at all.
@@ -13,7 +14,7 @@ namespace RevitDevKit.Core.Output
 
         Always,
 
-        // Only the Console button opens it.
+        // Only a failed run opens it.
         Never
     }
 
@@ -64,15 +65,18 @@ namespace RevitDevKit.Core.Output
             }
         }
 
-        // Whether a finished run opens the console pane under OpenPane.
+        // Whether a finished run opens the console pane. A failed run always does, whatever OpenPane says: with the pane
+        // closed the command would seem to do nothing. OpenPane decides about warnings and other output.
         public static bool ShouldOpenPane(bool failed, bool hasProblems, bool hasOutput)
         {
+            if (failed) return true;
+
             switch (_openPane)
             {
                 case ConsolePaneOpening.Always: return true;
                 case ConsolePaneOpening.Never: return false;
-                case ConsolePaneOpening.OnOutput: return failed || hasProblems || hasOutput;
-                default: return failed || hasProblems;
+                case ConsolePaneOpening.OnOutput: return hasProblems || hasOutput;
+                default: return hasProblems;
             }
         }
 
