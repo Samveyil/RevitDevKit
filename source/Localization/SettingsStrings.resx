@@ -21,9 +21,6 @@
   <data name="ThemeAuto" xml:space="preserve">
     <value>As in Revit</value>
   </data>
-  <data name="ThemeAutoToolTip" xml:space="preserve">
-    <value>Dark when Revit's theme is dark, from Revit 2024 on</value>
-  </data>
   <data name="ThemeLight" xml:space="preserve">
     <value>Light</value>
   </data>
@@ -35,9 +32,6 @@
   </data>
   <data name="LanguageAuto" xml:space="preserve">
     <value>As in Revit</value>
-  </data>
-  <data name="LanguageAutoToolTip" xml:space="preserve">
-    <value>Russian in a Russian Revit, English in any other</value>
   </data>
   <data name="LanguageEnglish" xml:space="preserve">
     <value>English</value>

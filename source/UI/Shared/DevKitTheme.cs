@@ -63,10 +63,15 @@ namespace RevitDevKit.UI.Shared
         };
 
         private static bool _revitDark;
+        private static bool _announcedRevitDark;
 
+        // The windows' theme, as the settings menu says.
         public static bool IsDark { get; private set; }
 
-        // Raised on the UI thread when the theme changes while Revit runs.
+        // Revit's own theme, which the console pane always has: docked among Revit's panels, it looks like them.
+        public static bool IsRevitDark => _revitDark;
+
+        // Raised on the UI thread when the windows' theme or Revit's changes while Revit runs.
         public static event Action Changed;
 
         public static void Initialize(UIControlledApplication application)
@@ -114,17 +119,25 @@ namespace RevitDevKit.UI.Shared
         {
             var setting = DevKitSettings.ThemeSetting;
             var dark = setting == Dark || setting != Light && _revitDark;
-            if (dark == IsDark) return;
+            if (dark == IsDark && _revitDark == _announcedRevitDark) return;
 
             IsDark = dark;
+            _announcedRevitDark = _revitDark;
             Changed?.Invoke();
         }
 
-        // The window's or the page's theme, now and after every change until it closes.
-        public static void Attach(FrameworkElement root)
+        // The window's or the page's theme, now and after every change until it closes. followRevit: Revit's theme
+        // whatever the settings say, for the console pane.
+        public static void Attach(FrameworkElement root, bool followRevit = false)
         {
-            Apply(root.Resources);
-            Track(root, () => Apply(root.Resources), applyNow: false);
+            Apply(root.Resources, followRevit ? IsRevitDark : IsDark);
+            if (root is Window window) TitleBar.Follow(window);
+
+            Track(root, () =>
+            {
+                Apply(root.Resources, followRevit ? IsRevitDark : IsDark);
+                if (root is Window w) TitleBar.Apply(w);
+            }, applyNow: false);
         }
 
         // apply runs on Loaded and on every theme change while the element is loaded: an element that leaves the tree
@@ -188,13 +201,13 @@ namespace RevitDevKit.UI.Shared
             popup.BorderBrush = Frozen(Rgb(0x4E555E));
         }
 
-        private static void Apply(ResourceDictionary resources)
+        private static void Apply(ResourceDictionary resources, bool dark)
         {
             foreach (var theme in Themes(resources))
-                theme.BaseTheme = IsDark ? BaseTheme.Dark : BaseTheme.Light;
+                theme.BaseTheme = dark ? BaseTheme.Dark : BaseTheme.Light;
 
             foreach (var pair in Palette)
-                resources[pair.Key] = Frozen(IsDark ? pair.Value.Dark : pair.Value.Light);
+                resources[pair.Key] = Frozen(dark ? pair.Value.Dark : pair.Value.Light);
         }
 
         private static IEnumerable<BIMPluginsTheme> Themes(ResourceDictionary resources) =>
