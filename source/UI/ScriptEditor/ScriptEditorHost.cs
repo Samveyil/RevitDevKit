@@ -11,6 +11,7 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using RevitDevKit.Localization;
+using RevitDevKit.UI.Shared;
 
 namespace RevitDevKit.UI.ScriptEditor
 {
@@ -80,9 +81,18 @@ namespace RevitDevKit.UI.ScriptEditor
             {
                 FontFamily = new System.Windows.Media.FontFamily("Consolas"),
                 ShowLineNumbers = true,
-                WordWrap = false,
-                SyntaxHighlighting = CSharpHighlighting.Definition
+                WordWrap = false
             };
+
+            // The colours of the editor and of its highlighting follow the theme; the caret takes the text's colour.
+            editor.SetResourceReference(Control.BackgroundProperty, DevKitTheme.EditorBackgroundKey);
+            editor.SetResourceReference(Control.ForegroundProperty, DevKitTheme.EditorTextKey);
+            DevKitTheme.Track(editor, () =>
+            {
+                var highlighting = CSharpHighlighting.For(DevKitTheme.IsDark);
+                if (editor.SyntaxHighlighting != highlighting) editor.SyntaxHighlighting = highlighting;
+                editor.TextArea.TextView.Redraw();
+            });
 
             editor.Options.ConvertTabsToSpaces = true;
             editor.Options.IndentationSize = 4;
@@ -139,15 +149,15 @@ namespace RevitDevKit.UI.ScriptEditor
         }
 
         // The square where the editor's two scroll bars meet is a gray rectangle of its ScrollViewer's template, darker
-        // than the scroll bar tracks of BIMPluginsTheme; it takes the tracks' colour. Missing parts are left alone.
+        // than the scroll bar tracks of BIMPluginsTheme; it takes the tracks' colour, light or dark. Missing parts are left alone.
         private static void PaintScrollCorner(TextEditor editor)
         {
             try
             {
                 if (!(editor.Template?.FindName("PART_ScrollViewer", editor) is ScrollViewer viewer)) return;
                 viewer.ApplyTemplate();
-                if (viewer.Template?.FindName("PART_Corner", viewer) is Shape corner && editor.TryFindResource("BIMPlugins.ScrollBar.TrackBrush") is Brush track)
-                    corner.Fill = track;
+                if (viewer.Template?.FindName("PART_Corner", viewer) is Shape corner)
+                    corner.SetResourceReference(Shape.FillProperty, "BIMPlugins.ScrollBar.TrackBrush");
             }
             catch (Exception ex)
             {

@@ -116,8 +116,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <Resource Include="Resources\DevKit_16.png" />
-	  <Resource Include="Resources\DevKit_32.png" />
+	  <Resource Include="Resources\DevKit_16_light.png" />
+	  <Resource Include="Resources\DevKit_16_dark.png" />
+	  <Resource Include="Resources\DevKit_32_light.png" />
+	  <Resource Include="Resources\DevKit_32_dark.png" />
 	</ItemGroup>
 
 </Project>

@@ -54,6 +54,7 @@ namespace RevitDevKit
                 Language.Apply(revitIsRussian, Language.Auto);
                 DevKitSettings.Load();
                 Language.Apply(revitIsRussian, DevKitSettings.LanguageSetting);
+                UI.Shared.DevKitTheme.Initialize(application);
 
                 RevitTaskRunner.Initialize();
                 ShownGeometryServer.Register();
@@ -79,6 +80,7 @@ namespace RevitDevKit
             RibbonPreview.Shutdown();
             ShownGeometryServer.Unregister();
             ConsoleOutput.Uninstall();
+            UI.Shared.DevKitTheme.Shutdown(application);
             AppDomain.CurrentDomain.AssemblyResolve -= ResolveFromPluginFolder;
             return Result.Succeeded;
         }
@@ -87,9 +89,10 @@ namespace RevitDevKit
         {
             var panel = application.CreateOrSelectPanel(PanelName);
 
+            // The _light images; on Revit's dark ribbon BIMPlugins.UI takes the _dark ones, and swaps them when the theme changes.
             var pullBtn = panel.CreatePulldownButton(PanelName)
-                .SetLargeImage("DevKit_32.png")
-                .SetImage("DevKit_16.png")
+                .SetLargeImage("DevKit_32_light.png")
+                .SetImage("DevKit_16_light.png")
                 .SetToolTip(RibbonStrings.PanelToolTip)
                 .SetLongDescription(RibbonStrings.PanelDescription);
 

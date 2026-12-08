@@ -8,7 +8,7 @@ using System.Text;
 
 namespace RevitDevKit.Core
 {
-    // DevKit's settings kept between Revit sessions in %AppData%\RevitDevKit\settings.json: the language, the console's
+    // DevKit's settings kept between Revit sessions in %AppData%\RevitDevKit\settings.json: the language, the theme, the console's
     // options, and Автотранзакция and the detailed AI instructions of Script Editor. Read once at start-up, written on every change.
     // A setting missing from the file, or a file that cannot be read, keeps its default.
     public static class DevKitSettings
@@ -17,12 +17,17 @@ namespace RevitDevKit.Core
         private static bool _autoTransaction;
         private static bool _aiDetailed;
         private static string _language = Localization.Language.Auto;
+        private static string _theme = UI.Shared.DevKitTheme.Auto;
 
         private static string FilePath => Path.Combine(App.DataDirectory, "settings.json");
 
         // DevKit's language: "auto" follows Revit's, "en" and "ru" set it. Read at start-up only, so a change takes
         // effect after Revit restarts. Written to the file from the first start, so the option is there to edit.
         public static string LanguageSetting => _language;
+
+        // DevKit's windows: "auto" follows Revit's theme (dark from Revit 2024 on), "light" and "dark" set it.
+        // Read at start-up only, as the language.
+        public static string ThemeSetting => _theme;
 
         // Script Editor's Автотранзакция.
         public static bool AutoTransaction
@@ -67,7 +72,7 @@ namespace RevitDevKit.Core
                 using (var stream = File.OpenRead(FilePath))
                     file = (SettingsFile)new DataContractJsonSerializer(typeof(SettingsFile)).ReadObject(stream);
 
-                complete = !string.IsNullOrWhiteSpace(file.Language);
+                complete = !string.IsNullOrWhiteSpace(file.Language) && !string.IsNullOrWhiteSpace(file.Theme);
 
                 if (file.ClearOnRun is bool clearOnRun) ConsoleOptions.ClearOnRun = clearOnRun;
                 if (file.ClearShownOnRun is bool clearShownOnRun) ConsoleOptions.ClearShownOnRun = clearShownOnRun;
@@ -79,6 +84,7 @@ namespace RevitDevKit.Core
                 if (file.AutoTransaction is bool autoTransaction) _autoTransaction = autoTransaction;
                 if (file.AiDetailed is bool aiDetailed) _aiDetailed = aiDetailed;
                 if (!string.IsNullOrWhiteSpace(file.Language)) _language = file.Language.Trim().ToLowerInvariant();
+                if (!string.IsNullOrWhiteSpace(file.Theme)) _theme = file.Theme.Trim().ToLowerInvariant();
             }
             catch (Exception ex)
             {
@@ -91,7 +97,7 @@ namespace RevitDevKit.Core
                 _loading = false;
             }
 
-            // A file from before the language setting gets it.
+            // A file from before the language or the theme setting gets it.
             if (!complete) Save();
         }
 
@@ -104,6 +110,7 @@ namespace RevitDevKit.Core
             var file = new SettingsFile
             {
                 Language = _language,
+                Theme = _theme,
                 ClearOnRun = ConsoleOptions.ClearOnRun,
                 ClearShownOnRun = ConsoleOptions.ClearShownOnRun,
                 HideWarnings = ConsoleOptions.HideWarnings,
@@ -137,6 +144,7 @@ namespace RevitDevKit.Core
         {
             // No Order: members without one come first.
             [DataMember(Name = "language", EmitDefaultValue = false)] public string Language { get; set; }
+            [DataMember(Name = "theme", EmitDefaultValue = false)] public string Theme { get; set; }
             [DataMember(Name = "clearOnRun", Order = 0, EmitDefaultValue = false)] public bool? ClearOnRun { get; set; }
             [DataMember(Name = "clearShownOnRun", Order = 1, EmitDefaultValue = false)] public bool? ClearShownOnRun { get; set; }
             [DataMember(Name = "hideWarnings", Order = 2, EmitDefaultValue = false)] public bool? HideWarnings { get; set; }

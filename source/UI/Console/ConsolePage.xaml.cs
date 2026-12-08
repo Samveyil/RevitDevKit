@@ -3,6 +3,7 @@ using RevitDevKit.Core.Output;
 using System;
 using System.Windows.Controls;
 using RevitDevKit.Localization;
+using RevitDevKit.UI.Shared;
 
 namespace RevitDevKit.UI.Console
 {
@@ -69,6 +70,7 @@ namespace RevitDevKit.UI.Console
         public ConsolePage()
         {
             InitializeComponent();
+            DevKitTheme.Attach(this);
             DataContext = new ConsoleVM();
         }
     }

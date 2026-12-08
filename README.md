@@ -1,4 +1,4 @@
-# <img src="source/Resources/DevKit_32.png" width="32" height="32" alt="" /> Revit DevKit
+# <img src="source/Resources/DevKit_32_light.png" width="32" height="32" alt="" /> Revit DevKit
 
 [![Revit 2019-2024](https://img.shields.io/badge/Revit-2019--2024-blue.svg)](https://github.com/Samveyil/RevitDevKit)
 [![Visual Studio 2022](https://img.shields.io/badge/Visual%20Studio-2022-blue)](https://github.com/Samveyil/RevitDevKit)

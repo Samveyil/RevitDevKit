@@ -9,7 +9,8 @@
         d:DataContext="{d:DesignInstance local:AssemblyRunnerVM}"
         mc:Ignorable="d"
         Title="Add-in Explorer" WindowStartupLocation="CenterScreen"
-        Height="720" Width="580" MinHeight="320" MinWidth="580">
+        Height="720" Width="580" MinHeight="320" MinWidth="580"
+        Background="{DynamicResource DevKit.WindowBackgroundBrush}" Foreground="{DynamicResource DevKit.TextBrush}">
 
     <Window.Resources>
         <ResourceDictionary>
@@ -28,10 +29,10 @@
             <Style x:Key="SeverityText" TargetType="TextBlock">
                 <Style.Triggers>
                     <DataTrigger Binding="{Binding Severity}" Value="Critical">
-                        <Setter Property="Foreground" Value="#C62828"/>
+                        <Setter Property="Foreground" Value="{DynamicResource DevKit.ErrorBrush}"/>
                     </DataTrigger>
                     <DataTrigger Binding="{Binding Severity}" Value="Minor">
-                        <Setter Property="Foreground" Value="#B26A00"/>
+                        <Setter Property="Foreground" Value="{DynamicResource DevKit.WarningBrush}"/>
                     </DataTrigger>
                 </Style.Triggers>
             </Style>
@@ -46,11 +47,11 @@
                 <Style.Triggers>
                     <DataTrigger Binding="{Binding Severity}" Value="Critical">
                         <Setter Property="Kind" Value="AlertOutline"/>
-                        <Setter Property="Foreground" Value="#C62828"/>
+                        <Setter Property="Foreground" Value="{DynamicResource DevKit.ErrorBrush}"/>
                     </DataTrigger>
                     <DataTrigger Binding="{Binding Severity}" Value="Minor">
                         <Setter Property="Kind" Value="InformationOutline"/>
-                        <Setter Property="Foreground" Value="#B26A00"/>
+                        <Setter Property="Foreground" Value="{DynamicResource DevKit.WarningBrush}"/>
                     </DataTrigger>
                 </Style.Triggers>
             </Style>
@@ -94,7 +95,7 @@
             <Button Style="{StaticResource MaterialDesignPaperButton}" Padding="8 0" Height="25" Command="{Binding RunCommand}"
                     ToolTip="{x:Static loc:ExplorerStrings.RunToolTip}">
                 <StackPanel Orientation="Horizontal">
-                    <materialDesign:PackIcon Kind="Play" Width="20" Height="20" Foreground="{StaticResource BIMPlugins.PrimaryBrush}"
+                    <materialDesign:PackIcon Kind="Play" Width="20" Height="20" Foreground="{DynamicResource BIMPlugins.PrimaryBrush}"
                                              VerticalAlignment="Center" Padding="0" Margin="-5 0 2 0"/>
                     <TextBlock Text="{x:Static loc:ExplorerStrings.Run}" VerticalAlignment="Center"/>
                 </StackPanel>
@@ -103,19 +104,19 @@
             <Button Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding RunWithDebuggerCommand}"
                     Style="{StaticResource MaterialDesignFlatButton}"
                     ToolTip="{x:Static loc:ExplorerStrings.DebugToolTip}">
-                <materialDesign:PackIcon Kind="BugPlayOutline" Width="25" Height="25" Foreground="{StaticResource IconBrush}"/>
+                <materialDesign:PackIcon Kind="BugPlayOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
             </Button>
 
             <Border Style="{StaticResource ToolbarSeparator}"/>
 
             <Button Width="25" Height="25" Padding="0" Command="{Binding AddAssemblyCommand}"
                     Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.AddDllToolTip}">
-                <materialDesign:PackIcon Kind="FolderOpenOutline" Width="25" Height="25" Foreground="{StaticResource IconBrush}"/>
+                <materialDesign:PackIcon Kind="FolderOpenOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
             </Button>
 
             <Button Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding RevealInExplorerCommand}"
                     Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.ShowDllToolTip}">
-                <materialDesign:PackIcon Kind="FolderSearchOutline" Width="25" Height="25" Foreground="{StaticResource IconBrush}"/>
+                <materialDesign:PackIcon Kind="FolderSearchOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
             </Button>
         </StackPanel>
 
@@ -124,7 +125,7 @@
             <Button Style="{StaticResource MaterialDesignPaperButton}" Padding="8 0" Height="25" Command="{Binding Apps.ApplyCommand}"
                     ToolTip="{x:Static loc:ExplorerStrings.ApplyToolTip}">
                 <StackPanel Orientation="Horizontal">
-                    <materialDesign:PackIcon Kind="Refresh" Width="20" Height="20" Foreground="{StaticResource BIMPlugins.PrimaryBrush}"
+                    <materialDesign:PackIcon Kind="Refresh" Width="20" Height="20" Foreground="{DynamicResource BIMPlugins.PrimaryBrush}"
                                              VerticalAlignment="Center" Padding="0" Margin="-5 0 2 0"/>
                     <TextBlock Text="{x:Static loc:ExplorerStrings.Refresh}" VerticalAlignment="Center"/>
                 </StackPanel>
@@ -134,22 +135,22 @@
 
             <Button Width="25" Height="25" Padding="0" Command="{Binding Apps.AddAssemblyCommand}"
                     Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.AddAppToolTip}">
-                <materialDesign:PackIcon Kind="FolderOpenOutline" Width="25" Height="25" Foreground="{StaticResource IconBrush}"/>
+                <materialDesign:PackIcon Kind="FolderOpenOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
             </Button>
 
             <Button Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding Apps.RevertCommand}"
                     Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.RevertToolTip}">
-                <materialDesign:PackIcon Kind="Restore" Width="25" Height="25" Foreground="{StaticResource IconBrush}"/>
+                <materialDesign:PackIcon Kind="Restore" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
             </Button>
 
             <Button Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding Apps.RevealInExplorerCommand}"
                     Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.ShowDllToolTip}">
-                <materialDesign:PackIcon Kind="FolderSearchOutline" Width="25" Height="25" Foreground="{StaticResource IconBrush}"/>
+                <materialDesign:PackIcon Kind="FolderSearchOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
             </Button>
 
             <Button Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding Apps.RemoveCommand}"
                     Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.RemoveAppToolTip}">
-                <materialDesign:PackIcon Kind="DeleteOutline" Width="25" Height="25" Foreground="{StaticResource IconBrush}"/>
+                <materialDesign:PackIcon Kind="DeleteOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
             </Button>
         </StackPanel>
 
@@ -158,7 +159,7 @@
             <Button Style="{StaticResource MaterialDesignPaperButton}" Padding="8 0" Height="25" Command="{Binding Startup.RefreshCommand}"
                     ToolTip="{x:Static loc:ExplorerStrings.RescanToolTip}">
                 <StackPanel Orientation="Horizontal">
-                    <materialDesign:PackIcon Kind="Refresh" Width="20" Height="20" Foreground="{StaticResource BIMPlugins.PrimaryBrush}"
+                    <materialDesign:PackIcon Kind="Refresh" Width="20" Height="20" Foreground="{DynamicResource BIMPlugins.PrimaryBrush}"
                                              VerticalAlignment="Center" Padding="0" Margin="-5 0 2 0"/>
                     <TextBlock Text="{x:Static loc:ExplorerStrings.Refresh}" VerticalAlignment="Center"/>
                 </StackPanel>
@@ -168,12 +169,12 @@
 
             <Button Width="25" Height="25" Padding="0" Command="{Binding Startup.RevealInExplorerCommand}"
                     Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.ShowAddinToolTip}">
-                <materialDesign:PackIcon Kind="FolderSearchOutline" Width="25" Height="25" Foreground="{StaticResource IconBrush}"/>
+                <materialDesign:PackIcon Kind="FolderSearchOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
             </Button>
 
             <Button Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding Startup.OpenFileCommand}"
                     Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.OpenAddinToolTip}">
-                <materialDesign:PackIcon Kind="FileDocumentOutline" Width="25" Height="25" Foreground="{StaticResource IconBrush}"/>
+                <materialDesign:PackIcon Kind="FileDocumentOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
             </Button>
         </StackPanel>
 
@@ -182,7 +183,7 @@
             <Button Style="{StaticResource MaterialDesignPaperButton}" Padding="8 0" Height="25" Command="{Binding Dependencies.RefreshCommand}"
                     ToolTip="{x:Static loc:ExplorerStrings.CheckToolTip}">
                 <StackPanel Orientation="Horizontal">
-                    <materialDesign:PackIcon Kind="Refresh" Width="20" Height="20" Foreground="{StaticResource BIMPlugins.PrimaryBrush}"
+                    <materialDesign:PackIcon Kind="Refresh" Width="20" Height="20" Foreground="{DynamicResource BIMPlugins.PrimaryBrush}"
                                              VerticalAlignment="Center" Padding="0" Margin="-5 0 2 0"/>
                     <TextBlock Text="{x:Static loc:ExplorerStrings.Check}" VerticalAlignment="Center"/>
                 </StackPanel>
@@ -192,12 +193,12 @@
 
             <Button Width="25" Height="25" Padding="0" Command="{Binding Dependencies.SaveReportCommand}"
                     Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.SaveReportToolTip}">
-                <materialDesign:PackIcon Kind="FileDocumentArrowRightOutline" Width="24" Height="24" Foreground="{StaticResource IconBrush}"/>
+                <materialDesign:PackIcon Kind="FileDocumentArrowRightOutline" Width="24" Height="24" Foreground="{DynamicResource IconBrush}"/>
             </Button>
 
             <Button Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding Dependencies.RevealInExplorerCommand}"
                     Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.ShowSelectedDllToolTip}">
-                <materialDesign:PackIcon Kind="FolderSearchOutline" Width="25" Height="25" Foreground="{StaticResource IconBrush}"/>
+                <materialDesign:PackIcon Kind="FolderSearchOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
             </Button>
 
             <Border Style="{StaticResource ToolbarSeparator}"/>
@@ -211,7 +212,7 @@
             <Button Style="{StaticResource MaterialDesignPaperButton}" Padding="8 0" Height="25" Command="{Binding LoadedAssemblies.RefreshCommand}"
                     ToolTip="{x:Static loc:ExplorerStrings.RefreshAssembliesToolTip}">
                 <StackPanel Orientation="Horizontal">
-                    <materialDesign:PackIcon Kind="Refresh" Width="20" Height="20" Foreground="{StaticResource BIMPlugins.PrimaryBrush}"
+                    <materialDesign:PackIcon Kind="Refresh" Width="20" Height="20" Foreground="{DynamicResource BIMPlugins.PrimaryBrush}"
                                              VerticalAlignment="Center" Padding="0" Margin="-5 0 2 0"/>
                     <TextBlock Text="{x:Static loc:ExplorerStrings.Refresh}" VerticalAlignment="Center"/>
                 </StackPanel>
@@ -221,12 +222,12 @@
 
             <Button Width="25" Height="25" Padding="0" Command="{Binding LoadedAssemblies.SaveListCommand}"
                     Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.SaveListToolTip}">
-                <materialDesign:PackIcon Kind="FileDocumentArrowRightOutline" Width="24" Height="24" Foreground="{StaticResource IconBrush}"/>
+                <materialDesign:PackIcon Kind="FileDocumentArrowRightOutline" Width="24" Height="24" Foreground="{DynamicResource IconBrush}"/>
             </Button>
 
             <Button Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding LoadedAssemblies.RevealInExplorerCommand}"
                     Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.ShowSelectedAssemblyToolTip}">
-                <materialDesign:PackIcon Kind="FolderSearchOutline" Width="25" Height="25" Foreground="{StaticResource IconBrush}"/>
+                <materialDesign:PackIcon Kind="FolderSearchOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
             </Button>
 
             <Border Style="{StaticResource ToolbarSeparator}"/>
@@ -267,7 +268,7 @@
                         <DockPanel DockPanel.Dock="Top" Margin="4 2.5 4 2">
                             <Button DockPanel.Dock="Right" Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding CollapseAllCommand}"
                                     Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.CollapseAll}" TabIndex="2">
-                                <materialDesign:PackIcon Kind="ArrowExpand" Width="22" Height="22" Foreground="{StaticResource IconBrush}"/>
+                                <materialDesign:PackIcon Kind="ArrowExpand" Width="22" Height="22" Foreground="{DynamicResource IconBrush}"/>
                             </Button>
 
                             <materialDesign:PackIcon DockPanel.Dock="Left" Kind="Magnify" Width="20" Height="20" Foreground="Gray"
@@ -305,7 +306,7 @@
                                                 </ContextMenu>
                                             </StackPanel.ContextMenu>
 
-                                            <materialDesign:PackIcon Kind="PackageVariantClosed" Width="18" Height="18" Foreground="{StaticResource BIMPlugins.PrimaryBrush}"
+                                            <materialDesign:PackIcon Kind="PackageVariantClosed" Width="18" Height="18" Foreground="{DynamicResource BIMPlugins.PrimaryBrush}"
                                                                      VerticalAlignment="Center" Margin="0 0 6 0"/>
                                             <TextBlock Text="{Binding DisplayName}" FontWeight="DemiBold" VerticalAlignment="Center"/>
                                             <TextBlock Text="{x:Static loc:ExplorerStrings.NoCommands}" Foreground="Gray" VerticalAlignment="Center"
@@ -315,7 +316,7 @@
 
                                     <HierarchicalDataTemplate DataType="{x:Type local:NamespaceNodeVM}" ItemsSource="{Binding Targets}">
                                         <StackPanel Orientation="Horizontal">
-                                            <materialDesign:PackIcon Kind="FolderOutline" Width="16" Height="16" Foreground="{StaticResource IconBrush}"
+                                            <materialDesign:PackIcon Kind="FolderOutline" Width="16" Height="16" Foreground="{DynamicResource IconBrush}"
                                                                      VerticalAlignment="Center" Margin="0 0 6 0"/>
                                             <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
                                         </StackPanel>
@@ -328,7 +329,7 @@
                                                               Command="{Binding DataContext.RunCommand, RelativeSource={RelativeSource AncestorType=TreeView}}"/>
                                             </StackPanel.InputBindings>
 
-                                            <materialDesign:PackIcon Kind="LanguageCsharp" Width="16" Height="16" Foreground="{StaticResource IconBrush}"
+                                            <materialDesign:PackIcon Kind="LanguageCsharp" Width="16" Height="16" Foreground="{DynamicResource IconBrush}"
                                                                      VerticalAlignment="Center" Margin="0 0 6 0"/>
                                             <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center"/>
                                         </StackPanel>
@@ -391,7 +392,7 @@
                                                 <Setter Property="Foreground" Value="Gray"/>
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsApplied}" Value="True">
-                                                        <Setter Property="Foreground" Value="{StaticResource BIMPlugins.PrimaryBrush}"/>
+                                                        <Setter Property="Foreground" Value="{DynamicResource BIMPlugins.PrimaryBrush}"/>
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -414,12 +415,12 @@
 
             <TabItem Header="Startup" Style="{StaticResource FramedTabItem}" HeaderTemplate="{StaticResource TabHeader}">
                 <DockPanel>
-                    <Border DockPanel.Dock="Bottom" Margin="2" Padding="8 4" CornerRadius="4" Background="#FFF4E5"
+                    <Border DockPanel.Dock="Bottom" Margin="2" Padding="8 4" CornerRadius="4" Background="{DynamicResource DevKit.NoticeBackgroundBrush}"
                             Visibility="{Binding Startup.IsRestartNeeded, Converter={StaticResource BoolToVisibility}}">
                         <StackPanel Orientation="Horizontal">
-                            <materialDesign:PackIcon Kind="InformationOutline" Width="18" Height="18" Foreground="{StaticResource BIMPlugins.PrimaryBrush}"
+                            <materialDesign:PackIcon Kind="InformationOutline" Width="18" Height="18" Foreground="{DynamicResource BIMPlugins.PrimaryBrush}"
                                                      VerticalAlignment="Center" Margin="0 0 6 0"/>
-                            <TextBlock Text="{x:Static loc:ExplorerStrings.RestartNeeded}" Foreground="#8A4B00" VerticalAlignment="Center"/>
+                            <TextBlock Text="{x:Static loc:ExplorerStrings.RestartNeeded}" Foreground="{DynamicResource DevKit.NoticeTextBrush}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Border>
 
@@ -446,7 +447,7 @@
                                     </GroupStyle.ContainerStyle>
                                     <GroupStyle.HeaderTemplate>
                                         <DataTemplate>
-                                            <Border Background="#0A000000" Padding="4 2">
+                                            <Border Background="{DynamicResource DevKit.HeaderBackgroundBrush}" Padding="4 2">
                                                 <DockPanel>
                                                     <materialDesign:PackIcon DockPanel.Dock="Left" Width="14" Height="14" Foreground="Gray"
                                                                              VerticalAlignment="Center" Margin="0 0 6 0">
@@ -506,7 +507,7 @@
                                                     <Setter Property="Foreground" Value="Gray"/>
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding IsEnabled}" Value="True">
-                                                            <Setter Property="Foreground" Value="{StaticResource BIMPlugins.PrimaryBrush}"/>
+                                                            <Setter Property="Foreground" Value="{DynamicResource BIMPlugins.PrimaryBrush}"/>
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding IsLocked}" Value="True">
                                                             <Setter Property="Kind" Value="LockOutline"/>
@@ -537,7 +538,7 @@
                                                 <Style TargetType="TextBlock" BasedOn="{StaticResource RowDetails}">
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding HasProblem}" Value="True">
-                                                            <Setter Property="Foreground" Value="#C62828"/>
+                                                            <Setter Property="Foreground" Value="{DynamicResource DevKit.ErrorBrush}"/>
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
@@ -610,7 +611,7 @@
                                                 <Style TargetType="TextBlock" BasedOn="{StaticResource RowTitle}">
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding IsDuplicate}" Value="True">
-                                                            <Setter Property="Foreground" Value="#B26A00"/>
+                                                            <Setter Property="Foreground" Value="{DynamicResource DevKit.WarningBrush}"/>
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
@@ -623,7 +624,7 @@
                                                     <Setter Property="Foreground" Value="Gray"/>
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding IsDuplicate}" Value="True">
-                                                            <Setter Property="Foreground" Value="#B26A00"/>
+                                                            <Setter Property="Foreground" Value="{DynamicResource DevKit.WarningBrush}"/>
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
@@ -660,7 +661,7 @@
                     <DockPanel DockPanel.Dock="Top" Margin="4 2.5 4 2">
                         <Button DockPanel.Dock="Right" Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding Dependencies.CollapseAllCommand}"
                                 Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.CollapseAll}" TabIndex="2">
-                            <materialDesign:PackIcon Kind="ArrowExpand" Width="22" Height="22" Foreground="{StaticResource IconBrush}"/>
+                            <materialDesign:PackIcon Kind="ArrowExpand" Width="22" Height="22" Foreground="{DynamicResource IconBrush}"/>
                         </Button>
 
                         <materialDesign:PackIcon DockPanel.Dock="Left" Kind="Magnify" Width="20" Height="20" Foreground="Gray"
@@ -731,7 +732,7 @@
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Text="{Binding Owner}" Style="{StaticResource SeverityText}" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="1" Text="{x:Static loc:ExplorerStrings.LoadedMark}" FontSize="11" Foreground="{StaticResource BIMPlugins.PrimaryBrush}" Margin="8 0 0 0"
+                                        <TextBlock Grid.Column="1" Text="{x:Static loc:ExplorerStrings.LoadedMark}" FontSize="11" Foreground="{DynamicResource BIMPlugins.PrimaryBrush}" Margin="8 0 0 0"
                                                    VerticalAlignment="Center"
                                                    Visibility="{Binding IsLoaded, Converter={StaticResource BoolToVisibility}}"/>
                                         <TextBlock Grid.Column="2" Text="{Binding Version}" Style="{StaticResource SeverityText}" FontFamily="Consolas"

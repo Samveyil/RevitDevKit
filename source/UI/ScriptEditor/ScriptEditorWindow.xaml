@@ -10,7 +10,8 @@
         d:DataContext="{d:DesignInstance local:ScriptEditorVM}"
         mc:Ignorable="d"
         Title="Script Editor" WindowStartupLocation="CenterScreen"
-        Height="800" Width="820" MinHeight="480" MinWidth="820">
+        Height="800" Width="820" MinHeight="480" MinWidth="820"
+        Background="{DynamicResource DevKit.WindowBackgroundBrush}" Foreground="{DynamicResource DevKit.TextBrush}">
 
     <Window.Resources>
         <ResourceDictionary>
@@ -41,7 +42,7 @@
             <Button Style="{StaticResource MaterialDesignPaperButton}" Padding="8 0" Height="25" Command="{Binding RunCommand}"
                     ToolTip="{x:Static loc:ScriptEditorStrings.RunToolTip}" >
                 <StackPanel Orientation="Horizontal">
-                    <materialDesign:PackIcon Kind="Play" Width="20" Height="20" Foreground="{StaticResource BIMPlugins.PrimaryBrush}"
+                    <materialDesign:PackIcon Kind="Play" Width="20" Height="20" Foreground="{DynamicResource BIMPlugins.PrimaryBrush}"
                                              VerticalAlignment="Center" Padding="0" Margin="-5 0 2 0"/>
                     <TextBlock Text="{x:Static loc:ScriptEditorStrings.Run}" VerticalAlignment="Center"/>
                 </StackPanel>
@@ -50,29 +51,29 @@
             <Button Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding RunWithDebuggerCommand}"
                     Style="{StaticResource MaterialDesignFlatButton}"
                     ToolTip="{x:Static loc:ScriptEditorStrings.DebugToolTip}">
-                <materialDesign:PackIcon Kind="BugPlayOutline" Width="25" Height="25" Foreground="{StaticResource IconBrush}"/>
+                <materialDesign:PackIcon Kind="BugPlayOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
             </Button>
 
             <Border Style="{StaticResource ToolbarSeparator}"/>
 
             <Button Width="25" Height="25" Padding="0" Command="{Binding NewTabCommand}"
                     Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ScriptEditorStrings.NewTabToolTip}">
-                <materialDesign:PackIcon Kind="FileCodeOutline" Width="25" Height="25" Foreground="{StaticResource IconBrush}"/>
+                <materialDesign:PackIcon Kind="FileCodeOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
             </Button>
 
             <Button Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding OpenFileCommand}"
                     Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ScriptEditorStrings.OpenToolTip}">
-                <materialDesign:PackIcon Kind="FolderOpenOutline" Width="25" Height="25" Foreground="{StaticResource IconBrush}"/>
+                <materialDesign:PackIcon Kind="FolderOpenOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
             </Button>
 
             <Button Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding SaveFileCommand}"
                     Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ScriptEditorStrings.SaveToolTip}">
-                <materialDesign:PackIcon Kind="ContentSaveOutline" Width="25" Height="25" Foreground="{StaticResource IconBrush}"/>
+                <materialDesign:PackIcon Kind="ContentSaveOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
             </Button>
 
             <Button Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding SaveFileAsCommand}"
                     Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ScriptEditorStrings.SaveAsToolTip}">
-                <materialDesign:PackIcon Kind="ContentSaveEditOutline" Width="25" Height="25" Foreground="{StaticResource IconBrush}"/>
+                <materialDesign:PackIcon Kind="ContentSaveEditOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
             </Button>
 
             <Border Style="{StaticResource ToolbarSeparator}"/>
@@ -80,17 +81,17 @@
             <!-- Not focusable, so a click leaves the focus, and the caret, in the editor. Greyed out with nothing to undo. -->
             <Button Width="25" Height="25" Padding="0" Command="{Binding UndoCommand}" Focusable="False"
                     Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ScriptEditorStrings.UndoToolTip}">
-                <materialDesign:PackIcon Kind="ArrowULeftTop" Width="25" Height="25" Foreground="{StaticResource IconBrush}"/>
+                <materialDesign:PackIcon Kind="ArrowULeftTop" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
             </Button>
 
             <Button Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding RedoCommand}" Focusable="False"
                     Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ScriptEditorStrings.RedoToolTip}">
-                <materialDesign:PackIcon Kind="ArrowURightTop" Width="25" Height="25" Foreground="{StaticResource IconBrush}"/>
+                <materialDesign:PackIcon Kind="ArrowURightTop" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
             </Button>
 
             <Border Style="{StaticResource ToolbarSeparator}"/>
 
-            <Border BorderThickness="1" BorderBrush="{StaticResource BIMPlugins.PrimaryBrush}" CornerRadius="3">
+            <Border BorderThickness="1" BorderBrush="{DynamicResource BIMPlugins.PrimaryBrush}" CornerRadius="3">
                 <materialDesign:PopupBox ToolTip="{x:Static loc:ScriptEditorStrings.SamplesToolTip}">
                     <materialDesign:PopupBox.ToggleContent>
                         <TextBlock Text="{x:Static loc:ScriptEditorStrings.Samples}" Margin="10 0 5 0" />
@@ -124,10 +125,10 @@
                         <Setter Property="BorderBrush" Value="Transparent"/>
                         <Style.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="BorderBrush" Value="{StaticResource BIMPlugins.PrimaryBrush}"/>
+                                <Setter Property="BorderBrush" Value="{DynamicResource BIMPlugins.PrimaryBrush}"/>
                             </Trigger>
                             <DataTrigger Binding="{Binding IsPopupOpen, ElementName=AiPopup}" Value="True">
-                                <Setter Property="BorderBrush" Value="{StaticResource BIMPlugins.PrimaryBrush}"/>
+                                <Setter Property="BorderBrush" Value="{DynamicResource BIMPlugins.PrimaryBrush}"/>
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
@@ -137,9 +138,9 @@
                             Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{Binding AiButtonToolTip}"
                             materialDesign:ButtonAssist.CornerRadius="2 0 0 2">
                         <Grid>
-                            <materialDesign:PackIcon Kind="{Binding AiButtonIcon}" Width="20" Height="20" Foreground="{StaticResource IconBrush}"/>
+                            <materialDesign:PackIcon Kind="{Binding AiButtonIcon}" Width="20" Height="20" Foreground="{DynamicResource IconBrush}"/>
                             <!-- The detailed instructions are on: the icon copies them. -->
-                            <Ellipse Width="6" Height="6" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0 0 -2 0" Fill="{StaticResource BIMPlugins.PrimaryBrush}"
+                            <Ellipse Width="6" Height="6" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0 0 -2 0" Fill="{DynamicResource BIMPlugins.PrimaryBrush}"
                                      Visibility="{Binding IsAiDetailed, Converter={StaticResource BoolToVisibility}}"/>
                         </Grid>
                     </Button>
@@ -148,7 +149,7 @@
 
                     <materialDesign:PopupBox x:Name="AiPopup" StaysOpen="True" ToolTip="{x:Static loc:ScriptEditorStrings.AiMenuToolTip}" VerticalAlignment="Center" Padding="0">
                         <materialDesign:PopupBox.ToggleContent>
-                            <materialDesign:PackIcon Kind="MenuDown" Width="16" Height="16" Margin="1 0" Foreground="{StaticResource IconBrush}"/>
+                            <materialDesign:PackIcon Kind="MenuDown" Width="16" Height="16" Margin="1 0" Foreground="{DynamicResource IconBrush}"/>
                         </materialDesign:PopupBox.ToggleContent>
 
                         <!-- Compact, as a toolbar menu: one line per item. -->
@@ -168,10 +169,10 @@
                                                 </Border>
                                                 <ControlTemplate.Triggers>
                                                     <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter TargetName="Row" Property="Background" Value="#14000000"/>
+                                                        <Setter TargetName="Row" Property="Background" Value="{DynamicResource DevKit.RowHoverBrush}"/>
                                                     </Trigger>
                                                     <Trigger Property="IsPressed" Value="True">
-                                                        <Setter TargetName="Row" Property="Background" Value="#26000000"/>
+                                                        <Setter TargetName="Row" Property="Background" Value="{DynamicResource DevKit.RowPressedBrush}"/>
                                                     </Trigger>
                                                 </ControlTemplate.Triggers>
                                             </ControlTemplate>
@@ -182,13 +183,13 @@
 
                             <Button Style="{StaticResource AiMenuItem}" Click="AiMenuItem_Click" Command="{Binding CopyAiInstructionsCommand}" ToolTip="{x:Static loc:ScriptEditorStrings.AiInstructionsToolTip}">
                                 <StackPanel Orientation="Horizontal">
-                                    <materialDesign:PackIcon Kind="CreationOutline" Width="16" Height="16" VerticalAlignment="Center" Foreground="{StaticResource IconBrush}"/>
+                                    <materialDesign:PackIcon Kind="CreationOutline" Width="16" Height="16" VerticalAlignment="Center" Foreground="{DynamicResource IconBrush}"/>
                                     <TextBlock Text="{x:Static loc:ScriptEditorStrings.AiInstructions}" Margin="8 0 0 0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
                             <Button Style="{StaticResource AiMenuItem}" Click="AiMenuItem_Click" Command="{Binding CopyAiInstructionsWithScriptCommand}" ToolTip="{x:Static loc:ScriptEditorStrings.AiScriptAndErrorsToolTip}">
                                 <StackPanel Orientation="Horizontal">
-                                    <materialDesign:PackIcon Kind="AutoFix" Width="16" Height="16" VerticalAlignment="Center" Foreground="{StaticResource IconBrush}"/>
+                                    <materialDesign:PackIcon Kind="AutoFix" Width="16" Height="16" VerticalAlignment="Center" Foreground="{DynamicResource IconBrush}"/>
                                     <TextBlock Text="{x:Static loc:ScriptEditorStrings.AiScriptAndErrors}" Margin="8 0 0 0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>

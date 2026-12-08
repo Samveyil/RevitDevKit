@@ -20,6 +20,7 @@ namespace RevitDevKit.UI.DllRunner
         public AssemblyRunnerWindow(AssemblyRunnerVM vm)
         {
             InitializeComponent();
+            DevKitTheme.Attach(this);
 
             _model = vm;
             DataContext = vm;

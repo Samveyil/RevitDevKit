@@ -12,6 +12,7 @@ namespace RevitDevKit.UI.ScriptEditor
         public ScriptEditorWindow(ScriptEditorVM vm)
         {
             InitializeComponent();
+            DevKitTheme.Attach(this);
 
             _vm = vm;
             DataContext = vm;

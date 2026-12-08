@@ -16,18 +16,24 @@ namespace RevitDevKit.UI.ScriptEditor
     // Only the lines on screen are drawn, on every redraw of the editor; it costs a few rectangles per line.
     internal sealed class IndentRainbowRenderer : IBackgroundRenderer
     {
-        // The extension's colours, stronger than its 7% as the editor background here is white.
-        private static readonly Brush[] Levels =
+        // The extension's colours, stronger than its 7% on the white background of the light theme; fainter on the dark
+        // one, where they stand out more. The thin lines are dark on light and light on dark.
+        private static readonly Brush[] LightLevels = Levels(0x30);
+        private static readonly Brush[] DarkLevels = Levels(0x1C);
+
+        private static readonly Brush LightMisaligned = Freeze(Color.FromArgb(0x40, 0xC0, 0x20, 0x20));
+        private static readonly Brush DarkMisaligned = Freeze(Color.FromArgb(0x50, 0xC0, 0x30, 0x30));
+
+        private static readonly Pen LightGuide = FreezePen(Color.FromArgb(0x40, 0x00, 0x00, 0x00));
+        private static readonly Pen DarkGuide = FreezePen(Color.FromArgb(0x38, 0xFF, 0xFF, 0xFF));
+
+        private static Brush[] Levels(byte alpha) => new[]
         {
-            Freeze(Color.FromArgb(0x30, 0xFF, 0xFF, 0x40)),
-            Freeze(Color.FromArgb(0x30, 0x7F, 0xFF, 0x7F)),
-            Freeze(Color.FromArgb(0x30, 0xFF, 0x7F, 0xFF)),
-            Freeze(Color.FromArgb(0x30, 0x4F, 0xEC, 0xEC))
+            Freeze(Color.FromArgb(alpha, 0xFF, 0xFF, 0x40)),
+            Freeze(Color.FromArgb(alpha, 0x7F, 0xFF, 0x7F)),
+            Freeze(Color.FromArgb(alpha, 0xFF, 0x7F, 0xFF)),
+            Freeze(Color.FromArgb(alpha, 0x4F, 0xEC, 0xEC))
         };
-
-        private static readonly Brush Misaligned = Freeze(Color.FromArgb(0x40, 0xC0, 0x20, 0x20));
-
-        private static readonly Pen Guide = FreezePen(Color.FromArgb(0x40, 0x00, 0x00, 0x00));
 
         // How far down a blank line looks for the next line with code.
         private const int BlankLookAhead = 50;
@@ -50,6 +56,10 @@ namespace RevitDevKit.UI.ScriptEditor
             var levelSize = _editor.Options.IndentationSize;
             var columnWidth = textView.WideSpaceWidth;
             var left = -textView.HorizontalOffset;
+            var dark = Shared.DevKitTheme.IsDark;
+            var levels = dark ? DarkLevels : LightLevels;
+            var misaligned = dark ? DarkMisaligned : LightMisaligned;
+            var guide = dark ? DarkGuide : LightGuide;
 
             foreach (var visualLine in textView.VisualLines)
             {
@@ -63,14 +73,14 @@ namespace RevitDevKit.UI.ScriptEditor
 
                 if (indent % levelSize != 0)
                 {
-                    drawingContext.DrawRectangle(Misaligned, null, new Rect(left, top, indent * columnWidth, visualLine.Height));
+                    drawingContext.DrawRectangle(misaligned, null, new Rect(left, top, indent * columnWidth, visualLine.Height));
                 }
                 else
                 {
                     for (var level = 0; (level + 1) * levelSize <= indent; level++)
                     {
                         var x = left + level * levelSize * columnWidth;
-                        drawingContext.DrawRectangle(Levels[level % Levels.Length], null, new Rect(x, top, levelSize * columnWidth, visualLine.Height));
+                        drawingContext.DrawRectangle(levels[level % levels.Length], null, new Rect(x, top, levelSize * columnWidth, visualLine.Height));
                     }
                 }
 
@@ -78,7 +88,7 @@ namespace RevitDevKit.UI.ScriptEditor
                 for (var column = 0; column < guides; column += levelSize)
                 {
                     var x = Math.Floor(left + column * columnWidth) + 0.5;
-                    drawingContext.DrawLine(Guide, new Point(x, top), new Point(x, top + visualLine.Height));
+                    drawingContext.DrawLine(guide, new Point(x, top), new Point(x, top + visualLine.Height));
                 }
             }
         }

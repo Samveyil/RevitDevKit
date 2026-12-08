@@ -239,6 +239,7 @@ namespace RevitDevKit.UI.ScriptEditor
         private void ShowWindow(IList<CompletionEntry> entries, int wordStart, string typed, IList<string> suggested = null)
         {
             var window = new CompletionListWindow(_editor.TextArea, OwnWindowInFront) { Width = 320 };
+            Shared.DevKitTheme.ApplyToPopup(window);
             window.StartOffset = wordStart;
 
             var data = window.CompletionList.CompletionData;
@@ -357,6 +358,7 @@ namespace RevitDevKit.UI.ScriptEditor
                     StartOffset = start,
                     EndOffset = end
                 };
+                Shared.DevKitTheme.ApplyToPopup(insight);
                 insight.Closed += (s, e) =>
                 {
                     if (_insight == insight)

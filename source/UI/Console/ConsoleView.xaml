@@ -101,6 +101,7 @@
             <!-- The frame is the console's, so the output has none of its own. -->
             <RichTextBox x:Name="Output" IsReadOnly="True" IsDocumentEnabled="True" FontFamily="Consolas"
                          Style="{x:Null}" BorderThickness="0" Background="Transparent" Padding="6 4"
+                         Foreground="{DynamicResource DevKit.TextBrush}"
                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
         </DockPanel>
 

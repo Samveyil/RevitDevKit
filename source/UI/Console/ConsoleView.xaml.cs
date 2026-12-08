@@ -8,6 +8,7 @@ using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Threading;
 using RevitDevKit.Localization;
+using RevitDevKit.UI.Shared;
 
 namespace RevitDevKit.UI.Console
 {
@@ -209,7 +210,7 @@ namespace RevitDevKit.UI.Console
 
         private void Append(LogChunkEventArgs chunk, bool showTime)
         {
-            var brush = BrushFor(chunk.Level);
+            var brush = BrushKeyFor(chunk.Level);
             var parts = chunk.Text.Replace("\r\n", "\n").Split('\n');
             var columns = chunk.Wrappable ? WrapColumns(showTime) : 0;
             if (columns > 0)
@@ -226,7 +227,7 @@ namespace RevitDevKit.UI.Console
                 if (_atLineStart && showTime && (text.Length > 0 || i < parts.Length - 1))
                 {
                     var stamp = chunk.Timestamp.ToString("HH:mm:ss.fff") + "  ";
-                    _paragraph.Inlines.Add(new Run(stamp) { Foreground = Brushes.Gray });
+                    _paragraph.Inlines.Add(Colored(new Run(stamp), DevKitTheme.DebugKey));
                     _lineLength += stamp.Length;
                     _atLineStart = false;
                 }
@@ -234,8 +235,7 @@ namespace RevitDevKit.UI.Console
                 if (text.Length > 0)
                 {
                     var run = new Run(text);
-                    if (brush != null) run.Foreground = brush;
-                    _paragraph.Inlines.Add(run);
+                    _paragraph.Inlines.Add(brush != null ? Colored(run, brush) : run);
                     _lineLength += text.Length;
                     _atLineStart = false;
                 }
@@ -262,20 +262,28 @@ namespace RevitDevKit.UI.Console
 
             _paragraph.Inlines.InsertBefore(
                 _paragraph.Inlines.FirstInline,
-                new Run(ConsoleStrings.EarlyOutputDropped + Environment.NewLine) { Foreground = Brushes.Gray });
+                Colored(new Run(ConsoleStrings.EarlyOutputDropped + Environment.NewLine), DevKitTheme.DebugKey));
         }
 
-        private static Brush BrushFor(LogLevel level)
+        // The colour of a level, by the key of its brush in the window's resources: output already written takes
+        // the other theme's colours as well when the theme changes.
+        private static string BrushKeyFor(LogLevel level)
         {
             switch (level)
             {
-                case LogLevel.Success: return Brushes.DarkGreen;
-                case LogLevel.Warning: return Brushes.DarkOrange;
-                case LogLevel.Error: return Brushes.Firebrick;
-                case LogLevel.Debug: return Brushes.Gray;
-                case LogLevel.System: return Brushes.DarkBlue;
+                case LogLevel.Success: return DevKitTheme.SuccessKey;
+                case LogLevel.Warning: return DevKitTheme.WarningKey;
+                case LogLevel.Error: return DevKitTheme.ErrorKey;
+                case LogLevel.Debug: return DevKitTheme.DebugKey;
+                case LogLevel.System: return DevKitTheme.SystemKey;
                 default: return null;
             }
+        }
+
+        private static Run Colored(Run run, string brushKey)
+        {
+            run.SetResourceReference(TextElement.ForegroundProperty, brushKey);
+            return run;
         }
 
         private void OnCopy(object sender, RoutedEventArgs e)
