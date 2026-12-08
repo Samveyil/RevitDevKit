@@ -463,7 +463,7 @@ namespace RevitDevKit.ScriptApi
 
         private const int NameWidth = 38;
         // The console scrolls sideways, so a column is cut only where it would be too wide to read.
-        private const int MaxColumnWidth = 60;
+        private const int MaxColumnWidth = 50;
         private const int MaxCompared = 5;
         private static string Missing => ScriptEditorStrings.ValueMissing;
 

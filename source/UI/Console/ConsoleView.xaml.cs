@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -245,7 +246,9 @@ namespace RevitDevKit.UI.Console
                 {
                     var run = new Run(text);
                     if (brush != null) run.Foreground = brush;
-                    if (chunk.ToolTip != null) run.ToolTip = chunk.ToolTip;
+                    // At the mouse: MaterialDesign's tooltip is centred under its element, and a run's element is the
+                    // whole console.
+                    if (chunk.ToolTip != null) run.ToolTip = new ToolTip { Content = chunk.ToolTip, Placement = PlacementMode.Mouse };
                     if (chunk.CopyText != null) run.Tag = new CopyText(chunk.CopyText);
                     _paragraph.Inlines.Add(run);
                     _lineLength += text.Length;
