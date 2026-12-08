@@ -139,14 +139,14 @@ namespace RevitDevKit.UI.ScriptEditor
         }
 
         // The square where the editor's two scroll bars meet is a gray rectangle of its ScrollViewer's template, darker
-        // than the scroll bar tracks (EditorScrollBars.xaml); it takes the tracks' colour. Missing parts are left alone.
+        // than the scroll bar tracks of BIMPluginsTheme; it takes the tracks' colour. Missing parts are left alone.
         private static void PaintScrollCorner(TextEditor editor)
         {
             try
             {
                 if (!(editor.Template?.FindName("PART_ScrollViewer", editor) is ScrollViewer viewer)) return;
                 viewer.ApplyTemplate();
-                if (viewer.Template?.FindName("PART_Corner", viewer) is Shape corner && editor.TryFindResource("ScrollTrackBrush") is Brush track)
+                if (viewer.Template?.FindName("PART_Corner", viewer) is Shape corner && editor.TryFindResource("BIMPlugins.ScrollBar.TrackBrush") is Brush track)
                     corner.Fill = track;
             }
             catch (Exception ex)
