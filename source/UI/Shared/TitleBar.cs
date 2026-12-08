@@ -36,10 +36,11 @@ namespace RevitDevKit.UI.Shared
                 // COLORREF is 0x00BBGGRR; the default colour gives the bar back to Windows in the light theme.
                 var background = ((System.Windows.Media.SolidColorBrush)DevKitTheme.GetBrush(DevKitTheme.WindowBackgroundKey)).Color;
                 var caption = DevKitTheme.IsDark ? (uint)(background.R | background.G << 8 | background.B << 16) : DwmwaColorDefault;
-                DwmSetWindowAttribute(handle, DwmwaCaptionColor, ref caption, sizeof(uint));
+                var windows11 = DwmSetWindowAttribute(handle, DwmwaCaptionColor, ref caption, sizeof(uint)) == 0;
 
-                // Windows 10 repaints the bar of an open window only when asked.
-                SetWindowPos(handle, IntPtr.Zero, 0, 0, 0, 0, SwpNoSize | SwpNoMove | SwpNoZOrder | SwpNoActivate | SwpFrameChanged);
+                // Windows 11 repaints the bar at once. Windows 10 does it on the next activation, or when the window's
+                // size changes: it grows by a pixel and shrinks back.
+                if (!windows11 && window.IsLoaded) Nudge(handle);
             }
             catch
             {
@@ -47,11 +48,27 @@ namespace RevitDevKit.UI.Shared
             }
         }
 
+        private static void Nudge(IntPtr handle)
+        {
+            if (IsZoomed(handle) || IsIconic(handle) || !GetWindowRect(handle, out var rect)) return;
+
+            const uint flags = SwpNoMove | SwpNoZOrder | SwpNoActivate;
+            var width = rect.Right - rect.Left;
+            var height = rect.Bottom - rect.Top;
+            SetWindowPos(handle, IntPtr.Zero, 0, 0, width + 1, height, flags);
+            SetWindowPos(handle, IntPtr.Zero, 0, 0, width, height, flags);
+        }
+
         private const uint SwpNoSize = 0x0001;
         private const uint SwpNoMove = 0x0002;
         private const uint SwpNoZOrder = 0x0004;
         private const uint SwpNoActivate = 0x0010;
-        private const uint SwpFrameChanged = 0x0020;
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct Rect
+        {
+            public int Left, Top, Right, Bottom;
+        }
 
         [DllImport("dwmapi.dll")]
         private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
@@ -61,5 +78,14 @@ namespace RevitDevKit.UI.Shared
 
         [DllImport("user32.dll")]
         private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int width, int height, uint flags);
+
+        [DllImport("user32.dll")]
+        private static extern bool GetWindowRect(IntPtr hwnd, out Rect rect);
+
+        [DllImport("user32.dll")]
+        private static extern bool IsZoomed(IntPtr hwnd);
+
+        [DllImport("user32.dll")]
+        private static extern bool IsIconic(IntPtr hwnd);
     }
 }
