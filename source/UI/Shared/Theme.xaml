@@ -21,6 +21,13 @@
 
     <!-- A thin line between groups of a toolbar, 8 from the controls on each side. Within a group buttons stand
          8 apart and checkboxes 12, counted from the edges of the controls, in every window. -->
+    <!-- MaterialDesign's tooltips with DevKit's colours: MaterialDesign turns them light with dark text in the dark theme,
+         which stands out on Revit's dark grey. -->
+    <Style TargetType="ToolTip" BasedOn="{StaticResource {x:Type ToolTip}}">
+        <Setter Property="Background" Value="{DynamicResource DevKit.ToolTipBackgroundBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource DevKit.ToolTipTextBrush}"/>
+    </Style>
+
     <Style x:Key="ToolbarSeparator" TargetType="Border">
         <Setter Property="Width" Value="1"/>
         <Setter Property="Height" Value="25"/>

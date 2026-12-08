@@ -39,6 +39,8 @@ namespace RevitDevKit.UI.Shared
         public const string RowPressedKey = "DevKit.RowPressedBrush";
         public const string EditorBackgroundKey = "DevKit.EditorBackgroundBrush";
         public const string EditorTextKey = "DevKit.EditorTextBrush";
+        public const string ToolTipBackgroundKey = "DevKit.ToolTipBackgroundBrush";
+        public const string ToolTipTextKey = "DevKit.ToolTipTextBrush";
 
         // Light, then dark.
         private static readonly Dictionary<string, (Color Light, Color Dark)> Palette = new Dictionary<string, (Color, Color)>
@@ -59,7 +61,10 @@ namespace RevitDevKit.UI.Shared
             [RowHoverKey] = (Argb(0x14000000), Argb(0x1AFFFFFF)),
             [RowPressedKey] = (Argb(0x26000000), Argb(0x33FFFFFF)),
             [EditorBackgroundKey] = (Rgb(0xFFFFFF), Rgb(0x1A1D22)),
-            [EditorTextKey] = (Rgb(0x000000), Rgb(0xDCDCDC))
+            [EditorTextKey] = (Rgb(0x000000), Rgb(0xDCDCDC)),
+            // Light: MaterialDesign's own; dark: a gray a step above the popups', with the windows' text.
+            [ToolTipBackgroundKey] = (Rgb(0x757575), Rgb(0x464C55)),
+            [ToolTipTextKey] = (Rgb(0xFFFFFF), Rgb(0xE3E3E3))
         };
 
         private static bool _revitDark;

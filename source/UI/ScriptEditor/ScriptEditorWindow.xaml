@@ -163,6 +163,8 @@
                                         <Setter Property="Padding" Value="6 0 10 0"/>
                                         <Setter Property="FontSize" Value="12"/>
                                         <Setter Property="Cursor" Value="Hand"/>
+                                        <!-- The text of the menu, as Detailed below has it: WPF's own button style would make it black. -->
+                                        <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Foreground}"/>
                                         <Setter Property="Template">
                                             <Setter.Value>
                                                 <ControlTemplate TargetType="Button">
