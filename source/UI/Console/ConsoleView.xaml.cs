@@ -126,6 +126,33 @@ namespace RevitDevKit.UI.Console
             _flushTimer.Stop();
         }
 
+        // A console built again in another language takes over the output of the one it replaces, with what is still
+        // queued; output written to both while they overlapped is the old one's, so the new one drops its own queue.
+        // Text already written keeps the language it was written in.
+        public void TakeOutputFrom(ConsoleView old)
+        {
+            old.Unsubscribe();
+
+            lock (_pendingSync)
+            {
+                _pending.Clear();
+                lock (old._pendingSync)
+                {
+                    foreach (var chunk in old._pending) _pending.Enqueue(chunk);
+                    old._pending.Clear();
+                }
+            }
+
+            var inlines = old._paragraph.Inlines.ToList();
+            old._paragraph.Inlines.Clear();
+            _paragraph.Inlines.AddRange(inlines);
+
+            _atLineStart = old._atLineStart;
+            _lineLength = old._lineLength;
+            _longestLine = old._longestLine;
+            UpdatePageWidth();
+        }
+
         private void OnChunkWritten(object sender, LogChunkEventArgs e)
         {
             lock (_pendingSync) _pending.Enqueue(e);

@@ -7,7 +7,9 @@ namespace RevitDevKit.Localization
     // otherwise ("language": "auto", "en" or "ru"). The text is in Localization\*Strings.resx, English, and
     // *Strings.ru.resx, Russian, built into ru\RevitDevKit.resources.dll. Each English file gets a class of its own
     // name (ConsoleStrings.ClearToolTip), public so that XAML takes the text with {x:Static}.
-    // The language is set once at start-up on DevKit's own text, never on Revit's thread culture.
+    // The language is set at start-up on DevKit's own text, never on Revit's thread culture, and again by Change from
+    // the settings menu. Text taken with {x:Static} stays as it was in an open window: on Changed the windows open
+    // again and the console pane rebuilds its console. The ribbon's tooltips keep their language until Revit restarts.
     public static class Language
     {
         public const string Auto = "auto";
@@ -22,9 +24,15 @@ namespace RevitDevKit.Localization
 
         public static bool IsRussian => Culture.Equals(RussianCulture);
 
+        private static bool _revitIsRussian;
+
+        // Raised on the UI thread after Change switches the language.
+        public static event Action Changed;
+
         // setting: "auto", "en" or "ru" from settings.json; anything else counts as "auto".
         public static void Apply(bool revitIsRussian, string setting)
         {
+            _revitIsRussian = revitIsRussian;
             Culture = Choose(revitIsRussian, setting);
 
             // Every generated class keeps its own culture: a new *Strings.resx is added here.
@@ -33,6 +41,15 @@ namespace RevitDevKit.Localization
             ConsoleStrings.Culture = Culture;
             ScriptEditorStrings.Culture = Culture;
             ExplorerStrings.Culture = Culture;
+            SettingsStrings.Culture = Culture;
+        }
+
+        // A new setting while Revit runs: Changed when the language it picks is not the current one.
+        public static void Change(string setting)
+        {
+            var before = Culture;
+            Apply(_revitIsRussian, setting);
+            if (!Culture.Equals(before)) Changed?.Invoke();
         }
 
         // A count with its word: "1 error", "3 errors"; in Russian "1 ошибка", "3 ошибки", "5 ошибок". The texts take

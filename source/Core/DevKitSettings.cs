@@ -21,13 +21,34 @@ namespace RevitDevKit.Core
 
         private static string FilePath => Path.Combine(App.DataDirectory, "settings.json");
 
-        // DevKit's language: "auto" follows Revit's, "en" and "ru" set it. Read at start-up only, so a change takes
-        // effect after Revit restarts. Written to the file from the first start, so the option is there to edit.
-        public static string LanguageSetting => _language;
+        // DevKit's language: "auto" follows Revit's, "en" and "ru" set it. Written to the file from the first start,
+        // so the option is there to edit; the settings menu of DevKit's windows sets it too. Setting it only saves it:
+        // Language.Change switches the text.
+        public static string LanguageSetting
+        {
+            get => _language;
+            set
+            {
+                value = string.IsNullOrWhiteSpace(value) ? Localization.Language.Auto : value.Trim().ToLowerInvariant();
+                if (_language == value) return;
+                _language = value;
+                Save();
+            }
+        }
 
         // DevKit's windows: "auto" follows Revit's theme (dark from Revit 2024 on), "light" and "dark" set it.
-        // Read at start-up only, as the language.
-        public static string ThemeSetting => _theme;
+        // Setting it only saves it: DevKitTheme.Refresh applies it.
+        public static string ThemeSetting
+        {
+            get => _theme;
+            set
+            {
+                value = string.IsNullOrWhiteSpace(value) ? UI.Shared.DevKitTheme.Auto : value.Trim().ToLowerInvariant();
+                if (_theme == value) return;
+                _theme = value;
+                Save();
+            }
+        }
 
         // Script Editor's Автотранзакция.
         public static bool AutoTransaction

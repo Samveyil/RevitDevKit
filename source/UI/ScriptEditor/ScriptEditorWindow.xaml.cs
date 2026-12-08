@@ -9,6 +9,18 @@ namespace RevitDevKit.UI.ScriptEditor
 
         private readonly ScriptEditorVM _vm;
 
+        // A new language: the window opens again in it, with the same tabs, editors and console output. What the view
+        // model puts into words (the samples, the status bar's document) is read again by the new window.
+        static ScriptEditorWindow()
+        {
+            Localization.Language.Changed += () => Single.Reopen(old =>
+            {
+                var window = new ScriptEditorWindow(old._vm);
+                window.OutputConsole.TakeOutputFrom(old.OutputConsole);
+                return window;
+            });
+        }
+
         public ScriptEditorWindow(ScriptEditorVM vm)
         {
             InitializeComponent();

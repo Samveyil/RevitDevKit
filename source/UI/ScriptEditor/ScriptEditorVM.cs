@@ -59,7 +59,14 @@ namespace RevitDevKit.UI.ScriptEditor
         [ObservableProperty] private ScriptTabVM _selectedTab;
 
         [ObservableProperty] private string _txtStatus = ScriptEditorStrings.Ready;
-        [ObservableProperty] private string _contextText;
+        // The status bar's document, kept as Revit gave it and put into words when shown: a window opened again in
+        // another language says it in that language without asking Revit.
+        private string _contextDocument;
+        private bool _contextUnavailable;
+
+        public string ContextText => _contextUnavailable ? ScriptEditorStrings.ContextUnavailable
+            : _contextDocument == null ? ScriptEditorStrings.NoDocument
+            : string.Format(ScriptEditorStrings.DocumentContext, _contextDocument);
 
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(RunCommand))]
@@ -70,7 +77,8 @@ namespace RevitDevKit.UI.ScriptEditor
 
         public ObservableCollection<ScriptTabVM> Tabs { get; } = [];
 
-        public List<string> CodeSamples { get; } = Samples.All.Select(s => s.Title).ToList();
+        // In the language of the moment: a window opened again after the language changes shows the other titles.
+        public List<string> CodeSamples => Samples.All.Select(s => s.Title).ToList();
 
         public ConsoleVM Output { get; } = new ConsoleVM();
 
@@ -84,14 +92,16 @@ namespace RevitDevKit.UI.ScriptEditor
         {
             try
             {
-                var doc = RevitAPI.Document;
-                ContextText = doc == null ? ScriptEditorStrings.NoDocument : string.Format(ScriptEditorStrings.DocumentContext, doc.Title);
+                _contextDocument = RevitAPI.Document?.Title;
+                _contextUnavailable = false;
             }
             catch (Exception ex)
             {
-                ContextText = ScriptEditorStrings.ContextUnavailable;
+                _contextUnavailable = true;
                 ConsoleOutput.Debug(string.Format(ScriptEditorStrings.ContextReadFailed, ex.Message));
             }
+
+            OnPropertyChanged(nameof(ContextText));
         }
 
         [RelayCommand]

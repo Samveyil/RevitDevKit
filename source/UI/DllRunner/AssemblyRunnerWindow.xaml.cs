@@ -48,6 +48,12 @@ namespace RevitDevKit.UI.DllRunner
             }
         }
 
+        // A new language: the window opens again in it, on the same view model.
+        static AssemblyRunnerWindow()
+        {
+            RevitDevKit.Localization.Language.Changed += () => Single.Reopen(old => new AssemblyRunnerWindow(_vm));
+        }
+
         public static void ShowSingleton()
         {
             _vm ??= new AssemblyRunnerVM();

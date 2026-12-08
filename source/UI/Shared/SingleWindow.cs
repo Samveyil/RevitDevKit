@@ -55,6 +55,27 @@ namespace RevitDevKit.UI.Shared
             window.Show();
         }
 
+        // The open window replaced by a new one in the same place and size, for text that changes only when a window
+        // is built (the language). recreate builds it from the old one, which closes after the new one shows.
+        public void Reopen(Func<TWindow, TWindow> recreate)
+        {
+            var old = _window;
+            if (old == null) return;
+
+            var window = recreate(old);
+            var bounds = old.WindowState == WindowState.Normal ? new Rect(old.Left, old.Top, old.Width, old.Height) : old.RestoreBounds;
+            window.WindowStartupLocation = WindowStartupLocation.Manual;
+            window.Left = bounds.Left;
+            window.Top = bounds.Top;
+            window.Width = bounds.Width;
+            window.Height = bounds.Height;
+            if (old.WindowState == WindowState.Maximized) window.WindowState = WindowState.Maximized;
+
+            _window = null;
+            Show(() => window);
+            try { old.Close(); } catch { } // closing the old one is cosmetic
+        }
+
         public void Close()
         {
             var window = _window;

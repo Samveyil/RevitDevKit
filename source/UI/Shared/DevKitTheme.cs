@@ -62,7 +62,6 @@ namespace RevitDevKit.UI.Shared
             [EditorTextKey] = (Rgb(0x000000), Rgb(0xDCDCDC))
         };
 
-        private static string _setting = Auto;
         private static bool _revitDark;
 
         public static bool IsDark { get; private set; }
@@ -72,7 +71,6 @@ namespace RevitDevKit.UI.Shared
 
         public static void Initialize(UIControlledApplication application)
         {
-            _setting = DevKitSettings.ThemeSetting;
 #if R2024_OR_GREATER
             application.ThemeChanged += OnRevitThemeChanged;
             _revitDark = RevitIsDark();
@@ -108,10 +106,14 @@ namespace RevitDevKit.UI.Shared
         }
 #endif
 
+        // After DevKitSettings.ThemeSetting changes: the windows take it at once.
+        public static void Refresh() => Update();
+
         // An unknown value in settings.json counts as "auto".
         private static void Update()
         {
-            var dark = _setting == Dark || _setting != Light && _revitDark;
+            var setting = DevKitSettings.ThemeSetting;
+            var dark = setting == Dark || setting != Light && _revitDark;
             if (dark == IsDark) return;
 
             IsDark = dark;

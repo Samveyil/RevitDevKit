@@ -5,6 +5,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+        xmlns:shared="clr-namespace:RevitDevKit.UI.Shared"
         xmlns:local="clr-namespace:RevitDevKit.UI.DllRunner"
         d:DataContext="{d:DesignInstance local:AssemblyRunnerVM}"
         mc:Ignorable="d"
@@ -89,152 +90,157 @@
     </Window.InputBindings>
 
     <DockPanel>
-        <!-- Each tab has its own toolbar, shown by SelectedTabIndex: 0 - commands, 1 - applications, 2 - startup, 3 - assemblies, 4 - dependencies. -->
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="5"
-                    Visibility="{Binding SelectedTabIndex, Converter={StaticResource EqualsToVisibility}, ConverterParameter=0}">
-            <Button Style="{StaticResource MaterialDesignPaperButton}" Padding="8 0" Height="25" Command="{Binding RunCommand}"
-                    ToolTip="{x:Static loc:ExplorerStrings.RunToolTip}">
-                <StackPanel Orientation="Horizontal">
-                    <materialDesign:PackIcon Kind="Play" Width="20" Height="20" Foreground="{DynamicResource BIMPlugins.PrimaryBrush}"
-                                             VerticalAlignment="Center" Padding="0" Margin="-5 0 2 0"/>
-                    <TextBlock Text="{x:Static loc:ExplorerStrings.Run}" VerticalAlignment="Center"/>
-                </StackPanel>
-            </Button>
+        <Grid DockPanel.Dock="Top">
+            <!-- Each tab has its own toolbar, shown by SelectedTabIndex: 0 - commands, 1 - applications, 2 - startup, 3 - assemblies, 4 - dependencies. -->
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="5"
+                        Visibility="{Binding SelectedTabIndex, Converter={StaticResource EqualsToVisibility}, ConverterParameter=0}">
+                <Button Style="{StaticResource MaterialDesignPaperButton}" Padding="8 0" Height="25" Command="{Binding RunCommand}"
+                        ToolTip="{x:Static loc:ExplorerStrings.RunToolTip}">
+                    <StackPanel Orientation="Horizontal">
+                        <materialDesign:PackIcon Kind="Play" Width="20" Height="20" Foreground="{DynamicResource BIMPlugins.PrimaryBrush}"
+                                                 VerticalAlignment="Center" Padding="0" Margin="-5 0 2 0"/>
+                        <TextBlock Text="{x:Static loc:ExplorerStrings.Run}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
 
-            <Button Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding RunWithDebuggerCommand}"
-                    Style="{StaticResource MaterialDesignFlatButton}"
-                    ToolTip="{x:Static loc:ExplorerStrings.DebugToolTip}">
-                <materialDesign:PackIcon Kind="BugPlayOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
-            </Button>
+                <Button Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding RunWithDebuggerCommand}"
+                        Style="{StaticResource MaterialDesignFlatButton}"
+                        ToolTip="{x:Static loc:ExplorerStrings.DebugToolTip}">
+                    <materialDesign:PackIcon Kind="BugPlayOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
+                </Button>
 
-            <Border Style="{StaticResource ToolbarSeparator}"/>
+                <Border Style="{StaticResource ToolbarSeparator}"/>
 
-            <Button Width="25" Height="25" Padding="0" Command="{Binding AddAssemblyCommand}"
-                    Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.AddDllToolTip}">
-                <materialDesign:PackIcon Kind="FolderOpenOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
-            </Button>
+                <Button Width="25" Height="25" Padding="0" Command="{Binding AddAssemblyCommand}"
+                        Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.AddDllToolTip}">
+                    <materialDesign:PackIcon Kind="FolderOpenOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
+                </Button>
 
-            <Button Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding RevealInExplorerCommand}"
-                    Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.ShowDllToolTip}">
-                <materialDesign:PackIcon Kind="FolderSearchOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
-            </Button>
-        </StackPanel>
+                <Button Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding RevealInExplorerCommand}"
+                        Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.ShowDllToolTip}">
+                    <materialDesign:PackIcon Kind="FolderSearchOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
+                </Button>
+            </StackPanel>
 
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="5"
-                    Visibility="{Binding SelectedTabIndex, Converter={StaticResource EqualsToVisibility}, ConverterParameter=1}">
-            <Button Style="{StaticResource MaterialDesignPaperButton}" Padding="8 0" Height="25" Command="{Binding Apps.ApplyCommand}"
-                    ToolTip="{x:Static loc:ExplorerStrings.ApplyToolTip}">
-                <StackPanel Orientation="Horizontal">
-                    <materialDesign:PackIcon Kind="Refresh" Width="20" Height="20" Foreground="{DynamicResource BIMPlugins.PrimaryBrush}"
-                                             VerticalAlignment="Center" Padding="0" Margin="-5 0 2 0"/>
-                    <TextBlock Text="{x:Static loc:ExplorerStrings.Refresh}" VerticalAlignment="Center"/>
-                </StackPanel>
-            </Button>
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="5"
+                        Visibility="{Binding SelectedTabIndex, Converter={StaticResource EqualsToVisibility}, ConverterParameter=1}">
+                <Button Style="{StaticResource MaterialDesignPaperButton}" Padding="8 0" Height="25" Command="{Binding Apps.ApplyCommand}"
+                        ToolTip="{x:Static loc:ExplorerStrings.ApplyToolTip}">
+                    <StackPanel Orientation="Horizontal">
+                        <materialDesign:PackIcon Kind="Refresh" Width="20" Height="20" Foreground="{DynamicResource BIMPlugins.PrimaryBrush}"
+                                                 VerticalAlignment="Center" Padding="0" Margin="-5 0 2 0"/>
+                        <TextBlock Text="{x:Static loc:ExplorerStrings.Refresh}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
 
-            <Border Style="{StaticResource ToolbarSeparator}"/>
+                <Border Style="{StaticResource ToolbarSeparator}"/>
 
-            <Button Width="25" Height="25" Padding="0" Command="{Binding Apps.AddAssemblyCommand}"
-                    Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.AddAppToolTip}">
-                <materialDesign:PackIcon Kind="FolderOpenOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
-            </Button>
+                <Button Width="25" Height="25" Padding="0" Command="{Binding Apps.AddAssemblyCommand}"
+                        Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.AddAppToolTip}">
+                    <materialDesign:PackIcon Kind="FolderOpenOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
+                </Button>
 
-            <Button Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding Apps.RevertCommand}"
-                    Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.RevertToolTip}">
-                <materialDesign:PackIcon Kind="Restore" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
-            </Button>
+                <Button Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding Apps.RevertCommand}"
+                        Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.RevertToolTip}">
+                    <materialDesign:PackIcon Kind="Restore" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
+                </Button>
 
-            <Button Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding Apps.RevealInExplorerCommand}"
-                    Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.ShowDllToolTip}">
-                <materialDesign:PackIcon Kind="FolderSearchOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
-            </Button>
+                <Button Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding Apps.RevealInExplorerCommand}"
+                        Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.ShowDllToolTip}">
+                    <materialDesign:PackIcon Kind="FolderSearchOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
+                </Button>
 
-            <Button Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding Apps.RemoveCommand}"
-                    Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.RemoveAppToolTip}">
-                <materialDesign:PackIcon Kind="DeleteOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
-            </Button>
-        </StackPanel>
+                <Button Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding Apps.RemoveCommand}"
+                        Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.RemoveAppToolTip}">
+                    <materialDesign:PackIcon Kind="DeleteOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
+                </Button>
+            </StackPanel>
 
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="5"
-                    Visibility="{Binding SelectedTabIndex, Converter={StaticResource EqualsToVisibility}, ConverterParameter=2}">
-            <Button Style="{StaticResource MaterialDesignPaperButton}" Padding="8 0" Height="25" Command="{Binding Startup.RefreshCommand}"
-                    ToolTip="{x:Static loc:ExplorerStrings.RescanToolTip}">
-                <StackPanel Orientation="Horizontal">
-                    <materialDesign:PackIcon Kind="Refresh" Width="20" Height="20" Foreground="{DynamicResource BIMPlugins.PrimaryBrush}"
-                                             VerticalAlignment="Center" Padding="0" Margin="-5 0 2 0"/>
-                    <TextBlock Text="{x:Static loc:ExplorerStrings.Refresh}" VerticalAlignment="Center"/>
-                </StackPanel>
-            </Button>
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="5"
+                        Visibility="{Binding SelectedTabIndex, Converter={StaticResource EqualsToVisibility}, ConverterParameter=2}">
+                <Button Style="{StaticResource MaterialDesignPaperButton}" Padding="8 0" Height="25" Command="{Binding Startup.RefreshCommand}"
+                        ToolTip="{x:Static loc:ExplorerStrings.RescanToolTip}">
+                    <StackPanel Orientation="Horizontal">
+                        <materialDesign:PackIcon Kind="Refresh" Width="20" Height="20" Foreground="{DynamicResource BIMPlugins.PrimaryBrush}"
+                                                 VerticalAlignment="Center" Padding="0" Margin="-5 0 2 0"/>
+                        <TextBlock Text="{x:Static loc:ExplorerStrings.Refresh}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
 
-            <Border Style="{StaticResource ToolbarSeparator}"/>
+                <Border Style="{StaticResource ToolbarSeparator}"/>
 
-            <Button Width="25" Height="25" Padding="0" Command="{Binding Startup.RevealInExplorerCommand}"
-                    Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.ShowAddinToolTip}">
-                <materialDesign:PackIcon Kind="FolderSearchOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
-            </Button>
+                <Button Width="25" Height="25" Padding="0" Command="{Binding Startup.RevealInExplorerCommand}"
+                        Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.ShowAddinToolTip}">
+                    <materialDesign:PackIcon Kind="FolderSearchOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
+                </Button>
 
-            <Button Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding Startup.OpenFileCommand}"
-                    Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.OpenAddinToolTip}">
-                <materialDesign:PackIcon Kind="FileDocumentOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
-            </Button>
-        </StackPanel>
+                <Button Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding Startup.OpenFileCommand}"
+                        Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.OpenAddinToolTip}">
+                    <materialDesign:PackIcon Kind="FileDocumentOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
+                </Button>
+            </StackPanel>
 
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="5"
-                    Visibility="{Binding SelectedTabIndex, Converter={StaticResource EqualsToVisibility}, ConverterParameter=4}">
-            <Button Style="{StaticResource MaterialDesignPaperButton}" Padding="8 0" Height="25" Command="{Binding Dependencies.RefreshCommand}"
-                    ToolTip="{x:Static loc:ExplorerStrings.CheckToolTip}">
-                <StackPanel Orientation="Horizontal">
-                    <materialDesign:PackIcon Kind="Refresh" Width="20" Height="20" Foreground="{DynamicResource BIMPlugins.PrimaryBrush}"
-                                             VerticalAlignment="Center" Padding="0" Margin="-5 0 2 0"/>
-                    <TextBlock Text="{x:Static loc:ExplorerStrings.Check}" VerticalAlignment="Center"/>
-                </StackPanel>
-            </Button>
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="5"
+                        Visibility="{Binding SelectedTabIndex, Converter={StaticResource EqualsToVisibility}, ConverterParameter=4}">
+                <Button Style="{StaticResource MaterialDesignPaperButton}" Padding="8 0" Height="25" Command="{Binding Dependencies.RefreshCommand}"
+                        ToolTip="{x:Static loc:ExplorerStrings.CheckToolTip}">
+                    <StackPanel Orientation="Horizontal">
+                        <materialDesign:PackIcon Kind="Refresh" Width="20" Height="20" Foreground="{DynamicResource BIMPlugins.PrimaryBrush}"
+                                                 VerticalAlignment="Center" Padding="0" Margin="-5 0 2 0"/>
+                        <TextBlock Text="{x:Static loc:ExplorerStrings.Check}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
 
-            <Border Style="{StaticResource ToolbarSeparator}"/>
+                <Border Style="{StaticResource ToolbarSeparator}"/>
 
-            <Button Width="25" Height="25" Padding="0" Command="{Binding Dependencies.SaveReportCommand}"
-                    Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.SaveReportToolTip}">
-                <materialDesign:PackIcon Kind="FileDocumentArrowRightOutline" Width="24" Height="24" Foreground="{DynamicResource IconBrush}"/>
-            </Button>
+                <Button Width="25" Height="25" Padding="0" Command="{Binding Dependencies.SaveReportCommand}"
+                        Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.SaveReportToolTip}">
+                    <materialDesign:PackIcon Kind="FileDocumentArrowRightOutline" Width="24" Height="24" Foreground="{DynamicResource IconBrush}"/>
+                </Button>
 
-            <Button Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding Dependencies.RevealInExplorerCommand}"
-                    Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.ShowSelectedDllToolTip}">
-                <materialDesign:PackIcon Kind="FolderSearchOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
-            </Button>
+                <Button Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding Dependencies.RevealInExplorerCommand}"
+                        Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.ShowSelectedDllToolTip}">
+                    <materialDesign:PackIcon Kind="FolderSearchOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
+                </Button>
 
-            <Border Style="{StaticResource ToolbarSeparator}"/>
+                <Border Style="{StaticResource ToolbarSeparator}"/>
 
-            <CheckBox VerticalAlignment="Center" Padding="2 0" Content="{x:Static loc:ExplorerStrings.OnlyConflicts}" IsChecked="{Binding Dependencies.OnlyProblems}"
-                      ToolTip="{x:Static loc:ExplorerStrings.OnlyConflictsToolTip}"/>
-        </StackPanel>
+                <CheckBox VerticalAlignment="Center" Padding="2 0" Content="{x:Static loc:ExplorerStrings.OnlyConflicts}" IsChecked="{Binding Dependencies.OnlyProblems}"
+                          ToolTip="{x:Static loc:ExplorerStrings.OnlyConflictsToolTip}"/>
+            </StackPanel>
 
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="5"
-                    Visibility="{Binding SelectedTabIndex, Converter={StaticResource EqualsToVisibility}, ConverterParameter=3}">
-            <Button Style="{StaticResource MaterialDesignPaperButton}" Padding="8 0" Height="25" Command="{Binding LoadedAssemblies.RefreshCommand}"
-                    ToolTip="{x:Static loc:ExplorerStrings.RefreshAssembliesToolTip}">
-                <StackPanel Orientation="Horizontal">
-                    <materialDesign:PackIcon Kind="Refresh" Width="20" Height="20" Foreground="{DynamicResource BIMPlugins.PrimaryBrush}"
-                                             VerticalAlignment="Center" Padding="0" Margin="-5 0 2 0"/>
-                    <TextBlock Text="{x:Static loc:ExplorerStrings.Refresh}" VerticalAlignment="Center"/>
-                </StackPanel>
-            </Button>
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="5"
+                        Visibility="{Binding SelectedTabIndex, Converter={StaticResource EqualsToVisibility}, ConverterParameter=3}">
+                <Button Style="{StaticResource MaterialDesignPaperButton}" Padding="8 0" Height="25" Command="{Binding LoadedAssemblies.RefreshCommand}"
+                        ToolTip="{x:Static loc:ExplorerStrings.RefreshAssembliesToolTip}">
+                    <StackPanel Orientation="Horizontal">
+                        <materialDesign:PackIcon Kind="Refresh" Width="20" Height="20" Foreground="{DynamicResource BIMPlugins.PrimaryBrush}"
+                                                 VerticalAlignment="Center" Padding="0" Margin="-5 0 2 0"/>
+                        <TextBlock Text="{x:Static loc:ExplorerStrings.Refresh}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
 
-            <Border Style="{StaticResource ToolbarSeparator}"/>
+                <Border Style="{StaticResource ToolbarSeparator}"/>
 
-            <Button Width="25" Height="25" Padding="0" Command="{Binding LoadedAssemblies.SaveListCommand}"
-                    Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.SaveListToolTip}">
-                <materialDesign:PackIcon Kind="FileDocumentArrowRightOutline" Width="24" Height="24" Foreground="{DynamicResource IconBrush}"/>
-            </Button>
+                <Button Width="25" Height="25" Padding="0" Command="{Binding LoadedAssemblies.SaveListCommand}"
+                        Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.SaveListToolTip}">
+                    <materialDesign:PackIcon Kind="FileDocumentArrowRightOutline" Width="24" Height="24" Foreground="{DynamicResource IconBrush}"/>
+                </Button>
 
-            <Button Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding LoadedAssemblies.RevealInExplorerCommand}"
-                    Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.ShowSelectedAssemblyToolTip}">
-                <materialDesign:PackIcon Kind="FolderSearchOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
-            </Button>
+                <Button Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding LoadedAssemblies.RevealInExplorerCommand}"
+                        Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ExplorerStrings.ShowSelectedAssemblyToolTip}">
+                    <materialDesign:PackIcon Kind="FolderSearchOutline" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
+                </Button>
 
-            <Border Style="{StaticResource ToolbarSeparator}"/>
+                <Border Style="{StaticResource ToolbarSeparator}"/>
 
-            <CheckBox VerticalAlignment="Center" Padding="2 0" Content="{x:Static loc:ExplorerStrings.HideSystem}" IsChecked="{Binding LoadedAssemblies.HideSystem}"
-                      ToolTip="{x:Static loc:ExplorerStrings.HideSystemToolTip}"/>
-        </StackPanel>
+                <CheckBox VerticalAlignment="Center" Padding="2 0" Content="{x:Static loc:ExplorerStrings.HideSystem}" IsChecked="{Binding LoadedAssemblies.HideSystem}"
+                          ToolTip="{x:Static loc:ExplorerStrings.HideSystemToolTip}"/>
+            </StackPanel>
+
+            <!-- DevKit's settings: the theme and the language, on the right of every toolbar. -->
+            <shared:SettingsMenu HorizontalAlignment="Right" VerticalAlignment="Top" Margin="5" Height="25"/>
+        </Grid>
 
         <StackPanel DockPanel.Dock="Bottom"
                     Visibility="{Binding SelectedTabIndex, Converter={StaticResource EqualsToVisibility}, ConverterParameter=3}">

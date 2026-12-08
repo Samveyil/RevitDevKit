@@ -72,6 +72,15 @@ namespace RevitDevKit.UI.Console
             InitializeComponent();
             DevKitTheme.Attach(this);
             DataContext = new ConsoleVM();
+
+            // Revit keeps the pane for the whole session: on a new language only the console in it is built again.
+            Localization.Language.Changed += () =>
+            {
+                if (!(Content is ConsoleView old)) return;
+                var view = new ConsoleView { Margin = old.Margin, IsPersistent = true };
+                view.TakeOutputFrom(old);
+                Content = view;
+            };
         }
     }
 }
