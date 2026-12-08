@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using RevitDevKit.Localization;
@@ -90,6 +91,15 @@ namespace RevitDevKit.UI.Console
                 Interval = TimeSpan.FromMilliseconds(60)
             };
             _flushTimer.Tick += (s, e) => Flush();
+
+            // Ctrl+C and the context menu copy table cells whole, as the Copy button does.
+            Output.CommandBindings.Add(new CommandBinding(ApplicationCommands.Copy,
+                (s, e) => SetClipboard(TextOf(Output.Selection.Start, Output.Selection.End), false),
+                (s, e) =>
+                {
+                    e.CanExecute = !Output.Selection.IsEmpty;
+                    e.Handled = true;
+                }));
 
             Subscribe();
             Loaded += (s, e) =>
@@ -235,6 +245,8 @@ namespace RevitDevKit.UI.Console
                 {
                     var run = new Run(text);
                     if (brush != null) run.Foreground = brush;
+                    if (chunk.ToolTip != null) run.ToolTip = chunk.ToolTip;
+                    if (chunk.CopyText != null) run.Tag = new CopyText(chunk.CopyText);
                     _paragraph.Inlines.Add(run);
                     _lineLength += text.Length;
                     _atLineStart = false;
@@ -278,18 +290,56 @@ namespace RevitDevKit.UI.Console
             }
         }
 
-        private void OnCopy(object sender, RoutedEventArgs e)
+        private void OnCopy(object sender, RoutedEventArgs e) =>
+            SetClipboard(TextOf(Output.Document.ContentStart, Output.Document.ContentEnd), true);
+
+        private void SetClipboard(string text, bool report)
         {
-            var range = new TextRange(Output.Document.ContentStart, Output.Document.ContentEnd);
             try
             {
-                Clipboard.SetText(range.Text);
-                Options?.ReportStatus(ConsoleStrings.Copied);
+                Clipboard.SetText(text);
+                if (report) Options?.ReportStatus(ConsoleStrings.Copied);
             }
             catch (Exception ex)
             {
                 ConsoleOutput.Exception(ex, ConsoleStrings.ClipboardBusy);
             }
+        }
+
+        // The text between two points, with a table cell taken whole wherever it is selected whole: the console may
+        // show it cut, but a copied table keeps every value and its columns in line.
+        private string TextOf(TextPointer start, TextPointer end)
+        {
+            var text = new System.Text.StringBuilder();
+
+            foreach (var inline in _paragraph.Inlines)
+            {
+                if (inline.ElementEnd.CompareTo(start) <= 0) continue;
+                if (inline.ElementStart.CompareTo(end) >= 0) break;
+
+                if (inline is LineBreak)
+                {
+                    text.Append(Environment.NewLine);
+                    continue;
+                }
+
+                if (!(inline is Run run)) continue;
+
+                var from = run.ContentStart.CompareTo(start) >= 0 ? run.ContentStart : start;
+                var to = run.ContentEnd.CompareTo(end) <= 0 ? run.ContentEnd : end;
+                var whole = from.CompareTo(run.ContentStart) == 0 && to.CompareTo(run.ContentEnd) == 0;
+
+                if (whole && run.Tag is CopyText copy) text.Append(copy.Text);
+                else text.Append(new TextRange(from, to).Text);
+            }
+
+            return text.ToString();
+        }
+
+        // Kept in a cell's Tag: a type of its own, so no other string in a Tag is taken for it.
+        private sealed class CopyText(string text)
+        {
+            public string Text { get; } = text;
         }
     }
 }

@@ -31,12 +31,25 @@ namespace RevitDevKit.Core.Output
             Wrappable = wrappable;
         }
 
+        internal LogChunkEventArgs(string text, LogLevel level, string copyText, string toolTip) : this(text, level)
+        {
+            CopyText = copyText;
+            ToolTip = toolTip;
+        }
+
         public string Text { get; }
         public LogLevel Level { get; }
         public DateTime Timestamp { get; }
 
         // Prose a narrow console may wrap at word boundaries, not a table whose columns must stay.
         public bool Wrappable { get; }
+
+        // A table cell as it is copied: the whole value, padded to the column's widest whole value, so a copied
+        // table keeps its columns even where the console cuts them.
+        public string CopyText { get; }
+
+        // A table cell cut to fit its column: the whole value, shown when the mouse is over it.
+        public string ToolTip { get; }
     }
 
     public static class ConsoleText
@@ -153,6 +166,15 @@ namespace RevitDevKit.Core.Output
                 return;
             
             ChunkWritten?.Invoke(null, new LogChunkEventArgs(text, level));
+        }
+
+        // A piece of a table: what the console shows, what is copied instead, and a tooltip for a cut cell.
+        internal static void WriteCell(string text, string copyText, string toolTip = null, LogLevel level = LogLevel.Info)
+        {
+            if (text.IsNullOrEmpty() && copyText.IsNullOrEmpty())
+                return;
+
+            ChunkWritten?.Invoke(null, new LogChunkEventArgs(text ?? string.Empty, level, copyText, toolTip));
         }
 
         public static void WriteLine(string text = "", LogLevel level = LogLevel.Info)
