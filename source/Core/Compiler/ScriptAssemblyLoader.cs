@@ -3,7 +3,8 @@ using RevitDevKit.Core.Output;
 using RevitDevKit.Localization;
 using System;
 using System.Collections.Generic;
-using System.IO;
+using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 
@@ -73,11 +74,8 @@ namespace RevitDevKit.Core.Compiler
             IDisposable owner = null;
 
 #if NETFRAMEWORK
-            var bytes = File.ReadAllBytes(shadowPath);
-            var pdbPath = Path.ChangeExtension(shadowPath, ".pdb");
-            assembly = File.Exists(pdbPath)
-                ? Assembly.Load(bytes, File.ReadAllBytes(pdbPath))
-                : Assembly.Load(bytes);
+            assembly = LoadBytes(shadowPath);
+            Siblings.Watch(assembly, new SiblingFolder(sourceDir, shadowDir));
 #else
             var context = new UnloadableContext(Path.GetFileNameWithoutExtension(original), shadowDir);
             lock (Sync) Contexts.Add(context);
@@ -92,6 +90,15 @@ namespace RevitDevKit.Core.Compiler
                 OriginalPath = original,
                 Owner = owner
             };
+        }
+
+        // Revit 2024 and older keep the first copy of a DLL found next to the one run: a run after it was rebuilt
+        // says so. Nothing to tell from Revit 2025 on, where every load takes the siblings afresh.
+        public static void WarnAboutRebuiltSiblings()
+        {
+#if NETFRAMEWORK
+            Siblings.WarnAboutRebuilt();
+#endif
         }
 
         public static bool TryUnload(LoadedAssembly loaded)
@@ -109,6 +116,129 @@ namespace RevitDevKit.Core.Compiler
             return true;
 #endif
         }
+
+#if NETFRAMEWORK
+        private static Assembly LoadBytes(string path)
+        {
+            var bytes = File.ReadAllBytes(path);
+            var pdbPath = Path.ChangeExtension(path, ".pdb");
+            return File.Exists(pdbPath)
+                ? Assembly.Load(bytes, File.ReadAllBytes(pdbPath))
+                : Assembly.Load(bytes);
+        }
+
+        // The folder a DLL was loaded from, and the copy of it in the temp folder that DevKit loads from.
+        private sealed class SiblingFolder(string originalDir, string shadowDir)
+        {
+            public string OriginalDir { get; } = originalDir;
+            public string ShadowDir { get; } = shadowDir;
+
+            // What was loaded from this copy, by assembly name: asked again, the same one is given.
+            public Dictionary<string, Assembly> Loaded { get; } = new Dictionary<string, Assembly>(StringComparer.OrdinalIgnoreCase);
+        }
+
+        // A DLL loaded from bytes has no folder, so .NET cannot find the DLLs next to it: another project of the
+        // solution, a NuGet package. They are looked for in the copy of its folder and loaded from bytes as well. Asked
+        // last: Revit's folder, DevKit's copies (App's handler) and other add-ins come first, as before. Only a DLL
+        // Add-in Explorer loaded, or one of its siblings, is answered.
+        // .NET Framework asks for a name and version only once: a sibling rebuilt with the same version is not asked
+        // for again, and the first copy stays until Revit restarts. A run after such a rebuild says so instead of
+        // running the old code unseen. A new version is another assembly to .NET, asked for and loaded afresh.
+        private static class Siblings
+        {
+            private static readonly ConditionalWeakTable<Assembly, SiblingFolder> Folders = new ConditionalWeakTable<Assembly, SiblingFolder>();
+
+            // The siblings loaded so far: the DLL each came from and how it was then.
+            private static readonly Dictionary<string, FileStamp> Taken = new Dictionary<string, FileStamp>(StringComparer.OrdinalIgnoreCase);
+            private static bool _subscribed;
+
+            public static void Watch(Assembly assembly, SiblingFolder folder)
+            {
+                lock (Sync)
+                {
+                    try { Folders.Add(assembly, folder); }
+                    catch (ArgumentException) { }
+
+                    if (_subscribed) return;
+                    _subscribed = true;
+                    AppDomain.CurrentDomain.AssemblyResolve += Resolve;
+                }
+            }
+
+            private static Assembly Resolve(object sender, ResolveEventArgs args)
+            {
+                try
+                {
+                    var requester = args.RequestingAssembly;
+                    if (requester == null || !Folders.TryGetValue(requester, out var folder)) return null;
+
+                    var name = new AssemblyName(args.Name).Name;
+
+                    lock (Sync)
+                    {
+                        if (folder.Loaded.TryGetValue(name, out var loaded)) return loaded;
+
+                        var path = Path.Combine(folder.ShadowDir, name + ".dll");
+                        if (!File.Exists(path)) return null;
+
+                        var assembly = LoadBytes(path);
+                        folder.Loaded[name] = assembly;
+                        var original = Path.Combine(folder.OriginalDir, name + ".dll");
+                        Taken[name] = new FileStamp(original, File.Exists(original) ? new FileInfo(original) : new FileInfo(path));
+                        Remember(assembly, Path.Combine(folder.OriginalDir, name + ".dll"));
+                        try { Folders.Add(assembly, folder); }
+                        catch (ArgumentException) { }
+
+                        ConsoleOutput.Debug(string.Format(CoreStrings.SiblingLoaded, name + ".dll"));
+                        return assembly;
+                    }
+                }
+                catch
+                {
+                    return null;
+                }
+            }
+
+            // Before every run: the DLL run may be the cached one, rebuilt siblings or not.
+            public static void WarnAboutRebuilt()
+            {
+                lock (Sync)
+                {
+                    foreach (var name in Taken.Keys.ToList())
+                    {
+                        var taken = Taken[name];
+                        var file = new FileInfo(taken.Path);
+                        if (!file.Exists || taken.Matches(file)) continue;
+
+                        // Told once for each build; the version stays the loaded copy's until a new version is loaded.
+                        Taken[name] = new FileStamp(taken.Path, file) { Version = taken.Version };
+                        if (VersionOf(file.FullName) != taken.Version) continue;
+
+                        ConsoleOutput.Warning(string.Format(CoreStrings.SiblingRebuilt, name + ".dll"));
+                    }
+                }
+            }
+
+            private static Version VersionOf(string path)
+            {
+                try { return AssemblyName.GetAssemblyName(path).Version; }
+                catch { return null; }
+            }
+
+            private sealed class FileStamp(string path, FileInfo file)
+            {
+                private readonly DateTime _writeTime = file.LastWriteTimeUtc;
+                private readonly long _length = file.Length;
+
+                public string Path { get; } = path;
+
+                // The version of the copy loaded, not of later builds: a rebuild with it keeps the loaded copy.
+                public Version Version { get; set; } = VersionOf(file.FullName);
+
+                public bool Matches(FileInfo other) => other.LastWriteTimeUtc == _writeTime && other.Length == _length;
+            }
+        }
+#endif
 
         private static void CopyWithSiblings(string sourceDir, string targetDir)
         {
@@ -186,6 +316,8 @@ namespace RevitDevKit.Core.Compiler
             var file = new FileInfo(Path.GetFullPath(path));
             if (!file.Exists)
                 throw new FileNotFoundException(CoreStrings.DllNotFound, file.FullName);
+
+            ScriptAssemblyLoader.WarnAboutRebuiltSiblings();
 
             lock (Sync)
             {
