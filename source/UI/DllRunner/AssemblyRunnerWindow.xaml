@@ -44,7 +44,7 @@
                 <Setter Property="VerticalAlignment" Value="Center"/>
                 <Setter Property="Margin" Value="0 0 6 0"/>
                 <Setter Property="Kind" Value="CheckCircleOutline"/>
-                <Setter Property="Foreground" Value="Gray"/>
+                <Setter Property="Foreground" Value="{DynamicResource DevKit.SecondaryTextBrush}"/>
                 <Style.Triggers>
                     <DataTrigger Binding="{Binding Severity}" Value="Critical">
                         <Setter Property="Kind" Value="AlertOutline"/>
@@ -70,7 +70,7 @@
             </Style>
 
             <Style x:Key="RowDetails" TargetType="TextBlock">
-                <Setter Property="Foreground" Value="Gray"/>
+                <Setter Property="Foreground" Value="{DynamicResource DevKit.SecondaryTextBrush}"/>
                 <Setter Property="FontSize" Value="11"/>
                 <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
                 <Setter Property="LineHeight" Value="14"/>
@@ -277,7 +277,7 @@
                                 <materialDesign:PackIcon Kind="ArrowExpand" Width="22" Height="22" Foreground="{DynamicResource IconBrush}"/>
                             </Button>
 
-                            <materialDesign:PackIcon DockPanel.Dock="Left" Kind="Magnify" Width="20" Height="20" Foreground="Gray"
+                            <materialDesign:PackIcon DockPanel.Dock="Left" Kind="Magnify" Width="20" Height="20" Foreground="{DynamicResource DevKit.SecondaryTextBrush}"
                                                      VerticalAlignment="Center" Margin="0 0 6 0"/>
 
                             <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center" Padding="5 2"
@@ -315,7 +315,7 @@
                                             <materialDesign:PackIcon Kind="PackageVariantClosed" Width="18" Height="18" Foreground="{DynamicResource BIMPlugins.PrimaryBrush}"
                                                                      VerticalAlignment="Center" Margin="0 0 6 0"/>
                                             <TextBlock Text="{Binding DisplayName}" FontWeight="DemiBold" VerticalAlignment="Center"/>
-                                            <TextBlock Text="{x:Static loc:ExplorerStrings.NoCommands}" Foreground="Gray" VerticalAlignment="Center"
+                                            <TextBlock Text="{x:Static loc:ExplorerStrings.NoCommands}" Foreground="{DynamicResource DevKit.SecondaryTextBrush}" VerticalAlignment="Center"
                                                        Visibility="{Binding HasTargets, Converter={StaticResource InverseBoolToVisibility}}"/>
                                         </StackPanel>
                                     </HierarchicalDataTemplate>
@@ -343,11 +343,11 @@
                                 </TreeView.Resources>
                             </TreeView>
 
-                            <TextBlock Text="{x:Static loc:ExplorerStrings.AddDllHint}" Foreground="Gray"
+                            <TextBlock Text="{x:Static loc:ExplorerStrings.AddDllHint}" Foreground="{DynamicResource DevKit.SecondaryTextBrush}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
                                        Visibility="{Binding Assemblies.Count, Converter={StaticResource EqualsToVisibility}, ConverterParameter=0}"/>
 
-                            <TextBlock Text="{x:Static loc:ExplorerStrings.NothingFound}" Foreground="Gray"
+                            <TextBlock Text="{x:Static loc:ExplorerStrings.NothingFound}" Foreground="{DynamicResource DevKit.SecondaryTextBrush}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
                                        Visibility="{Binding IsNothingFound, Converter={StaticResource BoolToVisibility}}"/>
                         </Grid>
@@ -395,7 +395,7 @@
                                                              VerticalAlignment="Center" Margin="0 0 6 0">
                                         <materialDesign:PackIcon.Style>
                                             <Style TargetType="materialDesign:PackIcon">
-                                                <Setter Property="Foreground" Value="Gray"/>
+                                                <Setter Property="Foreground" Value="{DynamicResource DevKit.SecondaryTextBrush}"/>
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsApplied}" Value="True">
                                                         <Setter Property="Foreground" Value="{DynamicResource BIMPlugins.PrimaryBrush}"/>
@@ -413,7 +413,7 @@
                         </ListBox.ItemTemplate>
                     </ListBox>
 
-                    <TextBlock Text="{x:Static loc:ExplorerStrings.AddAppHint}" Foreground="Gray"
+                    <TextBlock Text="{x:Static loc:ExplorerStrings.AddAppHint}" Foreground="{DynamicResource DevKit.SecondaryTextBrush}"
                                HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
                                Visibility="{Binding Apps.Items.Count, Converter={StaticResource EqualsToVisibility}, ConverterParameter=0}"/>
                 </Grid>
@@ -455,7 +455,7 @@
                                         <DataTemplate>
                                             <Border Background="{DynamicResource DevKit.HeaderBackgroundBrush}" Padding="4 2">
                                                 <DockPanel>
-                                                    <materialDesign:PackIcon DockPanel.Dock="Left" Width="14" Height="14" Foreground="Gray"
+                                                    <materialDesign:PackIcon DockPanel.Dock="Left" Width="14" Height="14" Foreground="{DynamicResource DevKit.SecondaryTextBrush}"
                                                                              VerticalAlignment="Center" Margin="0 0 6 0">
                                                         <materialDesign:PackIcon.Style>
                                                             <Style TargetType="materialDesign:PackIcon">
@@ -468,7 +468,7 @@
                                                             </Style>
                                                         </materialDesign:PackIcon.Style>
                                                     </materialDesign:PackIcon>
-                                                    <TextBlock Text="{Binding Name}" Foreground="Gray" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding Name}" Foreground="{DynamicResource DevKit.SecondaryTextBrush}" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                                                 </DockPanel>
                                             </Border>
                                         </DataTemplate>
@@ -510,14 +510,14 @@
                                             <materialDesign:PackIcon.Style>
                                                 <Style TargetType="materialDesign:PackIcon">
                                                     <Setter Property="Kind" Value="PackageVariantClosed"/>
-                                                    <Setter Property="Foreground" Value="Gray"/>
+                                                    <Setter Property="Foreground" Value="{DynamicResource DevKit.SecondaryTextBrush}"/>
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding IsEnabled}" Value="True">
                                                             <Setter Property="Foreground" Value="{DynamicResource BIMPlugins.PrimaryBrush}"/>
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding IsLocked}" Value="True">
                                                             <Setter Property="Kind" Value="LockOutline"/>
-                                                            <Setter Property="Foreground" Value="Gray"/>
+                                                            <Setter Property="Foreground" Value="{DynamicResource DevKit.SecondaryTextBrush}"/>
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
@@ -529,10 +529,10 @@
                                                 <Style TargetType="TextBlock" BasedOn="{StaticResource RowTitle}">
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding IsEnabled}" Value="False">
-                                                            <Setter Property="Foreground" Value="Gray"/>
+                                                            <Setter Property="Foreground" Value="{DynamicResource DevKit.SecondaryTextBrush}"/>
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding IsLocked}" Value="True">
-                                                            <Setter Property="Foreground" Value="Gray"/>
+                                                            <Setter Property="Foreground" Value="{DynamicResource DevKit.SecondaryTextBrush}"/>
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
@@ -555,7 +555,7 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
 
-                        <TextBlock Text="{x:Static loc:ExplorerStrings.NoAddins}" Foreground="Gray"
+                        <TextBlock Text="{x:Static loc:ExplorerStrings.NoAddins}" Foreground="{DynamicResource DevKit.SecondaryTextBrush}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
                                    Visibility="{Binding Startup.Items.Count, Converter={StaticResource EqualsToVisibility}, ConverterParameter=0}"/>
                     </Grid>
@@ -568,7 +568,7 @@
                     <!-- As tall as the row with the collapse button on Commands and Dependencies: the box sits at the same height.
                          4 from the frame to each element: the magnifier on the left, the box on top (2.5 + half of 25 - 22), the button or the box on the right. -->
                     <DockPanel DockPanel.Dock="Top" Margin="4 2.5 4 2" MinHeight="25">
-                        <materialDesign:PackIcon DockPanel.Dock="Left" Kind="Magnify" Width="20" Height="20" Foreground="Gray"
+                        <materialDesign:PackIcon DockPanel.Dock="Left" Kind="Magnify" Width="20" Height="20" Foreground="{DynamicResource DevKit.SecondaryTextBrush}"
                                                  VerticalAlignment="Center" Margin="0 0 6 0"/>
                         <TextBox Text="{Binding LoadedAssemblies.SearchText, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center" Padding="5 2"
                                  materialDesign:HintAssist.Hint="{x:Static loc:ExplorerStrings.Search}" Style="{StaticResource MaterialDesignOutlinedTextBox}" TabIndex="1"
@@ -608,7 +608,7 @@
                                         </Grid.RowDefinitions>
 
                                         <!-- Padded with spaces to the longest number in the list: a column only as wide as it needs. -->
-                                        <TextBlock Grid.RowSpan="2" Text="{Binding Number}" FontFamily="Consolas" FontSize="11" Foreground="Gray"
+                                        <TextBlock Grid.RowSpan="2" Text="{Binding Number}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource DevKit.SecondaryTextBrush}"
                                                    VerticalAlignment="Center" Margin="0 0 6 0"/>
 
                                         <!-- Orange: the same name is loaded more than once. -->
@@ -627,7 +627,7 @@
                                                    VerticalAlignment="Bottom" TextTrimming="CharacterEllipsis">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
-                                                    <Setter Property="Foreground" Value="Gray"/>
+                                                    <Setter Property="Foreground" Value="{DynamicResource DevKit.SecondaryTextBrush}"/>
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding IsDuplicate}" Value="True">
                                                             <Setter Property="Foreground" Value="{DynamicResource DevKit.WarningBrush}"/>
@@ -655,7 +655,7 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
 
-                        <TextBlock Text="{x:Static loc:ExplorerStrings.NothingFound}" Foreground="Gray" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
+                        <TextBlock Text="{x:Static loc:ExplorerStrings.NothingFound}" Foreground="{DynamicResource DevKit.SecondaryTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
                                    Visibility="{Binding LoadedAssemblies.IsEmpty, Converter={StaticResource BoolToVisibility}}"/>
                     </Grid>
                 </DockPanel>
@@ -670,7 +670,7 @@
                             <materialDesign:PackIcon Kind="ArrowExpand" Width="22" Height="22" Foreground="{DynamicResource IconBrush}"/>
                         </Button>
 
-                        <materialDesign:PackIcon DockPanel.Dock="Left" Kind="Magnify" Width="20" Height="20" Foreground="Gray"
+                        <materialDesign:PackIcon DockPanel.Dock="Left" Kind="Magnify" Width="20" Height="20" Foreground="{DynamicResource DevKit.SecondaryTextBrush}"
                                                  VerticalAlignment="Center" Margin="0 0 6 0"/>
                         <TextBox Text="{Binding Dependencies.SearchText, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center" Padding="5 2"
                                  materialDesign:HintAssist.Hint="{x:Static loc:ExplorerStrings.Search}" Style="{StaticResource MaterialDesignOutlinedTextBox}" TabIndex="1"
@@ -692,9 +692,9 @@
 
                                 <HierarchicalDataTemplate DataType="{x:Type local:DependencySectionVM}" ItemsSource="{Binding Children}">
                                     <StackPanel Orientation="Horizontal" Margin="0 1">
-                                        <materialDesign:PackIcon Kind="{Binding Icon}" Width="14" Height="14" Foreground="Gray"
+                                        <materialDesign:PackIcon Kind="{Binding Icon}" Width="14" Height="14" Foreground="{DynamicResource DevKit.SecondaryTextBrush}"
                                                                  VerticalAlignment="Center" Margin="0 0 6 0"/>
-                                        <TextBlock Text="{Binding Title}" Foreground="Gray" FontSize="11" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding Title}" Foreground="{DynamicResource DevKit.SecondaryTextBrush}" FontSize="11" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </HierarchicalDataTemplate>
 
@@ -748,7 +748,7 @@
                             </TreeView.Resources>
                         </TreeView>
 
-                        <TextBlock Text="{x:Static loc:ExplorerStrings.NoConflicts}" Foreground="Gray" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
+                        <TextBlock Text="{x:Static loc:ExplorerStrings.NoConflicts}" Foreground="{DynamicResource DevKit.SecondaryTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
                                    Visibility="{Binding Dependencies.IsEmpty, Converter={StaticResource BoolToVisibility}}"/>
                     </Grid>
                 </DockPanel>

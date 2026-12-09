@@ -35,7 +35,7 @@
                 <RadioButton Height="24" Padding="4 0 0 0" VerticalContentAlignment="Center" Content="{x:Static loc:SettingsStrings.LanguageEnglish}" IsChecked="{Binding IsLanguageEnglish}"/>
                 <RadioButton Height="24" Padding="4 0 0 0" VerticalContentAlignment="Center" Content="{x:Static loc:SettingsStrings.LanguageRussian}" IsChecked="{Binding IsLanguageRussian}"/>
             </StackPanel>
-            <TextBlock Text="{x:Static loc:SettingsStrings.LanguageNote}" Foreground="Gray" FontSize="11" Margin="0 6 0 0"/>
+            <TextBlock Text="{x:Static loc:SettingsStrings.LanguageNote}" Foreground="{DynamicResource DevKit.SecondaryTextBrush}" FontSize="11" Margin="0 6 0 0"/>
         </StackPanel>
     </materialDesign:PopupBox>
 </UserControl>
