@@ -49,7 +49,7 @@ namespace RevitDevKit.Localization
         {
             var before = Culture;
             Apply(_revitIsRussian, setting);
-            if (!Culture.Equals(before)) Changed?.Invoke();
+            if (!Culture.Equals(before)) Core.Events.RaiseEach(Changed, CoreStrings.LanguageChangeFailed);
         }
 
         // A count with its word: "1 error", "3 errors"; in Russian "1 ошибка", "3 ошибки", "5 ошибок". The texts take

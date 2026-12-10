@@ -132,7 +132,7 @@ namespace RevitDevKit.UI.Shared
 
             IsDark = dark;
             _announcedRevitDark = _revitDark;
-            Changed?.Invoke();
+            Events.RaiseEach(Changed, Localization.CoreStrings.ThemeChangeFailed);
         }
 
         // The window's or the page's theme, now and after every change until it closes. followRevit: Revit's theme
@@ -180,7 +180,13 @@ namespace RevitDevKit.UI.Shared
                 apply();
                 Subscribe();
             };
-            element.Unloaded += (s, e) => Unsubscribe();
+            // Not at once: an element moved to another window (the editor of a tab, when the window opens again in another
+            // language) may hear Unloaded from the old window after Loaded in the new one, and would stop following the
+            // theme while shown. Once the moves are done, it leaves only if it is still out of every window.
+            element.Unloaded += (s, e) => element.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (!element.IsLoaded) Unsubscribe();
+            }), System.Windows.Threading.DispatcherPriority.Background);
             if (element is Window window) window.Closed += (s, e) => Unsubscribe();
 
             if (applyNow) apply();

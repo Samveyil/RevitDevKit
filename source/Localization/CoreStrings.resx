@@ -253,4 +253,10 @@
     <value>Could not set up keyboard input for the window: {0}</value>
     <comment>{0}: the error</comment>
   </data>
+  <data name="ThemeChangeFailed" xml:space="preserve">
+    <value>The theme could not be applied everywhere:</value>
+  </data>
+  <data name="LanguageChangeFailed" xml:space="preserve">
+    <value>The language could not be applied everywhere:</value>
+  </data>
 </root>

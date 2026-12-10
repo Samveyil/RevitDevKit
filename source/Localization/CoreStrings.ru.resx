@@ -210,4 +210,10 @@
   <data name="KeyboardWithoutElementHost" xml:space="preserve">
     <value>Не удалось настроить клавиатуру окна: {0}</value>
   </data>
+  <data name="ThemeChangeFailed" xml:space="preserve">
+    <value>Тему не удалось применить везде:</value>
+  </data>
+  <data name="LanguageChangeFailed" xml:space="preserve">
+    <value>Язык не удалось применить везде:</value>
+  </data>
 </root>
