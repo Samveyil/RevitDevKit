@@ -94,7 +94,7 @@ namespace RevitDevKit.ScriptApi
         /// </param>
         public void Table<T>(IEnumerable<T> items, params Func<T, object>[] columns)
         {
-            // Every column is as wide as its longest value, up to MaxTableWidth, so the separators line up
+            // Every column is as wide as its longest value, up to MaxColumnWidth, so the separators line up
             // in the console's monospaced font. Line breaks inside a value would split the row, so they become spaces.
             if (items == null)
             {
@@ -115,18 +115,21 @@ namespace RevitDevKit.ScriptApi
                 catch (Exception ex) { return "<" + ex.GetType().Name + ">"; }
             }).ToList()).ToList();
 
-            var widths = Enumerable.Range(0, columns.Length)
-                .Select(i => Math.Min(MaxTableWidth, rows.Select(r => r[i].Length).DefaultIfEmpty(0).Max()))
+            var fullWidths = Enumerable.Range(0, columns.Length)
+                .Select(i => rows.Select(r => r[i].Length).DefaultIfEmpty(0).Max())
                 .ToList();
+            var widths = fullWidths.Select(w => Math.Min(MaxColumnWidth, w)).ToList();
 
+            // Written cell by cell so a cut cell can show its whole value as a tooltip and be copied whole.
             foreach (var row in rows)
             {
-                var cells = row.Select((cell, i) =>
+                for (var i = 0; i < row.Count; i++)
                 {
-                    var text = Fit(cell, widths[i]);
-                    return i < row.Count - 1 ? text.PadRight(widths[i]) : text;
-                });
-                ConsoleOutput.WriteLine(string.Join("  |  ", cells));
+                    if (i > 0) ConsoleOutput.Write("  |  ");
+                    WriteCell(row[i], widths[i], fullWidths[i], i < row.Count - 1);
+                }
+
+                ConsoleOutput.WriteLine();
             }
         }
 
@@ -422,30 +425,35 @@ namespace RevitDevKit.ScriptApi
                 return;
             }
 
-            // Every column is as wide as its longest value or title, but not wider than MaxValueWidth.
-            var widths = Enumerable.Range(0, items.Count)
-                .Select(i => Math.Min(MaxValueWidth, rows.Select(r => (r.Values[i] ?? Missing).Length).Append(titles[i].Length).Max()))
+            // Every column is as wide as its longest value or title, but not wider than MaxColumnWidth. Copied, it is
+            // as wide as its longest value, and the names' column as wide as the longest name.
+            var fullWidths = Enumerable.Range(0, items.Count)
+                .Select(i => rows.Select(r => (r.Values[i] ?? Missing).Length).Append(titles[i].Length).Max())
                 .ToList();
+            var widths = fullWidths.Select(w => Math.Min(MaxColumnWidth, w)).ToList();
+            var nameWidth = rows.Select(r => r.Name.Length).Append(ScriptEditorStrings.CompareParameter.Length).Append(NameWidth).Max();
 
-            // Written cell by cell so a missing parameter (null) can be coloured on its own.
+            // Written cell by cell so a missing parameter (null) can be coloured on its own and a cut cell can show
+            // its whole value as a tooltip.
             void Row(string name, IList<string> cells)
             {
-                ConsoleOutput.Write("  " + name.PadRight(NameWidth));
+                ConsoleOutput.WriteCell("  " + name.PadRight(NameWidth), "  " + name.PadRight(nameWidth));
 
                 for (var i = 0; i < cells.Count; i++)
                 {
-                    var text = Fit(cells[i] ?? Missing, widths[i]);
-                    if (i < cells.Count - 1) text = text.PadRight(widths[i]);
-
                     ConsoleOutput.Write(" | ");
-                    ConsoleOutput.Write(text, cells[i] == null ? LogLevel.Warning : LogLevel.Info);
+                    WriteCell(cells[i] ?? Missing, widths[i], fullWidths[i], i < cells.Count - 1, cells[i] == null ? LogLevel.Warning : LogLevel.Info);
                 }
 
                 ConsoleOutput.WriteLine();
             }
 
+            string Rule(int names, IEnumerable<int> columns) =>
+                "  " + new string('-', names) + string.Concat(columns.Select(w => "-+-" + new string('-', w)));
+
             Row(ScriptEditorStrings.CompareParameter, titles);
-            ConsoleOutput.WriteLine("  " + new string('-', NameWidth) + string.Concat(widths.Select(w => "-+-" + new string('-', w))));
+            ConsoleOutput.WriteCell(Rule(NameWidth, widths), Rule(nameWidth, fullWidths));
+            ConsoleOutput.WriteLine();
 
             foreach (var r in rows)
                 Row(r.Name, r.Values);
@@ -454,8 +462,8 @@ namespace RevitDevKit.ScriptApi
         }
 
         private const int NameWidth = 38;
-        private const int MaxValueWidth = 20;
-        private const int MaxTableWidth = 50;
+        // The console scrolls sideways, so a column is cut only where it would be too wide to read.
+        private const int MaxColumnWidth = 50;
         private const int MaxCompared = 5;
         private static string Missing => ScriptEditorStrings.ValueMissing;
 
@@ -537,7 +545,15 @@ namespace RevitDevKit.ScriptApi
 
         private static bool IsBlank(Parameter p) => !p.HasValue || (p.StorageType == StorageType.String && p.AsString().IsNullOrEmpty());
 
-        private static string Fit(string text, int width) =>
-            text.Length <= width ? text : text.Substring(0, width - 1) + "…";
+        // A cell cut to its column's width ends with "…", and its whole value shows when the mouse is over it.
+        // Copied, every cell is whole and padded to fullWidth, the column's longest value, so the columns stay in line.
+        private static void WriteCell(string text, int width, int fullWidth, bool padded, LogLevel level = LogLevel.Info)
+        {
+            var cut = text.Length > width;
+            var shown = cut ? text.Substring(0, width - 1) + "…" : padded ? text.PadRight(width) : text;
+            var copied = padded ? text.PadRight(fullWidth) : text;
+
+            ConsoleOutput.WriteCell(shown, copied, cut ? text : null, level);
+        }
     }
 }
