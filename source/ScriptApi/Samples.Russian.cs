@@ -70,10 +70,15 @@ var walls = All<Wall>();
 Print($""Найдено стен: {walls.Count}"");
 Print(walls.FirstOrDefault());
 
+// Столбцы с заголовками: (""Заголовок"", w => значение). Без заголовков: Table(walls, w => w.Id, w => w.Name).
+// Правый клик по таблице в консоли — открыть её в Excel или сохранить как CSV.
 Table(walls,
-    w => w.Id,
-    w => w.Name,
-    w => Math.Round(w.get_Parameter(BuiltInParameter.CURVE_ELEM_LENGTH).AsDouble(), 2));
+    (""Id"", w => w.Id),
+    (""Тип"", w => w.Name),
+    (""Длина, фут"", w => Math.Round(w.get_Parameter(BuiltInParameter.CURVE_ELEM_LENGTH).AsDouble(), 2)));
+
+// То же сразу в файл: ExportCsv(walls, ""Стены.csv"", ...) пишет в «Документы»,
+// ExportCsv(walls, null, ...) открывает в Excel.
 "
             },
 

@@ -76,7 +76,8 @@ namespace RevitDevKit.Core.Ai
             text.AppendLine("## Output");
             text.AppendLine("- Write results to the Script Editor console: `Print`, `Table`, `Ok`, `Warn`, `Fail`, `Dump`, `Compare`. No `TaskDialog`, no `MessageBox`.");
             text.AppendLine("- Build messages with interpolation: `Ok($\"Selected walls: {ids.Count}\")`.");
-            text.AppendLine("- Show a collection with `Table(items, x => x.Id, x => x.Name)` or `Print(items)`, not a `Print` per item.");
+            text.AppendLine("- Show a collection with `Table(items, (\"Id\", x => x.Id), (\"Name\", x => x.Name))` (headers; `Table(items, x => x.Id, x => x.Name)` without them) or `Print(items)`, not a `Print` per item. The user opens a table in Excel from the console.");
+            text.AppendLine("- To give the user a file, `ExportCsv(items, path, (\"Id\", x => x.Id), ...)` writes CSV that Excel opens (a path without a folder goes to Documents; `null` opens a temporary file in Excel). No Excel interop and no Excel libraries.");
             text.AppendLine("- `Print(element)` writes `Wall (Walls): Basic Wall 200 [123456]`, an `ElementId` is written as `[123456]`: the user clicks them in the console to select the element in Revit. Print elements and ids themselves rather than `id.GetValue()` or `element.Name` alone.");
             text.AppendLine("- `Console.WriteLine` and `Debug.WriteLine` also go to the console.");
             text.AppendLine("- Show geometry with `Show(...)`: it is drawn over the model in the views, nothing is created in the model.");

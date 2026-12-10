@@ -280,4 +280,19 @@
   <data name="Selecting" xml:space="preserve">
     <value>Selecting: {0}</value>
   </data>
+  <data name="OpenTableInExcel" xml:space="preserve">
+    <value>Open the table in Excel</value>
+  </data>
+  <data name="SaveTableAsCsv" xml:space="preserve">
+    <value>Save the table as CSV…</value>
+  </data>
+  <data name="TableSaved" xml:space="preserve">
+    <value>Saved: {0}</value>
+  </data>
+  <data name="TableExportFailed" xml:space="preserve">
+    <value>Could not write the table:</value>
+  </data>
+  <data name="CsvFilter" xml:space="preserve">
+    <value>CSV for Excel (*.csv)|*.csv</value>
+  </data>
 </root>

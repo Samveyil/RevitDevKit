@@ -55,6 +55,9 @@ namespace RevitDevKit.Core.Output
 
         // An element or its id: a click on it selects it in Revit.
         public ElementLink Link { get; }
+
+        // The table this piece belongs to, for the console's "Open in Excel" and "Save as CSV".
+        public ConsoleTable Table { get; internal set; }
     }
 
     // A piece of formatted output: text, and the element it names, if any.
@@ -120,6 +123,27 @@ namespace RevitDevKit.Core.Output
 
         public static event EventHandler Cleared;
 
+        // Output written inside BeginTable belongs to that table: on the thread that writes it.
+        [ThreadStatic] private static ConsoleTable _table;
+
+        internal static IDisposable BeginTable(ConsoleTable table)
+        {
+            var previous = _table;
+            _table = table;
+            return new TableScope(previous);
+        }
+
+        private sealed class TableScope(ConsoleTable previous) : IDisposable
+        {
+            public void Dispose() => _table = previous;
+        }
+
+        private static void Raise(LogChunkEventArgs chunk)
+        {
+            chunk.Table = _table;
+            ChunkWritten?.Invoke(null, chunk);
+        }
+
         public static void Install()
         {
             lock (Sync)
@@ -177,7 +201,7 @@ namespace RevitDevKit.Core.Output
             if (text.IsNullOrEmpty())
                 return;
             
-            ChunkWritten?.Invoke(null, new LogChunkEventArgs(text, level));
+            Raise(new LogChunkEventArgs(text, level));
         }
 
         // A piece of a table: what the console shows, what is copied instead, a tooltip for a cut cell, and the element
@@ -187,7 +211,7 @@ namespace RevitDevKit.Core.Output
             if (text.IsNullOrEmpty() && copyText.IsNullOrEmpty())
                 return;
 
-            ChunkWritten?.Invoke(null, new LogChunkEventArgs(text ?? string.Empty, level, copyText, toolTip, link));
+            Raise(new LogChunkEventArgs(text ?? string.Empty, level, copyText, toolTip, link));
         }
 
         // Text that names an element: a click on it selects the element.
@@ -200,7 +224,7 @@ namespace RevitDevKit.Core.Output
                 return;
             }
 
-            ChunkWritten?.Invoke(null, new LogChunkEventArgs(text, level, null, null, link));
+            Raise(new LogChunkEventArgs(text, level, null, null, link));
         }
 
         public static void WriteLine(string text = "", LogLevel level = LogLevel.Info)
@@ -215,7 +239,7 @@ namespace RevitDevKit.Core.Output
                 return;
 
             if (!text.EndsWith("\n")) text += Environment.NewLine;
-            ChunkWritten?.Invoke(null, new LogChunkEventArgs(text, level, wrappable: true));
+            Raise(new LogChunkEventArgs(text, level, wrappable: true));
         }
 
         // Elements and ids in it can be clicked.

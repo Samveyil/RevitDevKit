@@ -299,13 +299,14 @@ namespace RevitDevKit.UI.Console
                             Placement = PlacementMode.Mouse
                         };
                     }
-                    if (chunk.CopyText != null || chunk.Link != null) run.Tag = new RunTag(chunk.CopyText, chunk.Link);
+                    if (chunk.CopyText != null || chunk.Link != null || chunk.Table != null)
+                        run.Tag = new RunTag(chunk.CopyText, chunk.Link, chunk.Table);
                     _paragraph.Inlines.Add(brush != null ? Colored(run, brush) : run);
                     _lineLength += text.Length;
                     if (padding > 0)
                     {
                         // Copied with the cell: its copy text already holds the padding.
-                        _paragraph.Inlines.Add(new Run(new string(' ', padding)) { Tag = new RunTag(chunk.CopyText != null ? string.Empty : null, null) });
+                        _paragraph.Inlines.Add(new Run(new string(' ', padding)) { Tag = new RunTag(chunk.CopyText != null ? string.Empty : null, null, chunk.Table) });
                         _lineLength += padding;
                     }
                     _atLineStart = false;
@@ -513,13 +514,77 @@ namespace RevitDevKit.UI.Console
             };
             select.Click += (s, a) => Select(links, false);
             menu.Items.Add(select);
+
+            // A table under the mouse or in the selected text: to Excel, or to a file.
+            var table = TableAt(new Point(e.CursorLeft, e.CursorTop));
+            if (table == null) return;
+
+            menu.Items.Add(new Separator());
+            var open = new MenuItem { Header = ConsoleStrings.OpenTableInExcel };
+            open.Click += (s, a) => OpenInExcel(table);
+            menu.Items.Add(open);
+            var save = new MenuItem { Header = ConsoleStrings.SaveTableAsCsv };
+            save.Click += (s, a) => SaveAsCsv(table);
+            menu.Items.Add(save);
         }
 
         // Kept in a run's Tag: a table cell as it is copied, and the element a click selects.
-        private sealed class RunTag(string copyText, ElementLink link)
+        private sealed class RunTag(string copyText, ElementLink link, ConsoleTable table)
         {
             public string CopyText { get; } = copyText;
             public ElementLink Link { get; } = link;
+            public ConsoleTable Table { get; } = table;
+        }
+
+        // The table under the mouse, or else the first one in the selected text.
+        private ConsoleTable TableAt(Point point)
+        {
+            // Opened from the keyboard the menu has no mouse point (-1, -1): the selection only.
+            if (point.X >= 0 && Output.GetPositionFromPoint(point, true)?.Parent is Run run && run.Tag is RunTag tag && tag.Table != null)
+                return tag.Table;
+
+            if (Output.Selection.IsEmpty) return null;
+
+            return _paragraph.Inlines.OfType<Run>()
+                .Where(r => r.ElementEnd.CompareTo(Output.Selection.Start) > 0 && r.ElementStart.CompareTo(Output.Selection.End) < 0)
+                .Select(r => (r.Tag as RunTag)?.Table)
+                .FirstOrDefault(t => t != null);
+        }
+
+        private void OpenInExcel(ConsoleTable table)
+        {
+            try
+            {
+                var path = Csv.TemporaryPath(null);
+                Csv.Save(path, table.ToCsv());
+                Csv.Open(path);
+            }
+            catch (Exception ex)
+            {
+                ConsoleOutput.Exception(ex, ConsoleStrings.TableExportFailed);
+            }
+        }
+
+        private void SaveAsCsv(ConsoleTable table)
+        {
+            var dialog = new Microsoft.Win32.SaveFileDialog
+            {
+                Filter = ConsoleStrings.CsvFilter,
+                DefaultExt = ".csv",
+                FileName = "Table.csv",
+                AddExtension = true
+            };
+            if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+
+            try
+            {
+                Csv.Save(dialog.FileName, table.ToCsv());
+                Options?.ReportStatus(string.Format(ConsoleStrings.TableSaved, dialog.FileName));
+            }
+            catch (Exception ex)
+            {
+                ConsoleOutput.Exception(ex, ConsoleStrings.TableExportFailed);
+            }
         }
     }
 }

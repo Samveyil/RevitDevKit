@@ -417,4 +417,13 @@
   <data name="RedoToolTip" xml:space="preserve">
     <value>Вернуть (Ctrl+Y)</value>
   </data>
+  <data name="CsvValueColumn" xml:space="preserve">
+    <value>Значение</value>
+  </data>
+  <data name="TableColumnWithoutValue" xml:space="preserve">
+    <value>У каждого столбца таблицы должно быть значение, например ("Имя", x =&gt; x.Name).</value>
+  </data>
+  <data name="CsvSaved" xml:space="preserve">
+    <value>CSV сохранён (строк: {0}): {1}</value>
+  </data>
 </root>

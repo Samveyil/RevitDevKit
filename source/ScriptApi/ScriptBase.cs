@@ -8,6 +8,7 @@ using RevitDevKit.Core.Running;
 using RevitDevKit.Core.Show;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using RevitDevKit.Localization;
 
@@ -92,10 +93,9 @@ namespace RevitDevKit.ScriptApi
         /// The values to show for each item, such as w =&gt; w.Id, w =&gt; w.Name.
         /// Without them each item is written as by Print.
         /// </param>
+        /// <remarks>Right-click the table in the console to open it in Excel or save it as CSV.</remarks>
         public void Table<T>(IEnumerable<T> items, params Func<T, object>[] columns)
         {
-            // Every column is as wide as its longest value, up to MaxColumnWidth, so the separators line up
-            // in the console's monospaced font. Line breaks inside a value would split the row, so they become spaces.
             if (items == null)
             {
                 Print("null");
@@ -109,46 +109,176 @@ namespace RevitDevKit.ScriptApi
                 return;
             }
 
-            // A cell holding one element or id is clicked to select it.
-            var links = new List<List<ElementLink>>();
-            var rows = items.Select(item =>
+            WriteTable(BuildTable(items, null, columns));
+        }
+
+        /// <summary>Writes a table with column headers to the console: a row for each item.</summary>
+        /// <typeparam name="T">The type of the items.</typeparam>
+        /// <param name="items">The items, one per row.</param>
+        /// <param name="column">The first column: its header and value, such as ("Name", w =&gt; w.Name).</param>
+        /// <param name="more">More columns, such as ("Id", w =&gt; w.Id), ("Length", w =&gt; ...).</param>
+        /// <remarks>Right-click the table in the console to open it in Excel or save it as CSV.</remarks>
+        public void Table<T>(IEnumerable<T> items, (string Name, Func<T, object> Value) column, params (string Name, Func<T, object> Value)[] more)
+        {
+            if (items == null)
             {
-                var linkRow = new List<ElementLink>();
-                links.Add(linkRow);
-                return columns.Select(c =>
+                Print("null");
+                return;
+            }
+
+            var all = Columns(column, more);
+            WriteTable(BuildTable(items, all.Select(c => c.Name).ToList(), all.Select(c => c.Value).ToList()));
+        }
+
+        /// <summary>Saves items as a CSV file that Excel opens: a row for each item, a column for each selector.</summary>
+        /// <typeparam name="T">The type of the items.</typeparam>
+        /// <param name="items">The items, one per row.</param>
+        /// <param name="path">
+        /// The file to write; a path without a folder goes to Documents. null: a temporary file, opened in Excel.
+        /// </param>
+        /// <param name="columns">The values of each item, such as w =&gt; w.Id, w =&gt; w.Name; without them, the item itself.</param>
+        /// <returns>The full path of the file written.</returns>
+        /// <remarks>Separators and numbers follow the regional settings of Windows, as Excel reads them.</remarks>
+        public string ExportCsv<T>(IEnumerable<T> items, string path, params Func<T, object>[] columns)
+        {
+            if (items == null) throw new ArgumentNullException(nameof(items));
+            if (columns == null || columns.Length == 0)
+                return Export(BuildTable(items, new[] { ScriptEditorStrings.CsvValueColumn }, new Func<T, object>[] { x => x }), path);
+
+            return Export(BuildTable(items, null, columns), path);
+        }
+
+        /// <summary>Saves items as a CSV file with column headers that Excel opens: a row for each item.</summary>
+        /// <typeparam name="T">The type of the items.</typeparam>
+        /// <param name="items">The items, one per row.</param>
+        /// <param name="path">
+        /// The file to write; a path without a folder goes to Documents. null: a temporary file, opened in Excel.
+        /// </param>
+        /// <param name="column">The first column: its header and value, such as ("Name", w =&gt; w.Name).</param>
+        /// <param name="more">More columns, such as ("Id", w =&gt; w.Id).</param>
+        /// <returns>The full path of the file written.</returns>
+        /// <remarks>Separators and numbers follow the regional settings of Windows, as Excel reads them.</remarks>
+        public string ExportCsv<T>(IEnumerable<T> items, string path, (string Name, Func<T, object> Value) column, params (string Name, Func<T, object> Value)[] more)
+        {
+            if (items == null) throw new ArgumentNullException(nameof(items));
+
+            var all = Columns(column, more);
+            return Export(BuildTable(items, all.Select(c => c.Name).ToList(), all.Select(c => c.Value).ToList()), path);
+        }
+
+        private static List<(string Name, Func<T, object> Value)> Columns<T>((string Name, Func<T, object> Value) column, (string Name, Func<T, object> Value)[] more)
+        {
+            var all = new List<(string Name, Func<T, object> Value)> { column };
+            if (more != null) all.AddRange(more);
+            if (all.Any(c => c.Value == null)) throw new ArgumentException(ScriptEditorStrings.TableColumnWithoutValue);
+            return all;
+        }
+
+        // A table's cells as the console shows them (one line each, the element a click selects) and as CSV.
+        private sealed class BuiltTable
+        {
+            public IList<string> Headers;
+            public List<List<string>> Shown = new List<List<string>>();
+            public List<List<ElementLink>> Links = new List<List<ElementLink>>();
+            public ConsoleTable Data;
+        }
+
+        private static BuiltTable BuildTable<T>(IEnumerable<T> items, IList<string> headers, IList<Func<T, object>> columns)
+        {
+            var table = new BuiltTable { Headers = headers?.Select(h => h ?? string.Empty).ToList() };
+            var csvRows = new List<IList<string>>();
+
+            foreach (var item in items)
+            {
+                var shown = new List<string>();
+                var links = new List<ElementLink>();
+                var csv = new List<string>();
+
+                foreach (var column in columns)
                 {
                     try
                     {
-                        var pieces = ConsoleOutput.Pieces(c(item));
+                        var value = column(item);
+                        var pieces = ConsoleOutput.Pieces(value);
                         var linked = pieces.Where(p => p.Link != null).ToList();
-                        linkRow.Add(linked.Count == 1 ? linked[0].Link : null);
-                        return string.Concat(pieces.Select(p => p.Text)).Replace("\r\n", " ").Replace('\n', ' ').Replace('\r', ' ');
+                        links.Add(linked.Count == 1 ? linked[0].Link : null);
+                        shown.Add(OneLine(string.Concat(pieces.Select(p => p.Text))));
+                        csv.Add(Csv.Text(value));
                     }
                     catch (Exception ex)
                     {
-                        linkRow.Add(null);
-                        return "<" + ex.GetType().Name + ">";
+                        links.Add(null);
+                        shown.Add("<" + ex.GetType().Name + ">");
+                        csv.Add("<" + ex.GetType().Name + ">");
                     }
-                }).ToList();
-            }).ToList();
+                }
 
-            var fullWidths = Enumerable.Range(0, columns.Length)
-                .Select(i => rows.Select(r => r[i].Length).DefaultIfEmpty(0).Max())
+                table.Shown.Add(shown);
+                table.Links.Add(links);
+                csvRows.Add(csv);
+            }
+
+            // Unnamed columns are numbered in the CSV.
+            var csvHeaders = table.Headers ?? Enumerable.Range(1, columns.Count).Select(i => i.ToString(CultureInfo.InvariantCulture)).ToList();
+            table.Data = new ConsoleTable(csvHeaders, csvRows);
+            return table;
+        }
+
+        // Line breaks inside a value would split the row, so they become spaces.
+        private static string OneLine(string text) => text.Replace("\r\n", " ").Replace('\n', ' ').Replace('\r', ' ');
+
+        // Every column is as wide as its longest value or header, up to MaxColumnWidth, so the separators line up in
+        // the console's monospaced font. Written cell by cell so a cut cell can show its whole value as a tooltip and
+        // be copied whole, and an element in a cell can be clicked.
+        private static void WriteTable(BuiltTable table)
+        {
+            var count = table.Data.Headers.Count;
+            var headers = table.Headers?.Select(OneLine).ToList();
+            var fullWidths = Enumerable.Range(0, count)
+                .Select(i => table.Shown.Select(r => r[i].Length).Concat(headers != null ? new[] { headers[i].Length } : new int[0]).DefaultIfEmpty(0).Max())
                 .ToList();
             var widths = fullWidths.Select(w => Math.Min(MaxColumnWidth, w)).ToList();
 
-            // Written cell by cell so a cut cell can show its whole value as a tooltip and be copied whole.
-            for (var r = 0; r < rows.Count; r++)
+            using (ConsoleOutput.BeginTable(table.Data))
             {
-                var row = rows[r];
-                for (var i = 0; i < row.Count; i++)
+                void Row(IList<string> cells, IList<ElementLink> links)
                 {
-                    if (i > 0) ConsoleOutput.Write("  |  ");
-                    WriteCell(row[i], widths[i], fullWidths[i], i < row.Count - 1, link: links[r][i]);
+                    for (var i = 0; i < cells.Count; i++)
+                    {
+                        if (i > 0) ConsoleOutput.Write("  |  ");
+                        WriteCell(cells[i], widths[i], fullWidths[i], i < cells.Count - 1, link: links?[i]);
+                    }
+
+                    ConsoleOutput.WriteLine();
                 }
 
-                ConsoleOutput.WriteLine();
+                if (headers != null)
+                {
+                    Row(headers, null);
+                    ConsoleOutput.WriteCell(string.Join("--+--", widths.Select(w => new string('-', w))),
+                        string.Join("--+--", fullWidths.Select(w => new string('-', w))));
+                    ConsoleOutput.WriteLine();
+                }
+
+                for (var r = 0; r < table.Shown.Count; r++)
+                    Row(table.Shown[r], table.Links[r]);
             }
+        }
+
+        // A path without a folder goes to Documents; none, a temporary file opened in Excel.
+        private static string Export(BuiltTable table, string path)
+        {
+            var open = string.IsNullOrWhiteSpace(path);
+            if (open) path = Csv.TemporaryPath(null);
+            else if (!System.IO.Path.IsPathRooted(path))
+                path = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), path);
+            if (string.IsNullOrEmpty(System.IO.Path.GetExtension(path))) path += ".csv";
+
+            path = System.IO.Path.GetFullPath(path);
+            Csv.Save(path, table.Data.ToCsv());
+            ConsoleOutput.WriteLine(string.Format(ScriptEditorStrings.CsvSaved, table.Shown.Count, path));
+            if (open) Csv.Open(path);
+            return path;
         }
 
         /// <summary>Runs an action that modifies the model in a transaction of the active document.</summary>
@@ -479,12 +609,20 @@ namespace RevitDevKit.ScriptApi
             string Rule(int names, IEnumerable<int> columns) =>
                 "  " + new string('-', names) + string.Concat(columns.Select(w => "-+-" + new string('-', w)));
 
-            Row(ScriptEditorStrings.CompareParameter, titles, titleLinks);
-            ConsoleOutput.WriteCell(Rule(NameWidth, widths), Rule(nameWidth, fullWidths));
-            ConsoleOutput.WriteLine();
+            // Opened in Excel or saved as CSV from the console like any table.
+            var data = new ConsoleTable(
+                new[] { ScriptEditorStrings.CompareParameter }.Concat(titles).ToList(),
+                rows.Select(r => (IList<string>)new[] { r.Name }.Concat(r.Values.Select(v => v ?? Missing)).ToList()).ToList());
 
-            foreach (var r in rows)
-                Row(r.Name, r.Values);
+            using (ConsoleOutput.BeginTable(data))
+            {
+                Row(ScriptEditorStrings.CompareParameter, titles, titleLinks);
+                ConsoleOutput.WriteCell(Rule(NameWidth, widths), Rule(nameWidth, fullWidths));
+                ConsoleOutput.WriteLine();
+
+                foreach (var r in rows)
+                    Row(r.Name, r.Values);
+            }
 
             ConsoleOutput.WriteLine(string.Format(ScriptEditorStrings.CompareDifferences, rows.Count), LogLevel.Warning);
         }

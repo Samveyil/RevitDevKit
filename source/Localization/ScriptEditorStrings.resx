@@ -353,4 +353,13 @@
   <data name="RedoToolTip" xml:space="preserve">
     <value>Redo (Ctrl+Y)</value>
   </data>
+  <data name="CsvValueColumn" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="TableColumnWithoutValue" xml:space="preserve">
+    <value>Every column of the table needs a value, such as ("Name", x =&gt; x.Name).</value>
+  </data>
+  <data name="CsvSaved" xml:space="preserve">
+    <value>CSV saved ({0} rows): {1}</value>
+  </data>
 </root>

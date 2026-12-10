@@ -258,4 +258,19 @@
   <data name="Selecting" xml:space="preserve">
     <value>Выделение: {0}</value>
   </data>
+  <data name="OpenTableInExcel" xml:space="preserve">
+    <value>Открыть таблицу в Excel</value>
+  </data>
+  <data name="SaveTableAsCsv" xml:space="preserve">
+    <value>Сохранить таблицу как CSV…</value>
+  </data>
+  <data name="TableSaved" xml:space="preserve">
+    <value>Сохранено: {0}</value>
+  </data>
+  <data name="TableExportFailed" xml:space="preserve">
+    <value>Не удалось записать таблицу:</value>
+  </data>
+  <data name="CsvFilter" xml:space="preserve">
+    <value>CSV для Excel (*.csv)|*.csv</value>
+  </data>
 </root>

@@ -84,10 +84,15 @@ var walls = All<Wall>();
 Print($""Walls found: {walls.Count}"");
 Print(walls.FirstOrDefault());
 
+// Columns with headers: (""Header"", w => value). Without headers: Table(walls, w => w.Id, w => w.Name).
+// Right-click the table in the console to open it in Excel or save it as CSV.
 Table(walls,
-    w => w.Id,
-    w => w.Name,
-    w => Math.Round(w.get_Parameter(BuiltInParameter.CURVE_ELEM_LENGTH).AsDouble(), 2));
+    (""Id"", w => w.Id),
+    (""Type"", w => w.Name),
+    (""Length, ft"", w => Math.Round(w.get_Parameter(BuiltInParameter.CURVE_ELEM_LENGTH).AsDouble(), 2)));
+
+// The same straight to a file: ExportCsv(walls, ""Walls.csv"", ...) writes it to Documents,
+// ExportCsv(walls, null, ...) opens it in Excel.
 "
             },
 
