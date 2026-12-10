@@ -2,6 +2,7 @@ using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using Autodesk.Revit.UI.Selection;
 using BIMPlugins.ExtStorage;
+using BIMPlugins.ExtStorage.Comparers;
 using BIMPlugins.ExtStorage.Extensions;
 using RevitDevKit.Core.Output;
 using RevitDevKit.Core.Running;
@@ -150,14 +151,18 @@ namespace RevitDevKit.ScriptApi
         /// <param name="prompt">The question.</param>
         /// <param name="items">The items to choose from.</param>
         /// <param name="text">How each item is shown; null: as Print writes it.</param>
+        /// <param name="sort">
+        /// true: the list is sorted by the text shown, numbers by value ("Level 2" before "Level 10");
+        /// false: the items stay in their order, such as levels by elevation.
+        /// </param>
         /// <returns>The item chosen.</returns>
         /// <remarks>A long list has a search box. Double click or Enter chooses. Cancel or Esc stops the script without an error.</remarks>
-        public T Choose<T>(string prompt, IEnumerable<T> items, Func<T, object> text = null)
+        public T Choose<T>(string prompt, IEnumerable<T> items, Func<T, object> text = null, bool sort = true)
         {
-            var list = Choices(items);
-            var index = InputDialog.ChooseOne(prompt, Texts(list, text));
+            var choices = Choices(items, text, sort);
+            var index = InputDialog.ChooseOne(prompt, choices.Select(c => c.Text).ToList());
             if (index < 0) throw new ScriptCancelledException();
-            return list[index];
+            return choices[index].Item;
         }
 
         /// <summary>Asks the user to check items in a list, such as ChooseMany("Wall types", All&lt;WallType&gt;(), t =&gt; t.Name).</summary>
@@ -165,14 +170,18 @@ namespace RevitDevKit.ScriptApi
         /// <param name="prompt">The question.</param>
         /// <param name="items">The items to choose from.</param>
         /// <param name="text">How each item is shown; null: as Print writes it.</param>
-        /// <returns>The items checked, in the order of the list; empty if none.</returns>
+        /// <param name="sort">
+        /// true: the list is sorted by the text shown, numbers by value ("Level 2" before "Level 10");
+        /// false: the items stay in their order.
+        /// </param>
+        /// <returns>The items checked, in the order the list shows them; empty if none.</returns>
         /// <remarks>A long list has a search box; Select all checks what the search shows. Cancel or Esc stops the script without an error.</remarks>
-        public IList<T> ChooseMany<T>(string prompt, IEnumerable<T> items, Func<T, object> text = null)
+        public IList<T> ChooseMany<T>(string prompt, IEnumerable<T> items, Func<T, object> text = null, bool sort = true)
         {
-            var list = Choices(items);
-            var indexes = InputDialog.ChooseMany(prompt, Texts(list, text));
+            var choices = Choices(items, text, sort);
+            var indexes = InputDialog.ChooseMany(prompt, choices.Select(c => c.Text).ToList());
             if (indexes == null) throw new ScriptCancelledException();
-            return indexes.Select(i => list[i]).ToList();
+            return indexes.Select(i => choices[i].Item).ToList();
         }
 
         private static T Answered<T>(T answer) where T : class => answer ?? throw new ScriptCancelledException();
@@ -314,19 +323,21 @@ namespace RevitDevKit.ScriptApi
             return string.Format(ScriptEditorStrings.AskNotValue, text);
         }
 
-        private static List<T> Choices<T>(IEnumerable<T> items)
+        // The items with the text each is shown by, sorted as Dump sorts parameters when asked to; equal texts keep their order.
+        private static List<(T Item, string Text)> Choices<T>(IEnumerable<T> items, Func<T, object> text, bool sort)
         {
             if (items == null) throw new ArgumentNullException(nameof(items));
-            var list = items.ToList();
-            if (list.Count == 0) throw new InvalidOperationException(ScriptEditorStrings.ChooseNothing);
-            return list;
+
+            var choices = items.Select(item => (Item: item, Text: Shown(item, text))).ToList();
+            if (choices.Count == 0) throw new InvalidOperationException(ScriptEditorStrings.ChooseNothing);
+
+            return sort ? choices.OrderBy(c => c.Text, NaturalComparer.CurrentCultureIgnoreCase).ToList() : choices;
         }
 
-        private static IList<string> Texts<T>(IList<T> items, Func<T, object> text) =>
-            items.Select(item =>
-            {
-                try { return OneLine(ConsoleOutput.Format(text == null ? item : text(item))); }
-                catch (Exception ex) { return "<" + ex.Message + ">"; }
-            }).ToList();
+        private static string Shown<T>(T item, Func<T, object> text)
+        {
+            try { return OneLine(ConsoleOutput.Format(text == null ? item : text(item))); }
+            catch (Exception ex) { return "<" + ex.Message + ">"; }
+        }
     }
 }

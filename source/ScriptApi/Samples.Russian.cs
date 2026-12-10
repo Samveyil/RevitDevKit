@@ -157,7 +157,8 @@ Table(doors, (""Дверь"", d => d), (""Марка"", d => d.get_Parameter(Bui
 // var wall   = Pick<Wall>(""Выберите стену"");
 // var thick  = Pick<Wall>(""Выберите толстую стену"", w => w.Width.ToMillimeters() > 300);
 // var point  = PickPoint(""Укажите точку вставки"");
-// var level  = Choose(""Уровень"", All<Level>(), l => l.Name);
+// var level  = Choose(""Уровень"", All<Level>(), l => l.Name);   — по имени, «Уровень 2» раньше «Уровень 10»
+// var lower  = Choose(""Уровень"", All<Level>().OrderBy(l => l.Elevation), l => l.Name, sort: false);   — в своём порядке
 // var types  = ChooseMany(""Типы стен"", All<WallType>(), t => t.Name);
 // var offset = Ask<double>(""Отступ, мм"", 500);
 "

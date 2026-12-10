@@ -171,7 +171,8 @@ Table(doors, (""Door"", d => d), (""Mark"", d => d.get_Parameter(BuiltInParamete
 // var wall   = Pick<Wall>(""Select a wall"");
 // var thick  = Pick<Wall>(""Select a thick wall"", w => w.Width.ToMillimeters() > 300);
 // var point  = PickPoint(""Pick the insertion point"");
-// var level  = Choose(""Level"", All<Level>(), l => l.Name);
+// var level  = Choose(""Level"", All<Level>(), l => l.Name);   — sorted by name, Level 2 before Level 10
+// var lower  = Choose(""Level"", All<Level>().OrderBy(l => l.Elevation), l => l.Name, sort: false);   — your own order
 // var types  = ChooseMany(""Wall types"", All<WallType>(), t => t.Name);
 // var offset = Ask<double>(""Offset, mm"", 500);
 "
