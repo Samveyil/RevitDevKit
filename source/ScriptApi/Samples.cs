@@ -21,7 +21,7 @@ namespace RevitDevKit.ScriptApi
 @"// A short fragment: the add-in wraps it in a class itself.
 // Doc, UIDoc, UIApp, App, ActiveView, Selection, S0, S1, S2 are available.
 // So are Print() / Tx() / S() / All() / Instances() / Types() / Table() / Dump() / Compare() / Show()
-// and the questions Pick() / Ask() / Confirm() / Choose().
+// and the questions Pick() / Ask() / Confirm() / Choose(), and Progress() for long work.
 // Run with F5 or Ctrl+Enter.
 
 Print(""Document: "" + Doc.Title);
@@ -180,7 +180,41 @@ Table(doors, (""Door"", d => d), (""Mark"", d => d.get_Parameter(BuiltInParamete
 
             new Sample
             {
-                Title = "6. Parameters of the selected elements",
+                Title = "6. Long work: progress and Cancel",
+                Code =
+@"// A long loop shows its progress in the status bar below, and the console fills as it goes.
+// Cancel there, or Esc, stops the script before the next item, without an error.
+// A run from Repeat Last, with Script Editor closed, works the same without a progress bar.
+var elements = new FilteredElementCollector(Doc).WhereElementIsNotElementType().ToElements();
+
+var empty = 0;
+Progress(""Checking comments"", elements, element =>
+{
+    var comment = element.get_Parameter(BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS);
+    if (comment == null || !string.IsNullOrEmpty(comment.AsString())) return;   // return goes on to the next element
+
+    empty++;
+    if (empty % 500 == 0) Print($""Without a comment so far: {empty}"");
+});
+Ok($""Elements without a comment: {empty} of {elements.Count}"");
+
+// With the item at work in the text, for long steps such as exporting views:
+// Progress(All<View>(), v => ""Exporting "" + v.Name, v => Print(v.Name));
+
+// A number of times, with the index from 0:
+// var views = All<View>();
+// Progress(""Exporting views"", views.Count, i => Print(views[i].Name));
+
+// Work that is not a loop:
+// Progress(""Exporting to IFC"");                     — a moving bar without a count, for a stage
+// Progress(2, 4, ""Saving"");                         — stage 2 of 4
+// CheckCancel();                                      — in long work inside a step, such as thousands of faces
+"
+            },
+
+            new Sample
+            {
+                Title = "7. Parameters of the selected elements",
                 Code =
 @"// S0 returns the first selected element, S1 the second, S2 the third.
 // For an element by index use S(i), where i is the element's index starting from 0.
@@ -200,7 +234,7 @@ foreach (var element in Selection)
 
             new Sample
             {
-                Title = "7. Comparing the parameters of elements",
+                Title = "8. Comparing the parameters of elements",
                 Code =
 @"// Select two to five elements in the model: only the parameters with different values are shown.
 // Only the parameters visible in the Properties palette are compared.
@@ -218,7 +252,7 @@ Compare(Selection);
 
             new Sample
             {
-                Title = "8. Showing geometry in the views",
+                Title = "9. Showing geometry in the views",
                 Code =
 @"// Show(...) draws over the model without creating anything in it. Select a wall or any element.
 // What is drawn stays until the next run; to clear it earlier, ClearShown() or the button on the pane.
@@ -241,7 +275,7 @@ Show(XYZ.Zero, Purple, ""origin"");
 
             new Sample
             {
-                Title = "9. A complete IExternalCommand",
+                Title = "10. A complete IExternalCommand",
                 Code =
 @"// When the code declares a class, the add-in compiles the file as it is.
 using System;
@@ -274,7 +308,7 @@ public class MyCommand : IExternalCommand
 
             new Sample
             {
-                Title = "10. A class of your own with a Main method",
+                Title = "11. A class of your own with a Main method",
                 Code =
 @"using System;
 using System.Linq;
@@ -305,7 +339,7 @@ public class Report
 
             new Sample
             {
-                Title = "11. Referencing an external library with #r",
+                Title = "12. Referencing an external library with #r",
                 Code =
 @"// The #r directive adds a reference to an assembly: by name or by full path.
 #r ""System.Xml""

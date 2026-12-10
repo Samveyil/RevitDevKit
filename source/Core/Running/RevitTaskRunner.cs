@@ -33,6 +33,12 @@ namespace RevitDevKit.Core.Running
         // Called in the API context once the run is over, with what it wrote: Add-in Explorer opens the console
         // pane from here when the run calls for it (ConsoleOptions.OpenPane).
         public Action<RunReport> Reported { get; set; }
+
+        // Script Editor's runs: while it runs, the editor's progress bar and the console are drawn (ScriptProgress).
+        public bool Live { get; set; }
+
+        // Set by the run: the user cancelled it (Esc in a Pick, Cancel in an Ask or in the progress bar).
+        public bool Cancelled { get; internal set; }
     }
 
     // What a run left in the console.
@@ -154,6 +160,7 @@ namespace RevitDevKit.Core.Running
 
             // Only transactions committed while this request runs: not the user's, nor other add-ins' between runs.
             var failures = FailureLog.Watch(request.HideWarnings);
+            var progress = ScriptProgress.Begin(request.Live);
             Transaction transaction = null;
             try
             {
@@ -194,6 +201,7 @@ namespace RevitDevKit.Core.Running
                     : ex;
                 var cancelled = ScriptCancelledException.Is(real);
 
+                request.Cancelled = cancelled;
                 if (cancelled) counting = false;
                 else
                 {
@@ -216,6 +224,7 @@ namespace RevitDevKit.Core.Running
             }
             finally
             {
+                progress.Dispose();
                 failures.Dispose();
                 CurrentCommandData = null;
 

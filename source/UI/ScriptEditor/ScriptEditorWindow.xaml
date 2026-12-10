@@ -39,7 +39,8 @@
     </Window.InputBindings>
 
     <DockPanel>
-        <Grid DockPanel.Dock="Top">
+        <!-- The toolbar and the code are locked while a running script draws the window: only the console and Cancel work. -->
+        <Grid DockPanel.Dock="Top" IsEnabled="{Binding IsEditable}">
             <StackPanel Orientation="Horizontal" Margin="5">
                 <Button Style="{StaticResource MaterialDesignPaperButton}" Padding="8 0" Height="25" Command="{Binding RunCommand}"
                         ToolTip="{x:Static loc:ScriptEditorStrings.RunToolTip}" >
@@ -216,8 +217,26 @@
             <StatusBarItem DockPanel.Dock="Right">
                 <TextBlock Text="{Binding ContextText}"/>
             </StatusBarItem>
-            <StatusBarItem>
-                <TextBlock Text="{Binding TxtStatus}"/>
+            <StatusBarItem HorizontalContentAlignment="Stretch">
+                <Grid>
+                    <TextBlock Text="{Binding TxtStatus}" VerticalAlignment="Center"
+                               Visibility="{Binding HasProgress, Converter={StaticResource InverseBoolToVisibility}}"/>
+
+                    <!-- A running script's Progress(...): its text, the bar, how far and how long, and Cancel. -->
+                    <DockPanel Visibility="{Binding HasProgress, Converter={StaticResource BoolToVisibility}}" LastChildFill="False">
+                        <TextBlock DockPanel.Dock="Left" Text="{Binding ProgressText}" VerticalAlignment="Center"
+                                   MaxWidth="260" TextTrimming="CharacterEllipsis" Margin="0 0 10 0"/>
+                        <ProgressBar DockPanel.Dock="Left" Width="200" Height="6" VerticalAlignment="Center"
+                                     Minimum="0" Maximum="{Binding ProgressMaximum}" Value="{Binding ProgressValue}"
+                                     IsIndeterminate="{Binding IsProgressIndeterminate}"/>
+                        <TextBlock DockPanel.Dock="Left" Text="{Binding ProgressCount}" VerticalAlignment="Center" Margin="10 0 0 0"
+                                   Foreground="{DynamicResource DevKit.SecondaryTextBrush}"/>
+                        <Button DockPanel.Dock="Left" Margin="10 0 0 0" Height="20" Padding="8 0" FontSize="12"
+                                Style="{StaticResource MaterialDesignOutlinedButton}"
+                                Content="{x:Static loc:ScriptEditorStrings.CancelRun}" Command="{Binding CancelRunCommand}"
+                                ToolTip="{x:Static loc:ScriptEditorStrings.CancelRunToolTip}"/>
+                    </DockPanel>
+                </Grid>
             </StatusBarItem>
         </StatusBar>
 
@@ -229,6 +248,7 @@
             </Grid.RowDefinitions>
 
             <TabControl Grid.Row="0" Margin="5 5 5 5" ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}"
+                        IsEnabled="{Binding IsEditable}"
                         Style="{StaticResource FramedTabControl}">
 
                 <TabControl.ItemContainerStyle>

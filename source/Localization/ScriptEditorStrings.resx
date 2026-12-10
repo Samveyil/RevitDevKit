@@ -416,4 +416,19 @@
   <data name="InputTitle" xml:space="preserve">
     <value>Script</value>
   </data>
+  <data name="Cancelling" xml:space="preserve">
+    <value>Cancelling: the script stops at its next Progress…</value>
+  </data>
+  <data name="Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="ProgressRemaining" xml:space="preserve">
+    <value>about {0} left</value>
+  </data>
+  <data name="CancelRun" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="CancelRunToolTip" xml:space="preserve">
+    <value>Stop the script (Esc). It stops at its next Progress or CheckCancel.</value>
+  </data>
 </root>

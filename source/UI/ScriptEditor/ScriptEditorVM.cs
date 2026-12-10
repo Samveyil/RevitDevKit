@@ -73,6 +73,71 @@ namespace RevitDevKit.UI.ScriptEditor
         [NotifyCanExecuteChangedFor(nameof(RunWithDebuggerCommand))]
         private bool _isRunning;
 
+        // While a script from here runs and draws itself (ScriptProgress): the editor is locked, the status bar shows
+        // its progress and a Cancel button.
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsEditable))]
+        private bool _isLive;
+
+        public bool IsEditable => !IsLive;
+
+        [ObservableProperty] private bool _hasProgress;
+        [ObservableProperty] private string _progressText;
+        [ObservableProperty] private double _progressValue;
+        [ObservableProperty] private double _progressMaximum;
+        [ObservableProperty] private bool _isProgressIndeterminate;
+        [ObservableProperty] private string _progressCount;
+
+        [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(CancelRunCommand))]
+        private bool _isCancelling;
+
+        private bool CanCancelRun() => IsLive && !IsCancelling;
+
+        // The script stops at its next Progress or CheckCancel.
+        [RelayCommand(CanExecute = nameof(CanCancelRun))]
+        private void CancelRun()
+        {
+            ScriptProgress.Cancel();
+            IsCancelling = true;
+            TxtStatus = ScriptEditorStrings.Cancelling;
+        }
+
+        partial void OnIsLiveChanged(bool value) => CancelRunCommand.NotifyCanExecuteChanged();
+
+        // From ScriptProgress, on the UI thread, before the editor is drawn.
+        public void OnProgressChanged()
+        {
+            IsLive = ScriptProgress.IsLive;
+            if (!IsLive) IsCancelling = false;
+            else if (ScriptProgress.IsCancelRequested && !IsCancelling)
+            {
+                // Esc pressed in Revit's window rather than here.
+                IsCancelling = true;
+                TxtStatus = ScriptEditorStrings.Cancelling;
+            }
+
+            var progress = IsLive ? ScriptProgress.Current : null;
+            HasProgress = progress != null;
+            if (progress == null) return;
+
+            ProgressText = progress.Text;
+            IsProgressIndeterminate = progress.IsIndeterminate;
+            ProgressMaximum = progress.IsIndeterminate ? 1 : progress.Maximum;
+            ProgressValue = progress.IsIndeterminate ? 0 : progress.Value;
+
+            var count = progress.IsIndeterminate
+                ? (progress.Value > 0 ? progress.Value.ToString("N0") : null)
+                : progress.Value.ToString("N0") + " / " + progress.Maximum.ToString("N0");
+            var time = Time(progress.Elapsed);
+            if (progress.Remaining is TimeSpan remaining)
+                time += ", " + string.Format(ScriptEditorStrings.ProgressRemaining, Time(remaining));
+            ProgressCount = count == null ? time : count + " \u00B7 " + time;
+        }
+
+        private static string Time(TimeSpan time) =>
+            time.TotalHours >= 1 ? time.ToString(@"h\:mm\:ss") : time.ToString(@"m\:ss");
+
         private int _untitledCounter;
 
         public ObservableCollection<ScriptTabVM> Tabs { get; } = [];
@@ -358,17 +423,21 @@ namespace RevitDevKit.UI.ScriptEditor
             ConsoleOutput.Debug(string.Format(ScriptEditorStrings.Compiled, result.ElapsedMs, target.Details));
             TxtStatus = ScriptEditorStrings.Running;
 
-            var request = new RunRequest
+            RunRequest request = null;
+            request = new RunRequest
             {
                 Title = title,
                 AutoTransaction = autoTransaction,
                 HideWarnings = ConsoleOptions.HideWarnings,
+                Live = true,
                 TransactionName = "DevKit: " + title,
                 Body = () => target.Invoke(),
                 Completed = error => _dispatcher.Invoke(() =>
                 {
                     if (error != null) tab.LastProblems.Add(DescribeFailure(error));
-                    Finish(error == null ? ScriptEditorStrings.Done : ScriptEditorStrings.FinishedWithError);
+                    Finish(error != null ? ScriptEditorStrings.FinishedWithError
+                        : request.Cancelled ? ScriptEditorStrings.Cancelled
+                        : ScriptEditorStrings.Done);
                     RefreshContext();
                 })
             };

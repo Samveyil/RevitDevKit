@@ -7,7 +7,7 @@ namespace RevitDevKit.ScriptApi
 @"// Короткий фрагмент: плагин сам обернёт его в класс.
 // Доступны Doc, UIDoc, UIApp, App, ActiveView, Selection, S0, S1, S2.
 // Также Print() / Tx() / S() / All() / Instances() / Types() / Table() / Dump() / Compare() / Show(),
-// и вопросы пользователю Pick() / Ask() / Confirm() / Choose().
+// и вопросы пользователю Pick() / Ask() / Confirm() / Choose(), а для долгой работы Progress().
 // Запуск — F5 или Ctrl+Enter.
 
 Print(""Документ: "" + Doc.Title);
@@ -166,7 +166,41 @@ Table(doors, (""Дверь"", d => d), (""Марка"", d => d.get_Parameter(Bui
 
             new Sample
             {
-                Title = "6. Параметры выбранных элементов",
+                Title = "6. Долгая работа: прогресс и отмена",
+                Code =
+@"// Долгий цикл показывает прогресс в строке состояния внизу, а консоль заполняется по ходу работы.
+// Кнопка «Отмена» там или Esc останавливают скрипт перед следующим элементом, без ошибки.
+// При запуске через Repeat Last, когда редактор закрыт, всё работает так же, только без полосы.
+var elements = new FilteredElementCollector(Doc).WhereElementIsNotElementType().ToElements();
+
+var empty = 0;
+Progress(""Проверка комментариев"", elements, element =>
+{
+    var comment = element.get_Parameter(BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS);
+    if (comment == null || !string.IsNullOrEmpty(comment.AsString())) return;   // return — к следующему элементу
+
+    empty++;
+    if (empty % 500 == 0) Print($""Пока без комментария: {empty}"");
+});
+Ok($""Элементов без комментария: {empty} из {elements.Count}"");
+
+// С текущим элементом в тексте, для долгих шагов, например экспорта видов:
+// Progress(All<View>(), v => ""Экспорт: "" + v.Name, v => Print(v.Name));
+
+// Заданное число раз, с индексом от 0:
+// var views = All<View>();
+// Progress(""Экспорт видов"", views.Count, i => Print(views[i].Name));
+
+// Работа, которая не цикл:
+// Progress(""Экспорт в IFC"");                        — бегущая полоса без счётчика, для этапа
+// Progress(2, 4, ""Сохранение"");                     — этап 2 из 4
+// CheckCancel();                                      — в долгой работе внутри шага, например тысячи граней
+"
+            },
+
+            new Sample
+            {
+                Title = "7. Параметры выбранных элементов",
                 Code =
 @"// S0 возвращает первый элемент, S1 — второй, S2 — третий.
 // Для получения элемента по индексу используйте S(i), где i — индекс элемента, начиная с 0.
@@ -186,7 +220,7 @@ foreach (var element in Selection)
 
             new Sample
             {
-                Title = "7. Сравнение параметров элементов",
+                Title = "8. Сравнение параметров элементов",
                 Code =
 @"// Выберите в модели от двух до пяти элементов: выводятся только параметры с разными значениями.
 // Сравниваются только параметры, видимые в палитре свойств.
@@ -204,7 +238,7 @@ Compare(Selection);
 
             new Sample
             {
-                Title = "8. Показать геометрию на видах",
+                Title = "9. Показать геометрию на видах",
                 Code =
 @"// Show(...) рисует поверх модели, ничего не создавая в ней. Выберите стену или любой элемент.
 // Нарисованное держится до следующего запуска; убрать раньше — ClearShown() или кнопка на панели.
@@ -227,7 +261,7 @@ Show(XYZ.Zero, Purple, ""начало координат"");
 
             new Sample
             {
-                Title = "9. Полноценный IExternalCommand",
+                Title = "10. Полноценный IExternalCommand",
                 Code =
 @"// Если в коде есть объявление класса, плагин компилирует файл как есть.
 using System;
@@ -260,7 +294,7 @@ public class MyCommand : IExternalCommand
 
             new Sample
             {
-                Title = "10. Свой класс с методом Main",
+                Title = "11. Свой класс с методом Main",
                 Code =
 @"using System;
 using System.Linq;
@@ -291,7 +325,7 @@ public class Report
 
             new Sample
             {
-                Title = "11. Подключение внешней библиотеки через #r",
+                Title = "12. Подключение внешней библиотеки через #r",
                 Code =
 @"// Директива #r добавляет ссылку на сборку: по имени или по полному пути.
 #r ""System.Xml""

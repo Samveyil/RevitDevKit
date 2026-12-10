@@ -480,4 +480,19 @@
   <data name="InputTitle" xml:space="preserve">
     <value>Скрипт</value>
   </data>
+  <data name="Cancelling" xml:space="preserve">
+    <value>Отмена: скрипт остановится на ближайшем Progress…</value>
+  </data>
+  <data name="Cancelled" xml:space="preserve">
+    <value>Отменено</value>
+  </data>
+  <data name="ProgressRemaining" xml:space="preserve">
+    <value>осталось ~{0}</value>
+  </data>
+  <data name="CancelRun" xml:space="preserve">
+    <value>Отмена</value>
+  </data>
+  <data name="CancelRunToolTip" xml:space="preserve">
+    <value>Остановить скрипт (Esc). Он остановится на ближайшем Progress или CheckCancel.</value>
+  </data>
 </root>

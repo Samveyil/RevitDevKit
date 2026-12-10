@@ -193,24 +193,38 @@ namespace RevitDevKit.UI.Console
             UpdatePageWidth();
         }
 
+        // A tick renders what it can in its time and leaves the rest to the next: thousands of lines come in over a few
+        // ticks, and the window keeps answering meanwhile. While a script draws the console as it runs, the time is
+        // short, so that the script keeps the thread.
+        private const int FlushBudgetMs = 250;
+        private const int LiveFlushBudgetMs = 25;
+        private const int FlushSlice = 200;
+
         private void Flush()
         {
-            LogChunkEventArgs[] batch;
             lock (_pendingSync)
-            {
                 if (_pending.Count == 0) return;
-                batch = _pending.ToArray();
-                _pending.Clear();
-            }
 
             var options = Options;
             var showDebug = options?.IsShowDebug ?? true;
             var showTime = options?.IsTimestamps ?? false;
+            var budget = Core.Running.ScriptProgress.IsLive ? LiveFlushBudgetMs : FlushBudgetMs;
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var slice = new List<LogChunkEventArgs>(FlushSlice);
 
-            foreach (var chunk in batch)
+            while (clock.ElapsedMilliseconds < budget)
             {
-                if (chunk.Level == LogLevel.Debug && !showDebug) continue;
-                Append(chunk, showTime);
+                slice.Clear();
+                lock (_pendingSync)
+                    while (slice.Count < FlushSlice && _pending.Count > 0)
+                        slice.Add(_pending.Dequeue());
+                if (slice.Count == 0) break;
+
+                foreach (var chunk in slice)
+                {
+                    if (chunk.Level == LogLevel.Debug && !showDebug) continue;
+                    Append(chunk, showTime);
+                }
             }
 
             Trim();
