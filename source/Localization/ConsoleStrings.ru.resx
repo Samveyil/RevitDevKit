@@ -244,7 +244,7 @@
     <value>Элементы из «{0}» не выделены: активен документ «{1}».</value>
   </data>
   <data name="LinkToolTip" xml:space="preserve">
-    <value>Клик — выделить в Revit и показать. Ctrl+клик — добавить к выделению.</value>
+    <value>Клик — выделить в Revit. Ctrl+клик — добавить к выделению.</value>
   </data>
   <data name="SelectAllInOutput" xml:space="preserve">
     <value>Выделить все элементы из вывода</value>

@@ -291,6 +291,7 @@ namespace RevitDevKit.UI.Console
                     if (chunk.ToolTip != null) run.ToolTip = new ToolTip { Content = chunk.ToolTip, Placement = PlacementMode.Mouse };
                     if (chunk.Link != null)
                     {
+                        run.TextDecorations = DottedUnderline;
                         var hint = ConsoleStrings.LinkToolTip;
                         run.ToolTip = new ToolTip
                         {
@@ -402,6 +403,24 @@ namespace RevitDevKit.UI.Console
             return text.ToString();
         }
 
+        // Elements are underlined with dots, solid under the mouse. The dots are a gray that shows in both themes and
+        // under any level's colour, which they leave as it is.
+        private static readonly TextDecorationCollection DottedUnderline = CreateDottedUnderline();
+
+        private static TextDecorationCollection CreateDottedUnderline()
+        {
+            var brush = new SolidColorBrush(Color.FromArgb(0x99, 0x80, 0x80, 0x80));
+            brush.Freeze();
+            var pen = new Pen(brush, 1) { DashStyle = DashStyles.Dot };
+            pen.Freeze();
+            var decorations = new TextDecorationCollection
+            {
+                new TextDecoration(TextDecorationLocation.Underline, pen, 1, TextDecorationUnit.Pixel, TextDecorationUnit.Pixel)
+            };
+            decorations.Freeze();
+            return decorations;
+        }
+
         private Run _hovered;
         private Run _pressed;
         private Point _pressedAt;
@@ -432,7 +451,7 @@ namespace RevitDevKit.UI.Console
         {
             if (run == _hovered) return;
 
-            if (_hovered != null) _hovered.TextDecorations = null;
+            if (_hovered != null) _hovered.TextDecorations = DottedUnderline;
             _hovered = run;
             if (run != null) run.TextDecorations = TextDecorations.Underline;
             Output.Cursor = run != null ? Cursors.Hand : null;

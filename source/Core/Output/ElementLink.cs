@@ -48,7 +48,7 @@ namespace RevitDevKit.Core.Output
         }
     }
 
-    // Selects the clicked elements in Revit and shows them; in Revit's API context.
+    // Selects the clicked elements in Revit, without moving the view; in Revit's API context.
     public static class ElementLinks
     {
         public static void Select(IList<ElementLink> links, bool add)
@@ -108,15 +108,6 @@ namespace RevitDevKit.Core.Output
                 ? uidoc.Selection.GetElementIds().Concat(ids).Distinct().ToList()
                 : ids;
             uidoc.Selection.SetElementIds(selection);
-
-            try
-            {
-                uidoc.ShowElements(ids);
-            }
-            catch
-            {
-                // No view can show them (an element of no view, a type): selected all the same.
-            }
         }
 
         private static bool IsSame(Document a, Document b)

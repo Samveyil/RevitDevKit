@@ -266,7 +266,7 @@
     <value>Elements from “{0}” were not selected: the active document is “{1}”.</value>
   </data>
   <data name="LinkToolTip" xml:space="preserve">
-    <value>Click: select in Revit and show. Ctrl+click: add to the selection.</value>
+    <value>Click: select in Revit. Ctrl+click: add to the selection.</value>
   </data>
   <data name="SelectAllInOutput" xml:space="preserve">
     <value>Select all elements in the output</value>
