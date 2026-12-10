@@ -20,7 +20,8 @@ namespace RevitDevKit.ScriptApi
         private const string EnglishStarter =
 @"// A short fragment: the add-in wraps it in a class itself.
 // Doc, UIDoc, UIApp, App, ActiveView, Selection, S0, S1, S2 are available.
-// So are Print() / Tx() / S() / All() / Instances() / Types() / Table() / Dump() / Compare() / Show().
+// So are Print() / Tx() / S() / All() / Instances() / Types() / Table() / Dump() / Compare() / Show()
+// and the questions Pick() / Ask() / Confirm() / Choose().
 // Run with F5 or Ctrl+Enter.
 
 Print(""Document: "" + Doc.Title);
@@ -142,7 +143,43 @@ void ClearLast() => SetComment(walls[walls.Count - 1], """");
 
             new Sample
             {
-                Title = "5. Parameters of the selected elements",
+                Title = "5. Asking the user: Pick, Ask, Confirm, Choose",
+                Code =
+@"// The script asks the user while it runs. Esc or Cancel stops it quietly,
+// so every answer below is a real one: no null checks needed.
+
+// Picking in Revit: only doors can be selected. Doors selected before the run are already in.
+var doors = PickMany<FamilyInstance>(BuiltInCategory.OST_Doors, ""Select doors and click Finish"");
+if (doors.Count == 0) { Warn(""No doors selected.""); return; }
+
+// A text and a number in a small window. A number takes a point or a comma.
+var prefix = Ask(""Mark prefix"", ""D-"");
+var start = Ask<int>(""Start from"", 1);
+
+// Yes or No. No does not stop the script: it decides what to do itself.
+if (!Confirm($""Renumber {doors.Count} doors from {prefix}{start}?""))
+    return;
+
+Tx(""Renumber doors"", () =>
+{
+    foreach (var door in doors.OrderBy(d => d.Id.GetValue()))
+        door.get_Parameter(BuiltInParameter.ALL_MODEL_MARK).Set(prefix + start++);
+});
+Table(doors, (""Door"", d => d), (""Mark"", d => d.get_Parameter(BuiltInParameter.ALL_MODEL_MARK).AsString()));
+
+// Other questions:
+// var wall   = Pick<Wall>(""Select a wall"");
+// var thick  = Pick<Wall>(""Select a thick wall"", w => w.Width.ToMillimeters() > 300);
+// var point  = PickPoint(""Pick the insertion point"");
+// var level  = Choose(""Level"", All<Level>(), l => l.Name);
+// var types  = ChooseMany(""Wall types"", All<WallType>(), t => t.Name);
+// var offset = Ask<double>(""Offset, mm"", 500);
+"
+            },
+
+            new Sample
+            {
+                Title = "6. Parameters of the selected elements",
                 Code =
 @"// S0 returns the first selected element, S1 the second, S2 the third.
 // For an element by index use S(i), where i is the element's index starting from 0.
@@ -162,7 +199,7 @@ foreach (var element in Selection)
 
             new Sample
             {
-                Title = "6. Comparing the parameters of elements",
+                Title = "7. Comparing the parameters of elements",
                 Code =
 @"// Select two to five elements in the model: only the parameters with different values are shown.
 // Only the parameters visible in the Properties palette are compared.
@@ -180,7 +217,7 @@ Compare(Selection);
 
             new Sample
             {
-                Title = "7. Showing geometry in the views",
+                Title = "8. Showing geometry in the views",
                 Code =
 @"// Show(...) draws over the model without creating anything in it. Select a wall or any element.
 // What is drawn stays until the next run; to clear it earlier, ClearShown() or the button on the pane.
@@ -203,7 +240,7 @@ Show(XYZ.Zero, Purple, ""origin"");
 
             new Sample
             {
-                Title = "8. A complete IExternalCommand",
+                Title = "9. A complete IExternalCommand",
                 Code =
 @"// When the code declares a class, the add-in compiles the file as it is.
 using System;
@@ -236,7 +273,7 @@ public class MyCommand : IExternalCommand
 
             new Sample
             {
-                Title = "9. A class of your own with a Main method",
+                Title = "10. A class of your own with a Main method",
                 Code =
 @"using System;
 using System.Linq;
@@ -267,7 +304,7 @@ public class Report
 
             new Sample
             {
-                Title = "10. Referencing an external library with #r",
+                Title = "11. Referencing an external library with #r",
                 Code =
 @"// The #r directive adds a reference to an assembly: by name or by full path.
 #r ""System.Xml""

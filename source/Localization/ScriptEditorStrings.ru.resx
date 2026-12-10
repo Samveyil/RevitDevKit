@@ -429,4 +429,55 @@
   <data name="DumpValue" xml:space="preserve">
     <value>Значение</value>
   </data>
+  <data name="PickElementPrompt" xml:space="preserve">
+    <value>Выберите элемент</value>
+  </data>
+  <data name="PickElementsPrompt" xml:space="preserve">
+    <value>Выберите элементы и нажмите «Готово»</value>
+  </data>
+  <data name="PickPointPrompt" xml:space="preserve">
+    <value>Укажите точку</value>
+  </data>
+  <data name="DialogOk" xml:space="preserve">
+    <value>ОК</value>
+  </data>
+  <data name="DialogCancel" xml:space="preserve">
+    <value>Отмена</value>
+  </data>
+  <data name="DialogYes" xml:space="preserve">
+    <value>Да</value>
+  </data>
+  <data name="DialogNo" xml:space="preserve">
+    <value>Нет</value>
+  </data>
+  <data name="AskNotNumber" xml:space="preserve">
+    <value>Введите число.</value>
+  </data>
+  <data name="AskNotWholeNumber" xml:space="preserve">
+    <value>Введите целое число.</value>
+  </data>
+  <data name="AskNotValue" xml:space="preserve">
+    <value>Недопустимое значение: {0}</value>
+  </data>
+  <data name="AskEmpty" xml:space="preserve">
+    <value>Введите значение.</value>
+  </data>
+  <data name="ChooseSearch" xml:space="preserve">
+    <value>Поиск</value>
+  </data>
+  <data name="ChooseNothing" xml:space="preserve">
+    <value>Выбирать не из чего: список пуст.</value>
+  </data>
+  <data name="ChooseSelectAll" xml:space="preserve">
+    <value>Выбрать все</value>
+  </data>
+  <data name="ChooseCount" xml:space="preserve">
+    <value>Выбрано {0} из {1}</value>
+  </data>
+  <data name="ChooseNoMatch" xml:space="preserve">
+    <value>Ничего не найдено</value>
+  </data>
+  <data name="InputTitle" xml:space="preserve">
+    <value>Скрипт</value>
+  </data>
 </root>

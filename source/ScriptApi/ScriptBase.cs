@@ -18,7 +18,7 @@ namespace RevitDevKit.ScriptApi
     /// The base class of every script. The script's code runs inside a subclass of it, so its members are
     /// available without a prefix: Doc, Print(...), All&lt;Wall&gt;() and so on.
     /// </summary>
-    public abstract class ScriptBase
+    public abstract partial class ScriptBase
     {
         /// <inheritdoc cref="RevitAPI.UIApplication"/>
         public UIApplication UIApp { get => RevitAPI.UIApplication; }

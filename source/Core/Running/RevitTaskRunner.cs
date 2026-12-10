@@ -188,20 +188,31 @@ namespace RevitDevKit.Core.Running
             catch (Exception ex)
             {
                 sw.Stop();
-                failure = ex;
-                report.Failed = true;
-
-                if (transaction != null && transaction.GetStatus() == TransactionStatus.Started)
-                {
-                    transaction.RollBack();
-                    ConsoleOutput.Warning(ConsoleStrings.TransactionRolledBack);
-                }
 
                 var real = ex is System.Reflection.TargetInvocationException && ex.InnerException != null
                     ? ex.InnerException
                     : ex;
+                var cancelled = ScriptCancelledException.Is(real);
 
-                ConsoleOutput.Exception(real, string.Format(ConsoleStrings.RunFailed, sw.ElapsedMilliseconds));
+                if (cancelled) counting = false;
+                else
+                {
+                    failure = ex;
+                    report.Failed = true;
+                }
+
+                if (transaction != null && transaction.GetStatus() == TransactionStatus.Started)
+                {
+                    transaction.RollBack();
+                    if (cancelled) ConsoleOutput.Debug(ConsoleStrings.TransactionRolledBack);
+                    else ConsoleOutput.Warning(ConsoleStrings.TransactionRolledBack);
+                }
+
+                // Esc in a Pick or Cancel in an Ask: the user's choice, not an error.
+                if (cancelled)
+                    ConsoleOutput.WriteLine(string.Format(ConsoleStrings.RunCancelled, sw.ElapsedMilliseconds), LogLevel.System);
+                else
+                    ConsoleOutput.Exception(real, string.Format(ConsoleStrings.RunFailed, sw.ElapsedMilliseconds));
             }
             finally
             {

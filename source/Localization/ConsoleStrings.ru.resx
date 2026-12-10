@@ -273,4 +273,10 @@
   <data name="CsvFilter" xml:space="preserve">
     <value>CSV для Excel (*.csv)|*.csv</value>
   </data>
+  <data name="RunCancelledByUser" xml:space="preserve">
+    <value>Отменено пользователем.</value>
+  </data>
+  <data name="RunCancelled" xml:space="preserve">
+    <value>Отменено пользователем ({0} мс).</value>
+  </data>
 </root>

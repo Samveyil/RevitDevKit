@@ -295,4 +295,10 @@
   <data name="CsvFilter" xml:space="preserve">
     <value>CSV for Excel (*.csv)|*.csv</value>
   </data>
+  <data name="RunCancelledByUser" xml:space="preserve">
+    <value>Cancelled by the user.</value>
+  </data>
+  <data name="RunCancelled" xml:space="preserve">
+    <value>Cancelled by the user ({0} ms).</value>
+  </data>
 </root>

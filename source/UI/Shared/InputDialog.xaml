@@ -1,0 +1,88 @@
+<Window x:Class="RevitDevKit.UI.Shared.InputDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:RevitDevKit.Localization"
+        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+        Title="{x:Static loc:ScriptEditorStrings.InputTitle}"
+        Width="400" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource DevKit.WindowBackgroundBrush}" Foreground="{DynamicResource DevKit.TextBrush}">
+
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/RevitDevKit;component/UI/Shared/Theme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <!-- One window for Ask, Confirm and Choose: the prompt, then a text box or a list, then the buttons. -->
+    <Grid Margin="16 14 16 12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock x:Name="PromptText" TextWrapping="Wrap" FontSize="14" Margin="0 0 0 10"/>
+
+        <!-- Ask -->
+        <TextBox x:Name="ValueBox" Grid.Row="1" Visibility="Collapsed" FontSize="14" Padding="0 4"
+                 TextChanged="OnValueChanged"/>
+
+        <!-- Choose -->
+        <DockPanel x:Name="ChoosePanel" Grid.Row="1" Visibility="Collapsed">
+            <TextBox x:Name="SearchBox" DockPanel.Dock="Top" FontSize="14" Padding="0 4" Margin="0 0 0 8"
+                     materialDesign:HintAssist.Hint="{x:Static loc:ScriptEditorStrings.ChooseSearch}"
+                     TextChanged="OnSearchChanged" PreviewKeyDown="OnSearchKeyDown"/>
+
+            <DockPanel x:Name="ManyBar" DockPanel.Dock="Bottom" Margin="0 6 0 0" Visibility="Collapsed">
+                <CheckBox x:Name="AllBox" Content="{x:Static loc:ScriptEditorStrings.ChooseSelectAll}" Padding="4 0"
+                          VerticalAlignment="Center" Click="OnAllClicked"/>
+                <TextBlock x:Name="CountText" HorizontalAlignment="Right" VerticalAlignment="Center"
+                           Foreground="{DynamicResource DevKit.SecondaryTextBrush}"/>
+            </DockPanel>
+
+            <Grid>
+                <ListBox x:Name="ChoiceList" Height="300" BorderThickness="1"
+                         BorderBrush="{DynamicResource DevKit.SeparatorBrush}"
+                         VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         SelectionChanged="OnChoiceSelected" MouseDoubleClick="OnChoiceDoubleClick"
+                         PreviewKeyDown="OnChoiceKeyDown">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                            <Setter Property="Padding" Value="8 5"/>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <!-- A dock, not a stack: a long text is cut with an ellipsis at the list's edge, the full text in its tooltip. -->
+                            <DockPanel>
+                                <CheckBox DockPanel.Dock="Left" IsChecked="{Binding IsChecked, Mode=TwoWay}" Margin="0 0 8 0" Padding="0"
+                                          VerticalAlignment="Center" Focusable="False"
+                                          Visibility="{Binding CheckVisibility}"/>
+                                <TextBlock Text="{Binding Text}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                           ToolTip="{Binding Text}" ToolTipService.InitialShowDelay="700"/>
+                            </DockPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock x:Name="NoMatchText" Text="{x:Static loc:ScriptEditorStrings.ChooseNoMatch}" Visibility="Collapsed"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Foreground="{DynamicResource DevKit.SecondaryTextBrush}"/>
+            </Grid>
+        </DockPanel>
+
+        <TextBlock x:Name="ErrorText" Grid.Row="2" TextWrapping="Wrap" Margin="0 6 0 0" Visibility="Collapsed"
+                   Foreground="{DynamicResource DevKit.ErrorBrush}"/>
+
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0 14 0 0">
+            <Button x:Name="OkButton" Content="{x:Static loc:ScriptEditorStrings.DialogOk}" IsDefault="True" MinWidth="80"
+                    Style="{StaticResource MaterialDesignRaisedButton}" Click="OnOk"/>
+            <Button x:Name="CancelButton" Content="{x:Static loc:ScriptEditorStrings.DialogCancel}" IsCancel="True" MinWidth="80"
+                    Margin="8 0 0 0" Style="{StaticResource MaterialDesignOutlinedButton}"/>
+        </StackPanel>
+    </Grid>
+</Window>

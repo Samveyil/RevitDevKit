@@ -6,7 +6,8 @@ namespace RevitDevKit.ScriptApi
         private const string RussianStarter =
 @"// Короткий фрагмент: плагин сам обернёт его в класс.
 // Доступны Doc, UIDoc, UIApp, App, ActiveView, Selection, S0, S1, S2.
-// Также Print() / Tx() / S() / All() / Instances() / Types() / Table() / Dump() / Compare() / Show().
+// Также Print() / Tx() / S() / All() / Instances() / Types() / Table() / Dump() / Compare() / Show(),
+// и вопросы пользователю Pick() / Ask() / Confirm() / Choose().
 // Запуск — F5 или Ctrl+Enter.
 
 Print(""Документ: "" + Doc.Title);
@@ -128,7 +129,43 @@ void ClearLast() => SetComment(walls[walls.Count - 1], """");
 
             new Sample
             {
-                Title = "5. Параметры выбранных элементов",
+                Title = "5. Вопросы пользователю: Pick, Ask, Confirm, Choose",
+                Code =
+@"// Скрипт спрашивает пользователя прямо во время работы. Esc или «Отмена» тихо его останавливают,
+// поэтому всё, что вернули методы ниже, — настоящие ответы: проверять на null не нужно.
+
+// Выбор в Revit: выбрать можно только двери. Двери, выделенные до запуска, уже попадут в выбор.
+var doors = PickMany<FamilyInstance>(BuiltInCategory.OST_Doors, ""Выберите двери и нажмите «Готово»"");
+if (doors.Count == 0) { Warn(""Двери не выбраны.""); return; }
+
+// Текст и число в маленьком окне. Число можно вводить и с точкой, и с запятой.
+var prefix = Ask(""Префикс марки"", ""Д-"");
+var start = Ask<int>(""Начать с"", 1);
+
+// Да или Нет. «Нет» не останавливает скрипт: он сам решает, что делать.
+if (!Confirm($""Перенумеровать {doors.Count} дверей с {prefix}{start}?""))
+    return;
+
+Tx(""Нумерация дверей"", () =>
+{
+    foreach (var door in doors.OrderBy(d => d.Id.GetValue()))
+        door.get_Parameter(BuiltInParameter.ALL_MODEL_MARK).Set(prefix + start++);
+});
+Table(doors, (""Дверь"", d => d), (""Марка"", d => d.get_Parameter(BuiltInParameter.ALL_MODEL_MARK).AsString()));
+
+// Другие вопросы:
+// var wall   = Pick<Wall>(""Выберите стену"");
+// var thick  = Pick<Wall>(""Выберите толстую стену"", w => w.Width.ToMillimeters() > 300);
+// var point  = PickPoint(""Укажите точку вставки"");
+// var level  = Choose(""Уровень"", All<Level>(), l => l.Name);
+// var types  = ChooseMany(""Типы стен"", All<WallType>(), t => t.Name);
+// var offset = Ask<double>(""Отступ, мм"", 500);
+"
+            },
+
+            new Sample
+            {
+                Title = "6. Параметры выбранных элементов",
                 Code =
 @"// S0 возвращает первый элемент, S1 — второй, S2 — третий.
 // Для получения элемента по индексу используйте S(i), где i — индекс элемента, начиная с 0.
@@ -148,7 +185,7 @@ foreach (var element in Selection)
 
             new Sample
             {
-                Title = "6. Сравнение параметров элементов",
+                Title = "7. Сравнение параметров элементов",
                 Code =
 @"// Выберите в модели от двух до пяти элементов: выводятся только параметры с разными значениями.
 // Сравниваются только параметры, видимые в палитре свойств.
@@ -166,7 +203,7 @@ Compare(Selection);
 
             new Sample
             {
-                Title = "7. Показать геометрию на видах",
+                Title = "8. Показать геометрию на видах",
                 Code =
 @"// Show(...) рисует поверх модели, ничего не создавая в ней. Выберите стену или любой элемент.
 // Нарисованное держится до следующего запуска; убрать раньше — ClearShown() или кнопка на панели.
@@ -189,7 +226,7 @@ Show(XYZ.Zero, Purple, ""начало координат"");
 
             new Sample
             {
-                Title = "8. Полноценный IExternalCommand",
+                Title = "9. Полноценный IExternalCommand",
                 Code =
 @"// Если в коде есть объявление класса, плагин компилирует файл как есть.
 using System;
@@ -222,7 +259,7 @@ public class MyCommand : IExternalCommand
 
             new Sample
             {
-                Title = "9. Свой класс с методом Main",
+                Title = "10. Свой класс с методом Main",
                 Code =
 @"using System;
 using System.Linq;
@@ -253,7 +290,7 @@ public class Report
 
             new Sample
             {
-                Title = "10. Подключение внешней библиотеки через #r",
+                Title = "11. Подключение внешней библиотеки через #r",
                 Code =
 @"// Директива #r добавляет ссылку на сборку: по имени или по полному пути.
 #r ""System.Xml""
