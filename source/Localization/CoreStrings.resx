@@ -253,6 +253,14 @@
     <value>Could not set up keyboard input for the window: {0}</value>
     <comment>{0}: the error</comment>
   </data>
+  <data name="SiblingLoaded" xml:space="preserve">
+    <value>Loaded {0} from the folder of the DLL being run.</value>
+    <comment>{0}: the DLL</comment>
+  </data>
+  <data name="SiblingRebuilt" xml:space="preserve">
+    <value>{0} was rebuilt, but Revit 2024 and older keep the copy loaded first: this run uses the old one. Restart Revit to use the new build, or give the library a new AssemblyVersion on every build.</value>
+    <comment>{0}: the DLL</comment>
+  </data>
   <data name="ThemeChangeFailed" xml:space="preserve">
     <value>The theme could not be applied everywhere:</value>
   </data>

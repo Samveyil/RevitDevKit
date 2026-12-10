@@ -210,6 +210,12 @@
   <data name="KeyboardWithoutElementHost" xml:space="preserve">
     <value>Не удалось настроить клавиатуру окна: {0}</value>
   </data>
+  <data name="SiblingLoaded" xml:space="preserve">
+    <value>{0} загружена из папки запускаемой DLL.</value>
+  </data>
+  <data name="SiblingRebuilt" xml:space="preserve">
+    <value>{0} пересобрана, но Revit 2024 и старше оставляет первую загруженную копию: этот запуск использует старую. Перезапустите Revit, чтобы взять новую сборку, или задайте библиотеке новую AssemblyVersion при каждой сборке.</value>
+  </data>
   <data name="ThemeChangeFailed" xml:space="preserve">
     <value>Тему не удалось применить везде:</value>
   </data>
