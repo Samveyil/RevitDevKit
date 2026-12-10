@@ -193,6 +193,31 @@ namespace RevitDevKit.UI.Shared
             if (element.IsLoaded) Subscribe();
         }
 
+        // For an element that moves between windows (the editor of a tab, kept for the tab's life and moved to the window
+        // that opens again in another language): it follows every change for as long as it lives, wherever it is, with no
+        // reliance on Loaded and Unloaded. The event holds it weakly, so a closed tab's editor is still collected;
+        // apply gets the element and must not capture it.
+        public static void Follow<T>(T element, Action<T> apply) where T : FrameworkElement
+        {
+            var weak = new WeakReference<T>(element);
+            Action handler = null;
+            handler = () =>
+            {
+                if (!weak.TryGetTarget(out var target))
+                {
+                    Changed -= handler;
+                    return;
+                }
+
+                if (target.Dispatcher.CheckAccess()) apply(target);
+                else target.Dispatcher.BeginInvoke(new Action(() => apply(target)));
+            };
+
+            Changed += handler;
+            element.Loaded += (s, e) => apply((T)s);
+            apply(element);
+        }
+
         public static Brush GetBrush(string key) => Frozen(IsDark ? Palette[key].Dark : Palette[key].Light);
 
         // A window of its own that AvalonEdit opens over the editor (the completion list, the overloads), outside the

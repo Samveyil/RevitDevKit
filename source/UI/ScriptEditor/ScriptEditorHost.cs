@@ -87,11 +87,11 @@ namespace RevitDevKit.UI.ScriptEditor
             // The colours of the editor and of its highlighting follow the theme; the caret takes the text's colour.
             editor.SetResourceReference(Control.BackgroundProperty, DevKitTheme.EditorBackgroundKey);
             editor.SetResourceReference(Control.ForegroundProperty, DevKitTheme.EditorTextKey);
-            DevKitTheme.Track(editor, () =>
+            DevKitTheme.Follow(editor, e =>
             {
                 var highlighting = CSharpHighlighting.For(DevKitTheme.IsDark);
-                if (editor.SyntaxHighlighting != highlighting) editor.SyntaxHighlighting = highlighting;
-                editor.TextArea.TextView.Redraw();
+                if (e.SyntaxHighlighting != highlighting) e.SyntaxHighlighting = highlighting;
+                e.TextArea.TextView.Redraw();
             });
 
             editor.Options.ConvertTabsToSpaces = true;
