@@ -319,6 +319,9 @@ namespace RevitDevKit.Core.Output
                 case string text:
                     pieces.Add(new OutputPiece(text));
                     return;
+                case OutputPiece piece:
+                    pieces.Add(piece); // text that names an element, made by DevKit itself
+                    return;
                 case Element element:
                     pieces.Add(new OutputPiece(Describe(element), ElementLink.For(element)));
                     return;

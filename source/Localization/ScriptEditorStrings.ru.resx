@@ -426,4 +426,7 @@
   <data name="CsvSaved" xml:space="preserve">
     <value>CSV сохранён (строк: {0}): {1}</value>
   </data>
+  <data name="DumpValue" xml:space="preserve">
+    <value>Значение</value>
+  </data>
 </root>

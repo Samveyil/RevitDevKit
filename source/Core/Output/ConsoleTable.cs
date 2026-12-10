@@ -24,6 +24,9 @@ namespace RevitDevKit.Core.Output
         public IList<string> Headers { get; }
         public IList<IList<string>> Rows { get; }
 
+        // What it shows, such as the element Dump writes: the name of its file. null: "Table".
+        public string Name { get; internal set; }
+
         public string ToCsv() => Csv.Write(Headers, Rows);
     }
 
@@ -90,6 +93,8 @@ namespace RevitDevKit.Core.Output
                     return string.Empty;
                 case string text:
                     return text;
+                case OutputPiece piece:
+                    return piece.Text;
                 case Element element:
                     return ConsoleOutput.Describe(element);
                 case ElementId id:
@@ -145,9 +150,14 @@ namespace RevitDevKit.Core.Output
         public static string TemporaryPath(string name)
         {
             var folder = Path.Combine(Path.GetTempPath(), "RevitDevKit", "Tables");
-            var safe = new string((name.IsNullOrWhiteSpace() ? "Table" : name).Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c).ToArray());
-            if (safe.Length > 60) safe = safe.Substring(0, 60);
-            return Path.Combine(folder, safe + " " + DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss-fff", CultureInfo.InvariantCulture) + ".csv");
+            return Path.Combine(folder, FileName(name) + " " + DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss-fff", CultureInfo.InvariantCulture) + ".csv");
+        }
+
+        // A table's name as a file name: "Table" without one, characters a file name cannot hold replaced.
+        public static string FileName(string name)
+        {
+            var safe = new string((name.IsNullOrWhiteSpace() ? "Table" : name.Trim()).Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c).ToArray());
+            return safe.Length > 60 ? safe.Substring(0, 60).Trim() : safe;
         }
 
         // Opened by the program Windows opens .csv files with, Excel as a rule.

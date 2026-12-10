@@ -362,4 +362,7 @@
   <data name="CsvSaved" xml:space="preserve">
     <value>CSV saved ({0} rows): {1}</value>
   </data>
+  <data name="DumpValue" xml:space="preserve">
+    <value>Value</value>
+  </data>
 </root>

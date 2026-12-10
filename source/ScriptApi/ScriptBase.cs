@@ -495,7 +495,10 @@ namespace RevitDevKit.ScriptApi
         /// <summary>Writes the class, the category and all parameters of an element with their values to the console.</summary>
         /// <param name="element">The element, such as S0.</param>
         /// <param name="useType">True to include the parameters of the element's type.</param>
-        /// <remarks>The parameters are sorted by name.</remarks>
+        /// <remarks>
+        /// The parameters are sorted by name. A value that names an element ends with its id and is clicked to select
+        /// it; right-click the table in the console to open it in Excel.
+        /// </remarks>
         public void Dump(Element element, bool useType=false)
         {
             if (element == null)
@@ -508,8 +511,37 @@ namespace RevitDevKit.ScriptApi
             ConsoleOutput.WriteLine(string.Format(ScriptEditorStrings.DumpClass, element.GetType().FullName));
             ConsoleOutput.WriteLine(string.Format(ScriptEditorStrings.DumpCategory, element.Category != null ? element.Category.Name : "—"));
 
-            foreach (var p in ReadParameters(element, useType).OrderBy(p => p.Definition.Name, NaturalComparer.CurrentCultureIgnoreCase))
-                ConsoleOutput.WriteLine("  " + p.Definition.Name.PadRight(NameWidth) + " = " + ReadValue(p));
+            // A table like any other: cut long values with a tooltip, opened in Excel from the console, and a parameter
+            // that names an element (a level, a type, a room) clicked to select it.
+            var parameters = ReadParameters(element, useType).OrderBy(p => p.Definition.Name, NaturalComparer.CurrentCultureIgnoreCase).ToList();
+            var document = element.Document;
+            var table = BuildTable(parameters,
+                new[] { ScriptEditorStrings.CompareParameter, ScriptEditorStrings.DumpValue },
+                new Func<Parameter, object>[] { p => p.Definition.Name, p => DumpValue(p, document) });
+            table.Data.Name = Title(element);
+            WriteTable(table);
+        }
+
+        // A parameter's value as Dump shows it: one that names an element ends with its id, and a click selects it.
+        private static object DumpValue(Parameter p, Document document)
+        {
+            var text = ReadValue(p);
+            try
+            {
+                if (!p.HasValue || p.StorageType != StorageType.ElementId) return text;
+
+                var id = p.AsElementId();
+                if (id == null || id.GetValue() <= 0) return text; // none, or a built-in category or parameter
+                var target = document.GetElement(id);
+                if (target == null) return text;
+
+                var name = text == ScriptEditorStrings.ValueEmpty || text == "-" ? target.Name : text;
+                return new OutputPiece(name + " [" + id.GetValue().ToString(CultureInfo.InvariantCulture) + "]", ElementLink.For(target));
+            }
+            catch
+            {
+                return text;
+            }
         }
 
         /// <summary>Writes a table of the parameters whose values differ between two elements to the console.</summary>
@@ -613,6 +645,8 @@ namespace RevitDevKit.ScriptApi
             var data = new ConsoleTable(
                 new[] { ScriptEditorStrings.CompareParameter }.Concat(titles).ToList(),
                 rows.Select(r => (IList<string>)new[] { r.Name }.Concat(r.Values.Select(v => v ?? Missing)).ToList()).ToList());
+
+            data.Name = string.Format(ScriptEditorStrings.CompareBanner, string.Join(" - ", items.Select(e => e.Id.GetValue())));
 
             using (ConsoleOutput.BeginTable(data))
             {

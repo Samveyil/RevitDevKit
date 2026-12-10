@@ -555,7 +555,7 @@ namespace RevitDevKit.UI.Console
         {
             try
             {
-                var path = Csv.TemporaryPath(null);
+                var path = Csv.TemporaryPath(table.Name);
                 Csv.Save(path, table.ToCsv());
                 Csv.Open(path);
             }
@@ -571,7 +571,7 @@ namespace RevitDevKit.UI.Console
             {
                 Filter = ConsoleStrings.CsvFilter,
                 DefaultExt = ".csv",
-                FileName = "Table.csv",
+                FileName = Csv.FileName(table.Name) + ".csv",
                 AddExtension = true
             };
             if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;

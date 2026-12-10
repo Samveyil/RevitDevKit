@@ -149,6 +149,8 @@ void ClearLast() => SetComment(walls[walls.Count - 1], """");
 if (Selection.Count == 0) { Warn(""Nothing is selected in the model.""); return; }
 
 // ""-"" is a parameter without a value; ""-empty-"" is an empty string.
+// A value that names an element (a level, a type) ends with its id: click it to select the element.
+// Right-click the parameters in the console to open them in Excel.
 foreach (var element in Selection)
     Dump(element);
 
