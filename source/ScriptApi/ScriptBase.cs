@@ -109,11 +109,28 @@ namespace RevitDevKit.ScriptApi
                 return;
             }
 
-            var rows = items.Select(item => columns.Select(c =>
+            // A cell holding one element or id is clicked to select it.
+            var links = new List<List<ElementLink>>();
+            var rows = items.Select(item =>
             {
-                try { return ConsoleOutput.Format(c(item)).Replace("\r\n", " ").Replace('\n', ' ').Replace('\r', ' '); }
-                catch (Exception ex) { return "<" + ex.GetType().Name + ">"; }
-            }).ToList()).ToList();
+                var linkRow = new List<ElementLink>();
+                links.Add(linkRow);
+                return columns.Select(c =>
+                {
+                    try
+                    {
+                        var pieces = ConsoleOutput.Pieces(c(item));
+                        var linked = pieces.Where(p => p.Link != null).ToList();
+                        linkRow.Add(linked.Count == 1 ? linked[0].Link : null);
+                        return string.Concat(pieces.Select(p => p.Text)).Replace("\r\n", " ").Replace('\n', ' ').Replace('\r', ' ');
+                    }
+                    catch (Exception ex)
+                    {
+                        linkRow.Add(null);
+                        return "<" + ex.GetType().Name + ">";
+                    }
+                }).ToList();
+            }).ToList();
 
             var fullWidths = Enumerable.Range(0, columns.Length)
                 .Select(i => rows.Select(r => r[i].Length).DefaultIfEmpty(0).Max())
@@ -121,12 +138,13 @@ namespace RevitDevKit.ScriptApi
             var widths = fullWidths.Select(w => Math.Min(MaxColumnWidth, w)).ToList();
 
             // Written cell by cell so a cut cell can show its whole value as a tooltip and be copied whole.
-            foreach (var row in rows)
+            for (var r = 0; r < rows.Count; r++)
             {
+                var row = rows[r];
                 for (var i = 0; i < row.Count; i++)
                 {
                     if (i > 0) ConsoleOutput.Write("  |  ");
-                    WriteCell(row[i], widths[i], fullWidths[i], i < row.Count - 1);
+                    WriteCell(row[i], widths[i], fullWidths[i], i < row.Count - 1, link: links[r][i]);
                 }
 
                 ConsoleOutput.WriteLine();
@@ -356,7 +374,7 @@ namespace RevitDevKit.ScriptApi
                 return;
             }
 
-            ConsoleOutput.Banner(element.Id + "  " + (element.Name ?? ScriptEditorStrings.NoName));
+            ConsoleOutput.Banner(new[] { new OutputPiece(Title(element), ElementLink.For(element)) });
             ConsoleOutput.WriteLine(string.Format(ScriptEditorStrings.DumpClass, element.GetType().FullName));
             ConsoleOutput.WriteLine(string.Format(ScriptEditorStrings.DumpCategory, element.Category != null ? element.Category.Name : "—"));
 
@@ -415,9 +433,19 @@ namespace RevitDevKit.ScriptApi
                 .OrderBy(r => r.Name, NaturalComparer.CurrentCultureIgnoreCase)
                 .ToList();
 
-            var titles = items.Select(e => e.Id + " " + (e.Name ?? ScriptEditorStrings.NoName)).ToList();
+            var titles = items.Select(Title).ToList();
+            var titleLinks = items.Select(ElementLink.For).ToList();
 
-            ConsoleOutput.Banner(string.Format(ScriptEditorStrings.CompareBanner, string.Join("  ↔  ", titles)));
+            // The elements in the heading are clicked to select them.
+            var banner = ScriptEditorStrings.CompareBanner.Split(new[] { "{0}" }, 2, StringSplitOptions.None);
+            var heading = new List<OutputPiece> { new OutputPiece(banner[0]) };
+            for (var i = 0; i < items.Count; i++)
+            {
+                if (i > 0) heading.Add(new OutputPiece("  ↔  "));
+                heading.Add(new OutputPiece(titles[i], titleLinks[i]));
+            }
+            if (banner.Length > 1) heading.Add(new OutputPiece(banner[1]));
+            ConsoleOutput.Banner(heading);
 
             if (rows.Count == 0)
             {
@@ -435,14 +463,14 @@ namespace RevitDevKit.ScriptApi
 
             // Written cell by cell so a missing parameter (null) can be coloured on its own and a cut cell can show
             // its whole value as a tooltip.
-            void Row(string name, IList<string> cells)
+            void Row(string name, IList<string> cells, IList<ElementLink> cellLinks = null)
             {
                 ConsoleOutput.WriteCell("  " + name.PadRight(NameWidth), "  " + name.PadRight(nameWidth));
 
                 for (var i = 0; i < cells.Count; i++)
                 {
                     ConsoleOutput.Write(" | ");
-                    WriteCell(cells[i] ?? Missing, widths[i], fullWidths[i], i < cells.Count - 1, cells[i] == null ? LogLevel.Warning : LogLevel.Info);
+                    WriteCell(cells[i] ?? Missing, widths[i], fullWidths[i], i < cells.Count - 1, cells[i] == null ? LogLevel.Warning : LogLevel.Info, cellLinks?[i]);
                 }
 
                 ConsoleOutput.WriteLine();
@@ -451,7 +479,7 @@ namespace RevitDevKit.ScriptApi
             string Rule(int names, IEnumerable<int> columns) =>
                 "  " + new string('-', names) + string.Concat(columns.Select(w => "-+-" + new string('-', w)));
 
-            Row(ScriptEditorStrings.CompareParameter, titles);
+            Row(ScriptEditorStrings.CompareParameter, titles, titleLinks);
             ConsoleOutput.WriteCell(Rule(NameWidth, widths), Rule(nameWidth, fullWidths));
             ConsoleOutput.WriteLine();
 
@@ -547,13 +575,16 @@ namespace RevitDevKit.ScriptApi
 
         // A cell cut to its column's width ends with "…", and its whole value shows when the mouse is over it.
         // Copied, every cell is whole and padded to fullWidth, the column's longest value, so the columns stay in line.
-        private static void WriteCell(string text, int width, int fullWidth, bool padded, LogLevel level = LogLevel.Info)
+        private static void WriteCell(string text, int width, int fullWidth, bool padded, LogLevel level = LogLevel.Info, ElementLink link = null)
         {
             var cut = text.Length > width;
             var shown = cut ? text.Substring(0, width - 1) + "…" : padded ? text.PadRight(width) : text;
             var copied = padded ? text.PadRight(fullWidth) : text;
 
-            ConsoleOutput.WriteCell(shown, copied, cut ? text : null, level);
+            ConsoleOutput.WriteCell(shown, copied, cut ? text : null, level, link);
         }
+
+        // An element's id and name, as headings show it.
+        private static string Title(Element element) => element.Id + "  " + (element.Name ?? ScriptEditorStrings.NoName);
     }
 }

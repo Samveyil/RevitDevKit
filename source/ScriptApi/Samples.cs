@@ -77,8 +77,12 @@ for (int i = 1; i <= 5; i++)
 // All<type>(category) and All<type>(viewId, category).
 // For example, All<FamilyInstance>(BuiltInCategory.OST_StructuralColumns)
 // returns all the family instances of the Structural Columns category.
+//
+// An element or an ElementId in the output can be clicked: it is selected in Revit and shown.
+// Ctrl+click adds it to the selection; the console's context menu selects all of them at once.
 var walls = All<Wall>();
 Print($""Walls found: {walls.Count}"");
+Print(walls.FirstOrDefault());
 
 Table(walls,
     w => w.Id,

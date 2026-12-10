@@ -63,8 +63,12 @@ for (int i = 1; i <= 5; i++)
 // All<type>(category) и All<type>(viewId, category).
 // Например, All<FamilyInstance>(BuiltInCategory.OST_StructuralColumns)
 // возвращает все экземпляры семейств категории «Несущие колонны».
+//
+// Элемент или ElementId в выводе кликабелен: он выделяется в Revit и показывается на виде.
+// Ctrl+клик добавляет его к выделению, контекстное меню консоли выделяет все сразу.
 var walls = All<Wall>();
 Print($""Найдено стен: {walls.Count}"");
+Print(walls.FirstOrDefault());
 
 Table(walls,
     w => w.Id,

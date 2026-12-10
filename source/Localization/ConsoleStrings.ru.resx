@@ -231,4 +231,31 @@
   <data name="NoFile" xml:space="preserve">
     <value>файла нет</value>
   </data>
+  <data name="SelectFailed" xml:space="preserve">
+    <value>Не удалось выделить элементы в Revit:</value>
+  </data>
+  <data name="SelectNoDocument" xml:space="preserve">
+    <value>В Revit не открыт документ: выделять нечего.</value>
+  </data>
+  <data name="SelectMissing" xml:space="preserve">
+    <value>Элемента [{0}] нет в модели: удалён или из другой модели.</value>
+  </data>
+  <data name="SelectOtherDocument" xml:space="preserve">
+    <value>Элементы из «{0}» не выделены: активен документ «{1}».</value>
+  </data>
+  <data name="LinkToolTip" xml:space="preserve">
+    <value>Клик — выделить в Revit и показать. Ctrl+клик — добавить к выделению.</value>
+  </data>
+  <data name="SelectAllInOutput" xml:space="preserve">
+    <value>Выделить все элементы из вывода</value>
+  </data>
+  <data name="SelectInSelectedText" xml:space="preserve">
+    <value>Выделить элементы из выделенного текста</value>
+  </data>
+  <data name="CopyMenu" xml:space="preserve">
+    <value>Копировать</value>
+  </data>
+  <data name="Selecting" xml:space="preserve">
+    <value>Выделение: {0}</value>
+  </data>
 </root>

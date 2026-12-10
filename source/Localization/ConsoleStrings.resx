@@ -253,4 +253,31 @@
   <data name="NoFile" xml:space="preserve">
     <value>no file</value>
   </data>
+  <data name="SelectFailed" xml:space="preserve">
+    <value>Could not select the elements in Revit:</value>
+  </data>
+  <data name="SelectNoDocument" xml:space="preserve">
+    <value>No document is open in Revit: nothing to select.</value>
+  </data>
+  <data name="SelectMissing" xml:space="preserve">
+    <value>Element [{0}] is not in the model: deleted, or from another model.</value>
+  </data>
+  <data name="SelectOtherDocument" xml:space="preserve">
+    <value>Elements from “{0}” were not selected: the active document is “{1}”.</value>
+  </data>
+  <data name="LinkToolTip" xml:space="preserve">
+    <value>Click: select in Revit and show. Ctrl+click: add to the selection.</value>
+  </data>
+  <data name="SelectAllInOutput" xml:space="preserve">
+    <value>Select all elements in the output</value>
+  </data>
+  <data name="SelectInSelectedText" xml:space="preserve">
+    <value>Select the elements in the selected text</value>
+  </data>
+  <data name="CopyMenu" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Selecting" xml:space="preserve">
+    <value>Selecting: {0}</value>
+  </data>
 </root>

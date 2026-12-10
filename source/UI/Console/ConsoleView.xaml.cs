@@ -103,6 +103,14 @@ namespace RevitDevKit.UI.Console
                     e.Handled = true;
                 }));
 
+            // Elements and ids written to the console: underlined under the mouse, a click selects them in Revit.
+            Output.MouseMove += (s, e) => Hover(LinkRunAt(e.GetPosition(Output)));
+            Output.MouseLeave += (s, e) => Hover(null);
+            Output.PreviewMouseLeftButtonDown += OnLinkMouseDown;
+            Output.PreviewMouseLeftButtonUp += OnLinkMouseUp;
+            Output.ContextMenuOpening += OnOutputContextMenuOpening;
+            Output.ContextMenu = new ContextMenu();
+
             Subscribe();
             Loaded += (s, e) =>
             {
@@ -272,13 +280,33 @@ namespace RevitDevKit.UI.Console
 
                 if (text.Length > 0)
                 {
+                    // A table cell's padding after an element is not part of the link: it would be underlined too.
+                    var padding = chunk.Link != null ? text.Length - text.TrimEnd(' ').Length : 0;
+                    if (padding > 0 && padding < text.Length) text = text.Substring(0, text.Length - padding);
+                    else padding = 0;
+
                     var run = new Run(text);
                     // At the mouse: MaterialDesign's tooltip is centred under its element, and a run's element is the
                     // whole console.
                     if (chunk.ToolTip != null) run.ToolTip = new ToolTip { Content = chunk.ToolTip, Placement = PlacementMode.Mouse };
-                    if (chunk.CopyText != null) run.Tag = new CopyText(chunk.CopyText);
+                    if (chunk.Link != null)
+                    {
+                        var hint = ConsoleStrings.LinkToolTip;
+                        run.ToolTip = new ToolTip
+                        {
+                            Content = chunk.ToolTip != null ? chunk.ToolTip + Environment.NewLine + Environment.NewLine + hint : hint,
+                            Placement = PlacementMode.Mouse
+                        };
+                    }
+                    if (chunk.CopyText != null || chunk.Link != null) run.Tag = new RunTag(chunk.CopyText, chunk.Link);
                     _paragraph.Inlines.Add(brush != null ? Colored(run, brush) : run);
                     _lineLength += text.Length;
+                    if (padding > 0)
+                    {
+                        // Copied with the cell: its copy text already holds the padding.
+                        _paragraph.Inlines.Add(new Run(new string(' ', padding)) { Tag = new RunTag(chunk.CopyText != null ? string.Empty : null, null) });
+                        _lineLength += padding;
+                    }
                     _atLineStart = false;
                 }
 
@@ -367,17 +395,112 @@ namespace RevitDevKit.UI.Console
                 var to = run.ContentEnd.CompareTo(end) <= 0 ? run.ContentEnd : end;
                 var whole = from.CompareTo(run.ContentStart) == 0 && to.CompareTo(run.ContentEnd) == 0;
 
-                if (whole && run.Tag is CopyText copy) text.Append(copy.Text);
+                if (whole && run.Tag is RunTag tag && tag.CopyText != null) text.Append(tag.CopyText);
                 else text.Append(new TextRange(from, to).Text);
             }
 
             return text.ToString();
         }
 
-        // Kept in a cell's Tag: a type of its own, so no other string in a Tag is taken for it.
-        private sealed class CopyText(string text)
+        private Run _hovered;
+        private Run _pressed;
+        private Point _pressedAt;
+
+        // The run of an element under the mouse, or null.
+        private Run LinkRunAt(Point point)
         {
-            public string Text { get; } = text;
+            var position = Output.GetPositionFromPoint(point, false);
+            if (position == null) return null;
+
+            // At the edge of a run the position belongs to the one on either side: the one under the mouse is taken.
+            foreach (var direction in new[] { LogicalDirection.Forward, LogicalDirection.Backward })
+            {
+                var inner = position.GetInsertionPosition(direction);
+                if (inner?.Parent is Run run && run.Tag is RunTag tag && tag.Link != null)
+                {
+                    var start = run.ContentStart.GetCharacterRect(LogicalDirection.Forward);
+                    var end = run.ContentEnd.GetCharacterRect(LogicalDirection.Backward);
+                    if (point.X >= start.Left && point.X <= end.Right && point.Y >= start.Top && point.Y <= end.Bottom)
+                        return run;
+                }
+            }
+
+            return null;
+        }
+
+        private void Hover(Run run)
+        {
+            if (run == _hovered) return;
+
+            if (_hovered != null) _hovered.TextDecorations = null;
+            _hovered = run;
+            if (run != null) run.TextDecorations = TextDecorations.Underline;
+            Output.Cursor = run != null ? Cursors.Hand : null;
+        }
+
+        private void OnLinkMouseDown(object sender, MouseButtonEventArgs e)
+        {
+            _pressed = LinkRunAt(e.GetPosition(Output));
+            _pressedAt = e.GetPosition(Output);
+        }
+
+        // A click, not the end of a drag that selects text.
+        private void OnLinkMouseUp(object sender, MouseButtonEventArgs e)
+        {
+            var pressed = _pressed;
+            _pressed = null;
+            if (pressed == null || LinkRunAt(e.GetPosition(Output)) != pressed) return;
+
+            var moved = e.GetPosition(Output) - _pressedAt;
+            if (Math.Abs(moved.X) > SystemParameters.MinimumHorizontalDragDistance ||
+                Math.Abs(moved.Y) > SystemParameters.MinimumVerticalDragDistance)
+                return;
+
+            Select(new[] { ((RunTag)pressed.Tag).Link }, Keyboard.Modifiers.HasFlag(ModifierKeys.Control));
+        }
+
+        private void Select(IList<ElementLink> links, bool add)
+        {
+            if (links.Count == 0) return;
+            Options?.ReportStatus(string.Format(ConsoleStrings.Selecting, links.Select(l => l.Id).Distinct().Count()));
+            ElementLinks.Select(links, add);
+        }
+
+        // The elements written between two points.
+        private List<ElementLink> LinksIn(TextPointer start, TextPointer end) =>
+            _paragraph.Inlines.OfType<Run>()
+                .Where(r => r.ElementEnd.CompareTo(start) > 0 && r.ElementStart.CompareTo(end) < 0)
+                .Select(r => (r.Tag as RunTag)?.Link)
+                .Where(l => l != null)
+                .ToList();
+
+        // Copy, and the elements in the selected text or, with nothing selected, in all the output selected in Revit.
+        private void OnOutputContextMenuOpening(object sender, ContextMenuEventArgs e)
+        {
+            var selected = !Output.Selection.IsEmpty;
+            var links = selected
+                ? LinksIn(Output.Selection.Start, Output.Selection.End)
+                : LinksIn(Output.Document.ContentStart, Output.Document.ContentEnd);
+
+            var menu = Output.ContextMenu;
+            menu.Items.Clear();
+            menu.Items.Add(new MenuItem { Header = ConsoleStrings.CopyMenu, Command = ApplicationCommands.Copy, CommandTarget = Output });
+            menu.Items.Add(new Separator());
+
+            var select = new MenuItem
+            {
+                Header = selected ? ConsoleStrings.SelectInSelectedText : ConsoleStrings.SelectAllInOutput,
+                IsEnabled = links.Count > 0
+            };
+            select.Click += (s, a) => Select(links, false);
+            menu.Items.Add(select);
+        }
+
+        // Kept in a run's Tag: a table cell as it is copied, and the element a click selects.
+        private sealed class RunTag(string copyText, ElementLink link)
+        {
+            public string CopyText { get; } = copyText;
+            public ElementLink Link { get; } = link;
         }
     }
 }

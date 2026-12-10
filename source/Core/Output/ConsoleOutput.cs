@@ -1,3 +1,4 @@
+using Autodesk.Revit.DB;
 using BIMPlugins.ExtStorage.Extensions;
 using RevitDevKit.Core.Show;
 using System;
@@ -31,10 +32,11 @@ namespace RevitDevKit.Core.Output
             Wrappable = wrappable;
         }
 
-        internal LogChunkEventArgs(string text, LogLevel level, string copyText, string toolTip) : this(text, level)
+        internal LogChunkEventArgs(string text, LogLevel level, string copyText, string toolTip, ElementLink link = null) : this(text, level)
         {
             CopyText = copyText;
             ToolTip = toolTip;
+            Link = link;
         }
 
         public string Text { get; }
@@ -50,6 +52,16 @@ namespace RevitDevKit.Core.Output
 
         // A table cell cut to fit its column: the whole value, shown when the mouse is over it.
         public string ToolTip { get; }
+
+        // An element or its id: a click on it selects it in Revit.
+        public ElementLink Link { get; }
+    }
+
+    // A piece of formatted output: text, and the element it names, if any.
+    internal readonly struct OutputPiece(string text, ElementLink link = null)
+    {
+        public string Text { get; } = text;
+        public ElementLink Link { get; } = link;
     }
 
     public static class ConsoleText
@@ -168,13 +180,27 @@ namespace RevitDevKit.Core.Output
             ChunkWritten?.Invoke(null, new LogChunkEventArgs(text, level));
         }
 
-        // A piece of a table: what the console shows, what is copied instead, and a tooltip for a cut cell.
-        internal static void WriteCell(string text, string copyText, string toolTip = null, LogLevel level = LogLevel.Info)
+        // A piece of a table: what the console shows, what is copied instead, a tooltip for a cut cell, and the element
+        // a click selects.
+        internal static void WriteCell(string text, string copyText, string toolTip = null, LogLevel level = LogLevel.Info, ElementLink link = null)
         {
             if (text.IsNullOrEmpty() && copyText.IsNullOrEmpty())
                 return;
 
-            ChunkWritten?.Invoke(null, new LogChunkEventArgs(text ?? string.Empty, level, copyText, toolTip));
+            ChunkWritten?.Invoke(null, new LogChunkEventArgs(text ?? string.Empty, level, copyText, toolTip, link));
+        }
+
+        // Text that names an element: a click on it selects the element.
+        internal static void WriteLink(string text, ElementLink link, LogLevel level = LogLevel.Info)
+        {
+            if (text.IsNullOrEmpty()) return;
+            if (link == null)
+            {
+                Write(text, level);
+                return;
+            }
+
+            ChunkWritten?.Invoke(null, new LogChunkEventArgs(text, level, null, null, link));
         }
 
         public static void WriteLine(string text = "", LogLevel level = LogLevel.Info)
@@ -192,9 +218,12 @@ namespace RevitDevKit.Core.Output
             ChunkWritten?.Invoke(null, new LogChunkEventArgs(text, level, wrappable: true));
         }
 
+        // Elements and ids in it can be clicked.
         public static void WriteObject(object value, LogLevel level = LogLevel.Info)
         {
-            WriteLine(Format(value), level);
+            foreach (var piece in Pieces(value))
+                WriteLink(piece.Text, piece.Link, level);
+            WriteLine(string.Empty, level);
         }
 
         public static void Info(string text) => WriteLine(text, LogLevel.Info);
@@ -204,10 +233,15 @@ namespace RevitDevKit.Core.Output
         public static void Debug(string text) => WriteLine(text, LogLevel.Debug);
         public static void System(string text) => WriteLine(text, LogLevel.System);
 
-        public static void Banner(string text)
+        public static void Banner(string text) => Banner(new[] { new OutputPiece(text) });
+
+        // A heading whose elements can be clicked.
+        internal static void Banner(IList<OutputPiece> pieces)
         {
-            var pad = Math.Max(3, 58 - text.Length);
-            WriteLine("── " + text + " " + new string('─', pad), LogLevel.System);
+            var length = pieces.Sum(p => p.Text.Length);
+            Write("── ", LogLevel.System);
+            foreach (var piece in pieces) WriteLink(piece.Text, piece.Link, LogLevel.System);
+            WriteLine(" " + new string('─', Math.Max(3, 58 - length)), LogLevel.System);
         }
 
         public static void Exception(Exception ex, string prefix = null)
@@ -241,44 +275,87 @@ namespace RevitDevKit.Core.Output
 
         public static void Clear() => Cleared?.Invoke(null, EventArgs.Empty);
 
-        public static string Format(object value)
+        public static string Format(object value) => string.Concat(Pieces(value).Select(p => p.Text));
+
+        // The text of a value in pieces, an element or an id being a piece of its own that a click selects.
+        internal static List<OutputPiece> Pieces(object value)
         {
-            if (value == null)
-                return "null";
+            var pieces = new List<OutputPiece>();
+            AddPieces(pieces, value);
+            return pieces;
+        }
 
-            var asString = value as string;
-            if (asString != null)
-                return asString;
-
-            var enumerable = value as System.Collections.IEnumerable;
-            if (enumerable != null)
+        private static void AddPieces(List<OutputPiece> pieces, object value)
+        {
+            switch (value)
             {
-                var sb = new StringBuilder();
-                var count = 0;
-                sb.Append("[");
-                foreach (var item in enumerable)
-                {
-                    if (count >= 200)
+                case null:
+                    pieces.Add(new OutputPiece("null"));
+                    return;
+                case string text:
+                    pieces.Add(new OutputPiece(text));
+                    return;
+                case Element element:
+                    pieces.Add(new OutputPiece(Describe(element), ElementLink.For(element)));
+                    return;
+                case ElementId id:
+                    pieces.Add(id == ElementId.InvalidElementId
+                        ? new OutputPiece(id.GetValue().ToString(CultureInfo.InvariantCulture))
+                        : new OutputPiece("[" + id.GetValue().ToString(CultureInfo.InvariantCulture) + "]", ElementLink.For(id)));
+                    return;
+                case System.Collections.IEnumerable enumerable:
+                    pieces.Add(new OutputPiece("["));
+                    var count = 0;
+                    foreach (var item in enumerable)
                     {
-                        sb.Append(string.Format(ConsoleStrings.FirstItemsShown, 200));
-                        break;
+                        if (count >= 200)
+                        {
+                            pieces.Add(new OutputPiece(string.Format(ConsoleStrings.FirstItemsShown, 200)));
+                            break;
+                        }
+
+                        if (count > 0) pieces.Add(new OutputPiece(", "));
+                        AddPieces(pieces, item);
+                        count++;
                     }
+                    pieces.Add(new OutputPiece("]"));
+                    return;
+                case IFormattable formattable:
+                    pieces.Add(new OutputPiece(formattable.ToString(null, CultureInfo.InvariantCulture)));
+                    return;
+                default:
+                    pieces.Add(new OutputPiece(value.ToString()));
+                    return;
+            }
+        }
 
-                    if (count > 0)
-                        sb.Append(", ");
-
-                    sb.Append(Format(item));
-                    count++;
-                }
-                sb.Append("]");
-                return sb.ToString();
+        // "Wall (Walls): Basic Wall 200 [123456]": the class without its namespace, the category, the name (a family
+        // instance's family and type) and the id.
+        internal static string Describe(Element element)
+        {
+            string id, name = null, category = null;
+            try
+            {
+                id = element.Id.GetValue().ToString(CultureInfo.InvariantCulture);
+            }
+            catch
+            {
+                return element.GetType().Name; // deleted, or from a closed document
             }
 
-            var formattable = value as IFormattable;
-            if (formattable != null)
-                return formattable.ToString(null, CultureInfo.InvariantCulture);
+            try { category = element.Category?.Name; } catch { }
+            try
+            {
+                name = element is FamilyInstance instance && instance.Symbol != null
+                    ? instance.Symbol.FamilyName + " / " + instance.Name
+                    : element.Name;
+            }
+            catch { }
 
-            return value.ToString();
+            var text = new StringBuilder(element.GetType().Name);
+            if (!category.IsNullOrEmpty()) text.Append(" (").Append(category).Append(')');
+            if (!name.IsNullOrEmpty()) text.Append(": ").Append(name);
+            return text.Append(" [").Append(id).Append(']').ToString();
         }
 
         private sealed class RedirectingWriter(LogLevel level, TextWriter passthrough) : TextWriter

@@ -77,6 +77,7 @@ namespace RevitDevKit.Core.Ai
             text.AppendLine("- Write results to the Script Editor console: `Print`, `Table`, `Ok`, `Warn`, `Fail`, `Dump`, `Compare`. No `TaskDialog`, no `MessageBox`.");
             text.AppendLine("- Build messages with interpolation: `Ok($\"Selected walls: {ids.Count}\")`.");
             text.AppendLine("- Show a collection with `Table(items, x => x.Id, x => x.Name)` or `Print(items)`, not a `Print` per item.");
+            text.AppendLine("- `Print(element)` writes `Wall (Walls): Basic Wall 200 [123456]`, an `ElementId` is written as `[123456]`: the user clicks them in the console to select the element in Revit. Print elements and ids themselves rather than `id.GetValue()` or `element.Name` alone.");
             text.AppendLine("- `Console.WriteLine` and `Debug.WriteLine` also go to the console.");
             text.AppendLine("- Show geometry with `Show(...)`: it is drawn over the model in the views, nothing is created in the model.");
             text.AppendLine("- No need to catch exceptions just to report them: Script Editor shows them with the script line.");
