@@ -9,7 +9,13 @@ namespace RevitDevKit.UI.DllRunner
 {
     public partial class AssemblyRunnerWindow : Window
     {
-        private static readonly SingleWindow<AssemblyRunnerWindow> Single = new SingleWindow<AssemblyRunnerWindow>();
+        // Hidden, not closed, on every run and by its close button: five tabs of MaterialDesign take a while to build,
+        // and the window comes back at once with its tab, scroll and selection. Shown again, it refreshes as when built.
+        private static readonly SingleWindow<AssemblyRunnerWindow> Single = new SingleWindow<AssemblyRunnerWindow>
+        {
+            HideOnClose = true,
+            Reshown = w => w._model.OnWindowOpened()
+        };
 
         // The VM outlives the window: it closes on every run, and on .NET Framework the loaded
         // assemblies stay in memory anyway, so the list should stay too.

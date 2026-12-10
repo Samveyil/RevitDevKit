@@ -10,6 +10,15 @@ namespace RevitDevKit.UI.Shared
     internal sealed class SingleWindow<TWindow> where TWindow : Window
     {
         private TWindow _window;
+        private bool _closing;
+
+        // Closed by the user or by the code, the window is only hidden, and showing it again brings it back as it was
+        // instead of building it anew: a window with many controls opens at once the second time. It is really closed
+        // by Close, by Reopen and when Revit shuts down.
+        public bool HideOnClose { get; set; }
+
+        // Runs when a hidden window is shown again, as its constructor ran when it was built.
+        public Action<TWindow> Reshown { get; set; }
 
         // beforeShow runs for both an already open window and a newly created one.
         public void Show(Func<TWindow> create, Action<TWindow> beforeShow = null)
@@ -17,6 +26,12 @@ namespace RevitDevKit.UI.Shared
             if (_window != null)
             {
                 beforeShow?.Invoke(_window);
+
+                if (!_window.IsVisible)
+                {
+                    _window.Show();
+                    Reshown?.Invoke(_window);
+                }
 
                 if (_window.WindowState == WindowState.Minimized)
                     _window.WindowState = WindowState.Normal;
@@ -31,6 +46,16 @@ namespace RevitDevKit.UI.Shared
             {
                 if (_window == window) _window = null;
             };
+
+            if (HideOnClose)
+            {
+                window.Closing += (s, e) =>
+                {
+                    if (_closing || _window != window) return;
+                    e.Cancel = true;
+                    window.Hide();
+                };
+            }
 
             // Owned by Revit's main window so it never hides behind it.
             try
@@ -62,6 +87,13 @@ namespace RevitDevKit.UI.Shared
             var old = _window;
             if (old == null) return;
 
+            // Hidden: closed for good, and built in the new language the next time it is shown.
+            if (!old.IsVisible)
+            {
+                Close();
+                return;
+            }
+
             var window = recreate(old);
             var bounds = old.WindowState == WindowState.Normal ? new Rect(old.Left, old.Top, old.Width, old.Height) : old.RestoreBounds;
             window.WindowStartupLocation = WindowStartupLocation.Manual;
@@ -73,7 +105,7 @@ namespace RevitDevKit.UI.Shared
 
             _window = null;
             Show(() => window);
-            try { old.Close(); } catch { } // closing the old one is cosmetic
+            try { old.Close(); } catch { } // closing the old one is cosmetic; no longer _window, it is not hidden
         }
 
         public void Close()
@@ -81,7 +113,9 @@ namespace RevitDevKit.UI.Shared
             var window = _window;
             _window = null;
 
+            _closing = true;
             try { window?.Close(); } catch { } // Revit may already be shutting down
+            finally { _closing = false; }
         }
     }
 }

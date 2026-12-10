@@ -524,7 +524,32 @@ namespace RevitDevKit.Core.Addins
         // Revit's own folder: Revit.exe and the DLLs it ships.
         internal static string RevitFolderPath => (RevitFolder ?? AppDomain.CurrentDomain.BaseDirectory).TrimEnd('\\');
 
+        // Read once for each file: the Assemblies tab asks for every DLL Revit loaded (some 600) on each refresh, and the
+        // version resources take long to read, a cold disk most of all. A file rebuilt since is read again.
+        private static readonly Dictionary<string, (DateTime WriteTime, string Version, string Company)> FileVersions =
+            new Dictionary<string, (DateTime, string, string)>(StringComparer.OrdinalIgnoreCase);
+
         private static string FileVersionOf(string path, out string company)
+        {
+            DateTime writeTime;
+            try { writeTime = File.GetLastWriteTimeUtc(path); }
+            catch { writeTime = DateTime.MinValue; }
+
+            lock (FileVersions)
+            {
+                if (FileVersions.TryGetValue(path, out var known) && known.WriteTime == writeTime)
+                {
+                    company = known.Company;
+                    return known.Version;
+                }
+            }
+
+            var version = ReadFileVersion(path, out company);
+            lock (FileVersions) FileVersions[path] = (writeTime, version, company);
+            return version;
+        }
+
+        private static string ReadFileVersion(string path, out string company)
         {
             company = string.Empty;
             try
