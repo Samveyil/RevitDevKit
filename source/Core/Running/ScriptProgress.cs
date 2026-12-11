@@ -232,6 +232,14 @@ namespace RevitDevKit.Core.Running
             if (_cancelRequested) throw new ScriptCancelledException();
         }
 
+        // The script's body has returned: a Cancel clicked during its last call, maybe still queued in the editor, counts.
+        internal static void CheckCancelAtEnd()
+        {
+            if (!_live) return;
+            if (IsLive) Pump();
+            if (_cancelRequested) throw new ScriptCancelledException();
+        }
+
         private static void Report(Frame frame)
         {
             if (!_live) return;

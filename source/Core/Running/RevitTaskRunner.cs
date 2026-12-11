@@ -179,6 +179,10 @@ namespace RevitDevKit.Core.Running
                 try { result = request.Body(); }
                 finally { inBody = false; }
 
+                // Cancel pressed during the script's last long call, with no Progress or CheckCancel after it: the run
+                // is still cancelled, and its transaction rolled back.
+                ScriptProgress.CheckCancelAtEnd();
+
                 if (result is Result returned && returned == Result.Failed)
                     report.Failed = true;
 
