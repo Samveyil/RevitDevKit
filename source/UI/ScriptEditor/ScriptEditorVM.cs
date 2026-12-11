@@ -83,8 +83,8 @@ namespace RevitDevKit.UI.ScriptEditor
 
         [ObservableProperty] private bool _hasProgress;
         [ObservableProperty] private string _progressText;
-        [ObservableProperty] private double _progressValue;
-        [ObservableProperty] private double _progressMaximum;
+        // 0 to 1: how much of the bar is filled; full for a stage without a count.
+        [ObservableProperty] private double _progressRatio;
         [ObservableProperty] private bool _isProgressIndeterminate;
         [ObservableProperty] private string _progressCount;
 
@@ -121,10 +121,11 @@ namespace RevitDevKit.UI.ScriptEditor
             HasProgress = progress != null;
             if (progress == null) return;
 
+            // A stage without a count: a full, pale bar. A moving one would stand still at its first, empty frame,
+            // since the script holds the thread during the long call that follows Progress("...").
             ProgressText = progress.Text;
             IsProgressIndeterminate = progress.IsIndeterminate;
-            ProgressMaximum = progress.IsIndeterminate ? 1 : progress.Maximum;
-            ProgressValue = progress.IsIndeterminate ? 0 : progress.Value;
+            ProgressRatio = progress.IsIndeterminate ? 1 : Math.Max(0, Math.Min(1, progress.Value / progress.Maximum));
 
             var count = progress.IsIndeterminate
                 ? (progress.Value > 0 ? progress.Value.ToString("N0") : null)

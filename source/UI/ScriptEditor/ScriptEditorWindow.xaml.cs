@@ -13,6 +13,7 @@ namespace RevitDevKit.UI.ScriptEditor
         private static readonly SingleWindow<ScriptEditorWindow> Single = new SingleWindow<ScriptEditorWindow>();
 
         private readonly ScriptEditorVM _vm;
+        private readonly ProgressOverlay _overlay = new ProgressOverlay();
 
         // A new language: the window opens again in it, with the same tabs, editors and console output. What the view
         // model puts into words (the samples, the status bar's document) is read again by the new window.
@@ -36,14 +37,54 @@ namespace RevitDevKit.UI.ScriptEditor
 
             // A script run from here draws this window while it works, and only this window takes input then.
             SourceInitialized += (s, e) => ScriptProgress.HostWindow = new WindowInteropHelper(this).Handle;
-            ScriptProgress.Changed += _vm.OnProgressChanged;
+            ScriptProgress.Changed += OnProgressChanged;
             Closed += (s, e) =>
             {
-                ScriptProgress.Changed -= _vm.OnProgressChanged;
+                ScriptProgress.Changed -= OnProgressChanged;
+                _overlay.Close();
                 if (ScriptProgress.HostWindow == new WindowInteropHelper(this).Handle) ScriptProgress.HostWindow = IntPtr.Zero;
             };
             PreviewKeyDown += OnPreviewKeyDownWhileLive;
         }
+
+        // Every pump of a running script: the status bar, and the overlay that keeps it moving between pumps.
+        private void OnProgressChanged()
+        {
+            _vm.OnProgressChanged();
+
+            if (ScriptProgress.IsLive && ScriptProgress.Current != null) ShowOverlay();
+            else _overlay.Close();
+        }
+
+        private void ShowOverlay()
+        {
+            if (_overlay.IsShown || !IsVisible || WindowState == WindowState.Minimized) return;
+
+            try
+            {
+                // The whole status bar, the document's name with it: a long name would run into the progress.
+                UpdateLayout();
+                if (StatusPanel.ActualWidth < 1 || StatusPanel.ActualHeight < 1) return;
+
+                var topLeft = StatusPanel.PointToScreen(new Point(0, 0));
+                var bottomRight = StatusPanel.PointToScreen(new Point(StatusPanel.ActualWidth, StatusPanel.ActualHeight));
+                var bounds = new Int32Rect((int)Math.Round(topLeft.X), (int)Math.Round(topLeft.Y),
+                    (int)Math.Round(bottomRight.X - topLeft.X), (int)Math.Round(bottomRight.Y - topLeft.Y));
+
+                _overlay.Show(new WindowInteropHelper(this).Handle, bounds, SolidColor(StatusPanel, Background), SolidColor(StatusPanel.Foreground));
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("DevKit progress overlay: " + ex.Message);
+            }
+        }
+
+        // The colour the status bar shows: its own background if it has one, else the window's.
+        private static System.Windows.Media.Color SolidColor(System.Windows.Controls.Control control, System.Windows.Media.Brush fallback) =>
+            control.Background is System.Windows.Media.SolidColorBrush own && own.Color.A == 255 ? own.Color : SolidColor(fallback);
+
+        private static System.Windows.Media.Color SolidColor(System.Windows.Media.Brush brush) =>
+            brush is System.Windows.Media.SolidColorBrush solid ? solid.Color : System.Windows.Media.Colors.Gray;
 
         // The script runs inside this window's messages: closing it then would pull the console from under the script.
         protected override void OnClosing(CancelEventArgs e)

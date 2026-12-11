@@ -20,6 +20,23 @@ namespace RevitDevKit.Core.Running
 
         // null until there is enough to guess from: a second of work and a part of it done.
         public TimeSpan? Remaining { get; internal set; }
+
+        // When the step began, as Stopwatch.GetTimestamp: the progress overlay counts the time itself, also while the
+        // script holds Revit's thread in one long call.
+        public long Started { get; internal set; }
+
+        public TimeSpan ElapsedNow =>
+            TimeSpan.FromSeconds((Stopwatch.GetTimestamp() - Started) / (double)Stopwatch.Frequency);
+
+        public TimeSpan? RemainingNow
+        {
+            get
+            {
+                var elapsed = ElapsedNow;
+                if (Maximum <= 0 || Value <= 0 || Value >= Maximum || elapsed.TotalSeconds < 1) return null;
+                return TimeSpan.FromTicks((long)(elapsed.Ticks / Value * (Maximum - Value)));
+            }
+        }
     }
 
     // A script run from Script Editor runs on Revit's UI thread, where Script Editor and the console are drawn: while it
@@ -47,9 +64,10 @@ namespace RevitDevKit.Core.Running
         private static readonly Stopwatch SincePump = new Stopwatch();
         private static readonly Stopwatch SinceStart = new Stopwatch();
         private static long _lastPumpMs;
-        private static bool _live;
+        private static volatile bool _live;
         private static bool _pumping;
-        private static bool _cancelRequested;
+        private static volatile bool _cancelRequested;
+        private static volatile ProgressSnapshot _current;
         private static bool _shown;
         private static int _threadId;
         private static IntPtr _host;
@@ -60,8 +78,13 @@ namespace RevitDevKit.Core.Running
         // The run is drawn live: the first pump happened. Script Editor locks itself then, not for every short run.
         public static bool IsLive { get; private set; }
 
-        // Progress to show, or null when none was reported, ended, or reported for less than a moment.
-        public static ProgressSnapshot Current { get; private set; }
+        // Progress to show, or null when none was reported, ended, or reported for less than a moment. Read also by the
+        // progress overlay's own thread: each snapshot is new and never changed.
+        public static ProgressSnapshot Current
+        {
+            get => _current;
+            private set => _current = value;
+        }
 
         // On the UI thread, before a pump draws: IsLive and Current changed.
         public static event Action Changed;
@@ -179,11 +202,24 @@ namespace RevitDevKit.Core.Running
                 Frames.Add(frame);
             }
 
-            if (frame.Maximum != maximum || text != null && text != frame.Text && maximum <= 0)
+            var newStage = maximum <= 0 && text != null && text != frame.Text;
+            if (frame.Maximum != maximum || newStage)
                 frame.Clock.Restart();
             frame.Value = value;
             frame.Maximum = maximum;
             if (text != null) frame.Text = text;
+
+            // Progress("Exporting to IFC") comes before one long call that draws nothing until it returns: the stage
+            // shows now, not after the usual delay, and the editor is drawn at once, before the call takes the thread.
+            if (newStage && _live)
+            {
+                _shown = true;
+                Current = Snapshot(frame);
+                Pump();
+                if (_cancelRequested) throw new ScriptCancelledException();
+                return;
+            }
+
             Report(frame);
             CheckCancel();
         }
@@ -221,7 +257,8 @@ namespace RevitDevKit.Core.Running
                 Value = frame.Maximum > 0 ? Math.Min(frame.Value, frame.Maximum) : frame.Value,
                 Maximum = frame.Maximum,
                 Elapsed = elapsed,
-                Remaining = remaining
+                Remaining = remaining,
+                Started = Stopwatch.GetTimestamp() - (long)(elapsed.TotalSeconds * Stopwatch.Frequency)
             };
         }
 

@@ -213,11 +213,13 @@
             <shared:SettingsMenu HorizontalAlignment="Right" VerticalAlignment="Top" Margin="5" Height="25"/>
         </Grid>
 
-        <StatusBar DockPanel.Dock="Bottom">
-            <StatusBarItem DockPanel.Dock="Right">
+        <StatusBar x:Name="StatusPanel" DockPanel.Dock="Bottom">
+            <!-- The document gives way to a running script's progress, which takes the whole bar. -->
+            <StatusBarItem DockPanel.Dock="Right"
+                           Visibility="{Binding HasProgress, Converter={StaticResource InverseBoolToVisibility}}">
                 <TextBlock Text="{Binding ContextText}"/>
             </StatusBarItem>
-            <StatusBarItem HorizontalContentAlignment="Stretch">
+            <StatusBarItem x:Name="ProgressItem" HorizontalContentAlignment="Stretch">
                 <Grid>
                     <TextBlock Text="{Binding TxtStatus}" VerticalAlignment="Center"
                                Visibility="{Binding HasProgress, Converter={StaticResource InverseBoolToVisibility}}"/>
@@ -226,9 +228,25 @@
                     <DockPanel Visibility="{Binding HasProgress, Converter={StaticResource BoolToVisibility}}" LastChildFill="False">
                         <TextBlock DockPanel.Dock="Left" Text="{Binding ProgressText}" VerticalAlignment="Center"
                                    MaxWidth="260" TextTrimming="CharacterEllipsis" Margin="0 0 10 0"/>
-                        <ProgressBar DockPanel.Dock="Left" Width="200" Height="6" VerticalAlignment="Center"
-                                     Minimum="0" Maximum="{Binding ProgressMaximum}" Value="{Binding ProgressValue}"
-                                     IsIndeterminate="{Binding IsProgressIndeterminate}"/>
+                        <!-- Two rectangles, not a ProgressBar: MaterialDesign's animates its value, and the animation would
+                             stand still at 0 while the script holds the thread. A stage without a count is full and pale. -->
+                        <Grid DockPanel.Dock="Left" Width="200" Height="6" VerticalAlignment="Center">
+                            <Border CornerRadius="3" Background="{DynamicResource BIMPlugins.PrimaryBrush}" Opacity="0.25"/>
+                            <Border CornerRadius="3" Background="{DynamicResource BIMPlugins.PrimaryBrush}" RenderTransformOrigin="0,0.5">
+                                <Border.RenderTransform>
+                                    <ScaleTransform ScaleX="{Binding ProgressRatio}"/>
+                                </Border.RenderTransform>
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsProgressIndeterminate}" Value="True">
+                                                <Setter Property="Opacity" Value="0.45"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                            </Border>
+                        </Grid>
                         <TextBlock DockPanel.Dock="Left" Text="{Binding ProgressCount}" VerticalAlignment="Center" Margin="10 0 0 0"
                                    Foreground="{DynamicResource DevKit.SecondaryTextBrush}"/>
                         <Button DockPanel.Dock="Left" Margin="10 0 0 0" Height="20" Padding="8 0" FontSize="12"
