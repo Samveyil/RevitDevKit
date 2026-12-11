@@ -22,7 +22,8 @@ namespace RevitDevKit.UI.ScriptEditor
     //   DevKit's Doc and Print) has no source here: its description shows at the caret instead.
     internal sealed class NavigationController
     {
-        private static readonly Brush ErrorBrush = Frozen(Color.FromRgb(0xE5, 0x14, 0x00));
+        private static readonly Brush ErrorBrush = Frozen(DiagnosticsController.ErrorColor);
+        private static readonly Brush WarningBrush = Frozen(DiagnosticsController.WarningColor);
 
         private readonly TextEditor _editor;
         private ToolTip _toolTip;
@@ -106,7 +107,7 @@ namespace RevitDevKit.UI.ScriptEditor
                 }
 
                 // From an assembly: nothing to open, so its description at the caret, as Peek Definition would show it.
-                Show(new List<string>(), info, string.Format(ScriptEditorStrings.NoSourceDefinition, NameOf(info)), atCaret: true);
+                Show(new List<(bool, string)>(), info, string.Format(ScriptEditorStrings.NoSourceDefinition, NameOf(info)), atCaret: true);
             });
         }
 
@@ -150,12 +151,29 @@ namespace RevitDevKit.UI.ScriptEditor
             return position == null ? -1 : _editor.Document.GetOffset(position.Value.Location);
         }
 
-        private void Show(IList<string> errors, SymbolInfoText info, string note, bool atCaret = false)
+        private void Show(IList<(bool IsError, string Text)> errors, SymbolInfoText info, string note, bool atCaret = false)
         {
             var panel = new StackPanel { MaxWidth = 640 };
 
-            foreach (var error in errors)
-                panel.Children.Add(Text(error, ErrorBrush));
+            // The message in the tooltip's own colour, readable on light and dark; a red or green mark says which it is,
+            // as the line under the code does.
+            foreach (var (isError, message) in errors)
+            {
+                var mark = new MaterialDesignThemes.Wpf.PackIcon
+                {
+                    Kind = isError ? MaterialDesignThemes.Wpf.PackIconKind.CloseCircle : MaterialDesignThemes.Wpf.PackIconKind.Alert,
+                    Foreground = isError ? ErrorBrush : WarningBrush,
+                    Width = 14,
+                    Height = 14,
+                    Margin = new Thickness(0, 1, 6, 0),
+                    VerticalAlignment = VerticalAlignment.Top
+                };
+                var row = new DockPanel { Margin = new Thickness(0, 0, 0, 2) };
+                DockPanel.SetDock(mark, Dock.Left);
+                row.Children.Add(mark);
+                row.Children.Add(Text(message));
+                panel.Children.Add(row);
+            }
 
             if (info != null)
             {

@@ -23,8 +23,8 @@ namespace RevitDevKit.UI.ScriptEditor
     {
         private const int DelayMs = 600;
 
-        private static readonly Color ErrorColor = Color.FromRgb(0xE5, 0x14, 0x00);
-        private static readonly Color WarningColor = Color.FromRgb(0x2E, 0xA0, 0x43);
+        internal static readonly Color ErrorColor = Color.FromRgb(0xE5, 0x14, 0x00);
+        internal static readonly Color WarningColor = Color.FromRgb(0x2E, 0xA0, 0x43);
 
         private readonly TextEditor _editor;
         private readonly DispatcherTimer _timer;
@@ -168,15 +168,15 @@ namespace RevitDevKit.UI.ScriptEditor
         }
 
         // The messages of the lines under a character: shown by NavigationController's tooltip, errors first.
-        public static IList<string> MessagesAt(TextEditor editor, int offset)
+        public static IList<(bool IsError, string Text)> MessagesAt(TextEditor editor, int offset)
         {
-            if (!Controllers.TryGetValue(editor, out var controller)) return new List<string>();
+            if (!Controllers.TryGetValue(editor, out var controller)) return new List<(bool, string)>();
             var markers = controller._markers;
             return markers.FindSegmentsContaining(offset)
                 .Concat(offset > 0 ? markers.FindSegmentsContaining(offset - 1) : Enumerable.Empty<Marker>())
                 .Distinct()
                 .OrderByDescending(m => m.IsError)
-                .Select(m => m.Text)
+                .Select(m => (m.IsError, m.Text))
                 .ToList();
         }
     }
