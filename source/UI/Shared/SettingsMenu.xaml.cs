@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using RevitDevKit.Core;
 using RevitDevKit.Localization;
 using System;
@@ -23,7 +24,7 @@ namespace RevitDevKit.UI.Shared
         }
     }
 
-    internal sealed class SettingsMenuVM : ObservableObject
+    internal sealed partial class SettingsMenuVM : ObservableObject
     {
         public static event Action Changed;
 
@@ -35,10 +36,46 @@ namespace RevitDevKit.UI.Shared
         public bool IsLanguageEnglish { get => Lang == Language.English; set => PickLanguage(Language.English, value); }
         public bool IsLanguageRussian { get => Lang == Language.Russian; set => PickLanguage(Language.Russian, value); }
 
+        // Script Editor's folder for scripts: Save As and Open start there until a script is saved elsewhere.
+        public string SaveFolder => DevKitSettings.ScriptFolder;
+        public string SaveFolderText => DevKitSettings.ScriptFolder ?? SettingsStrings.SaveFolderNone;
+        public bool HasSaveFolder => DevKitSettings.ScriptFolder != null;
+
+        [RelayCommand]
+        private void PickSaveFolder()
+        {
+            var start = DevKitSettings.ScriptFolder ?? DevKitSettings.LastScriptFolder;
+            var folder = FolderPicker.Pick(ActiveWindow(), SettingsStrings.SaveFolderPickTitle, start);
+            if (folder == null) return;
+
+            DevKitSettings.ScriptFolder = folder;
+            Changed?.Invoke();
+        }
+
+        [RelayCommand(CanExecute = nameof(HasSaveFolder))]
+        private void ClearSaveFolder()
+        {
+            DevKitSettings.ScriptFolder = null;
+            Changed?.Invoke();
+        }
+
+        private static System.Windows.Window ActiveWindow()
+        {
+            var handle = GetActiveWindow();
+            return handle == IntPtr.Zero ? null : System.Windows.Interop.HwndSource.FromHwnd(handle)?.RootVisual as System.Windows.Window;
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern IntPtr GetActiveWindow();
+
         private static string Theme => DevKitSettings.ThemeSetting;
         private static string Lang => DevKitSettings.LanguageSetting;
 
-        public void Refresh() => OnPropertyChanged(string.Empty);
+        public void Refresh()
+        {
+            OnPropertyChanged(string.Empty);
+            ClearSaveFolderCommand.NotifyCanExecuteChanged();
+        }
 
         private static void PickTheme(string theme, bool picked)
         {

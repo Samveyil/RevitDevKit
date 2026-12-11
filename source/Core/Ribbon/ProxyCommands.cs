@@ -154,7 +154,7 @@ namespace RevitDevKit.Core.Ribbon
 
             var references = new[]
                 {
-                    typeof(object).Assembly, typeof(Document).Assembly, typeof(UIApplication).Assembly, typeof(ProxyCommands).Assembly
+                    typeof(object).Assembly, typeof(Autodesk.Revit.DB.Document).Assembly, typeof(UIApplication).Assembly, typeof(ProxyCommands).Assembly
                 }
                 .Select(a => (MetadataReference)MetadataReference.CreateFromFile(a.Location));
 

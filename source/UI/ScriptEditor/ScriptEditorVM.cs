@@ -43,6 +43,14 @@ namespace RevitDevKit.UI.ScriptEditor
         [RelayCommand(CanExecute = nameof(CanRedo))]
         private void Redo() => SelectedTab.Document.UndoStack.Redo();
 
+        // The toolbar's Format button, as Ctrl+K, Ctrl+D in the editor: the whole document, one undo step.
+        [RelayCommand]
+        private void Format()
+        {
+            if (SelectedTab == null) return;
+            TxtStatus = CodeFormatting.Apply(SelectedTab.Document) ? ScriptEditorStrings.Formatted : ScriptEditorStrings.FormattedNothing;
+        }
+
         partial void OnSelectedTabChanged(ScriptTabVM oldValue, ScriptTabVM newValue)
         {
             if (oldValue != null) oldValue.Document.UndoStack.PropertyChanged -= OnUndoStackChanged;
@@ -177,7 +185,7 @@ namespace RevitDevKit.UI.ScriptEditor
             var dialog = new Microsoft.Win32.OpenFileDialog
             {
                 Filter = ScriptEditorStrings.OpenFilter,
-                InitialDirectory = ScriptsFolder()
+                InitialDirectory = DevKitSettings.ScriptFolderOr(ScriptsFolder())
             };
 
             if (dialog.ShowDialog() != true)
@@ -230,7 +238,7 @@ namespace RevitDevKit.UI.ScriptEditor
             var dialog = new Microsoft.Win32.SaveFileDialog
             {
                 Filter = ScriptEditorStrings.SaveFilter,
-                InitialDirectory = hasFile ? Path.GetDirectoryName(tab.FilePath) : ScriptsFolder(),
+                InitialDirectory = hasFile ? Path.GetDirectoryName(tab.FilePath) : DevKitSettings.ScriptFolderOr(ScriptsFolder()),
                 FileName = hasFile ? Path.GetFileName(tab.FilePath) : tab.Title + ".cs"
             };
 
@@ -242,6 +250,7 @@ namespace RevitDevKit.UI.ScriptEditor
             try
             {
                 File.WriteAllText(path, tab.Document.Text);
+                DevKitSettings.RememberScriptSaved(path);
                 tab.FilePath = path;
                 tab.Title = Path.GetFileName(path);
                 tab.Document.UndoStack.MarkAsOriginalFile();

@@ -36,6 +36,18 @@
                 <RadioButton Height="24" Padding="4 0 0 0" VerticalContentAlignment="Center" Content="{x:Static loc:SettingsStrings.LanguageRussian}" IsChecked="{Binding IsLanguageRussian}"/>
             </StackPanel>
             <TextBlock Text="{x:Static loc:SettingsStrings.LanguageNote}" Foreground="{DynamicResource DevKit.SecondaryTextBrush}" FontSize="11" Margin="0 6 0 0"/>
+
+            <TextBlock Text="{x:Static loc:SettingsStrings.SaveFolder}" Style="{StaticResource Header}" Margin="0 10 0 2"/>
+            <TextBlock Text="{Binding SaveFolderText}" ToolTip="{Binding SaveFolder}" MaxWidth="260" HorizontalAlignment="Left"
+                       TextTrimming="CharacterEllipsis" Margin="0 2 0 4"/>
+            <StackPanel Orientation="Horizontal">
+                <Button Content="{x:Static loc:SettingsStrings.SaveFolderPick}" Command="{Binding PickSaveFolderCommand}"
+                        Style="{DynamicResource MaterialDesignOutlinedButton}" Height="24" Padding="10 0" FontSize="12"/>
+                <Button Content="{x:Static loc:SettingsStrings.SaveFolderClear}" Command="{Binding ClearSaveFolderCommand}"
+                        Style="{DynamicResource MaterialDesignFlatButton}" Height="24" Padding="10 0" FontSize="12" Margin="6 0 0 0"/>
+            </StackPanel>
+            <TextBlock Text="{x:Static loc:SettingsStrings.SaveFolderNote}" Foreground="{DynamicResource DevKit.SecondaryTextBrush}" FontSize="11"
+                       Margin="0 6 0 0" MaxWidth="260" HorizontalAlignment="Left" TextWrapping="Wrap"/>
         </StackPanel>
     </materialDesign:PopupBox>
 </UserControl>

@@ -492,4 +492,16 @@
   <data name="CancelRunToolTip" xml:space="preserve">
     <value>Остановить скрипт (Esc). Он остановится на ближайшем Progress или CheckCancel.</value>
   </data>
+  <data name="FormatToolTip" xml:space="preserve">
+    <value>Отформатировать код (Ctrl+K, Ctrl+D; выделенные строки: Ctrl+K, Ctrl+F)</value>
+  </data>
+  <data name="Formatted" xml:space="preserve">
+    <value>Код отформатирован</value>
+  </data>
+  <data name="FormattedNothing" xml:space="preserve">
+    <value>Код уже отформатирован</value>
+  </data>
+  <data name="FormatFailed" xml:space="preserve">
+    <value>Не удалось отформатировать код: {0}</value>
+  </data>
 </root>

@@ -200,7 +200,7 @@ namespace RevitDevKit.Core.IntelliSense
 
         // References are bound once per set: a compilation derived with AddSyntaxTrees reuses them.
         // Listing the hundreds of assemblies loaded in Revit is itself slow, so it is redone only when one is added.
-        private static CSharpCompilation BaseCompilation(IList<string> extraReferences)
+        internal static CSharpCompilation BaseCompilation(IList<string> extraReferences)
         {
             var requestKey = AppDomain.CurrentDomain.GetAssemblies().Length + "|" + string.Join("|", extraReferences);
             lock (Sync)

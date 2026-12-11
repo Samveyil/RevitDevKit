@@ -56,6 +56,8 @@ namespace RevitDevKit.UI.ScriptEditor
             CompletionController.Attach(editor);
             BoxSelectionController.Attach(editor);
             CommentController.Attach(editor);
+            CodeFormatting.Warm();
+            DiagnosticsController.Attach(editor);
 
             tab.NavigateRequested += (line, column) =>
             {
@@ -104,6 +106,7 @@ namespace RevitDevKit.UI.ScriptEditor
             editor.TextArea.PreviewKeyDown += (s, e) =>
             {
                 if (e.Key != Key.D || Keyboard.Modifiers != ModifierKeys.Control) return;
+                if (CommentController.IsChordPending(editor)) return;   // Ctrl+K, Ctrl+D formats
 
                 Duplicate(editor);
                 e.Handled = true;

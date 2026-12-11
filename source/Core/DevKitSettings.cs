@@ -9,7 +9,7 @@ using System.Text;
 namespace RevitDevKit.Core
 {
     // DevKit's settings kept between Revit sessions in %AppData%\RevitDevKit\settings.json: the language, the theme, the console's
-    // options, and Автотранзакция and the detailed AI instructions of Script Editor. Read once at start-up, written on every change.
+    // options, Автотранзакция and the detailed AI instructions of Script Editor, and the folder for scripts. Read once at start-up, written on every change.
     // A setting missing from the file, or a file that cannot be read, keeps its default.
     public static class DevKitSettings
     {
@@ -18,6 +18,9 @@ namespace RevitDevKit.Core
         private static bool _aiDetailed;
         private static string _language = Localization.Language.Auto;
         private static string _theme = UI.Shared.DevKitTheme.Auto;
+        private static string _scriptFolder;
+        private static string _lastScriptFolder;
+        private static string _lastCsvFolder;
 
         private static string FilePath => Path.Combine(App.DataDirectory, "settings.json");
 
@@ -74,6 +77,52 @@ namespace RevitDevKit.Core
             }
         }
 
+        // The folder for scripts the user set in the settings menu: Save As and Open start there when nothing was saved yet.
+        // Empty: none set.
+        public static string ScriptFolder
+        {
+            get => _scriptFolder;
+            set
+            {
+                value = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+                if (_scriptFolder == value) return;
+                _scriptFolder = value;
+                Save();
+            }
+        }
+
+        // The folders a script and a CSV table were last saved to, in this Revit session only: the next dialog of the
+        // same kind starts there. Not written to the file.
+        public static string LastScriptFolder => _lastScriptFolder;
+        public static string LastCsvFolder => _lastCsvFolder;
+
+        // Where a script dialog starts: the folder last saved to first, then the one set in the settings, then the
+        // dialog's own. A folder that no longer exists is skipped.
+        public static string ScriptFolderOr(string fallback) => Existing(_lastScriptFolder) ?? Existing(_scriptFolder) ?? fallback;
+
+        // Where Save as CSV starts: the folder a table was last saved to, else the dialog's own (null).
+        public static string CsvFolder => Existing(_lastCsvFolder);
+
+        public static void RememberScriptSaved(string path)
+        {
+            var folder = FolderOf(path);
+            if (folder != null) _lastScriptFolder = folder;
+        }
+
+        public static void RememberCsvSaved(string path)
+        {
+            var folder = FolderOf(path);
+            if (folder != null) _lastCsvFolder = folder;
+        }
+
+        private static string Existing(string folder) => !string.IsNullOrEmpty(folder) && Directory.Exists(folder) ? folder : null;
+
+        private static string FolderOf(string path)
+        {
+            try { return Path.GetDirectoryName(path); }
+            catch (ArgumentException) { return null; }
+        }
+
         public static void Load()
         {
             ConsoleOptions.Changed -= OnConsoleOptionsChanged;
@@ -106,6 +155,7 @@ namespace RevitDevKit.Core
                 if (file.AiDetailed is bool aiDetailed) _aiDetailed = aiDetailed;
                 if (!string.IsNullOrWhiteSpace(file.Language)) _language = file.Language.Trim().ToLowerInvariant();
                 if (!string.IsNullOrWhiteSpace(file.Theme)) _theme = file.Theme.Trim().ToLowerInvariant();
+                if (!string.IsNullOrWhiteSpace(file.ScriptFolder)) _scriptFolder = file.ScriptFolder.Trim();
             }
             catch (Exception ex)
             {
@@ -140,7 +190,8 @@ namespace RevitDevKit.Core
                 ShowDebug = ConsoleOptions.ShowDebug,
                 OpenPane = ConsoleOptions.OpenPane.ToString(),
                 AutoTransaction = _autoTransaction,
-                AiDetailed = _aiDetailed
+                AiDetailed = _aiDetailed,
+                ScriptFolder = _scriptFolder
             };
 
             try
@@ -175,6 +226,7 @@ namespace RevitDevKit.Core
             [DataMember(Name = "openPane", Order = 6, EmitDefaultValue = false)] public string OpenPane { get; set; }
             [DataMember(Name = "autoTransaction", Order = 7, EmitDefaultValue = false)] public bool? AutoTransaction { get; set; }
             [DataMember(Name = "aiDetailed", Order = 8, EmitDefaultValue = false)] public bool? AiDetailed { get; set; }
+            [DataMember(Name = "scriptFolder", Order = 9, EmitDefaultValue = false)] public string ScriptFolder { get; set; }
         }
     }
 }

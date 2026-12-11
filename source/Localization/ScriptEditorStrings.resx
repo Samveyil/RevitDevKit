@@ -428,4 +428,16 @@
   <data name="CancelRunToolTip" xml:space="preserve">
     <value>Stop the script (Esc). It stops at its next Progress or CheckCancel.</value>
   </data>
+  <data name="FormatToolTip" xml:space="preserve">
+    <value>Format the code (Ctrl+K, Ctrl+D; the selected lines: Ctrl+K, Ctrl+F)</value>
+  </data>
+  <data name="Formatted" xml:space="preserve">
+    <value>Code formatted</value>
+  </data>
+  <data name="FormattedNothing" xml:space="preserve">
+    <value>The code is already formatted</value>
+  </data>
+  <data name="FormatFailed" xml:space="preserve">
+    <value>Could not format the code: {0}</value>
+  </data>
 </root>

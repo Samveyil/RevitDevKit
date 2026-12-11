@@ -92,6 +92,11 @@
                     <materialDesign:PackIcon Kind="ArrowURightTop" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
                 </Button>
 
+                <Button Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding FormatCommand}" Focusable="False"
+                        Style="{StaticResource MaterialDesignFlatButton}" ToolTip="{x:Static loc:ScriptEditorStrings.FormatToolTip}">
+                    <materialDesign:PackIcon Kind="FormatAlignLeft" Width="23" Height="23" Foreground="{DynamicResource IconBrush}"/>
+                </Button>
+
                 <Border Style="{StaticResource ToolbarSeparator}"/>
 
                 <Border BorderThickness="1" BorderBrush="{DynamicResource BIMPlugins.PrimaryBrush}" CornerRadius="3">

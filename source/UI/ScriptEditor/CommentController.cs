@@ -16,6 +16,7 @@ namespace RevitDevKit.UI.ScriptEditor
     }
 
     // Comments as in Visual Studio: Ctrl+K, Ctrl+C comments, Ctrl+K, Ctrl+U uncomments, Ctrl+/ toggles.
+    // The same Ctrl+K chord formats: Ctrl+K, Ctrl+D the document, Ctrl+K, Ctrl+F the selected lines (CodeFormatting).
     // Whole lines get "// " at the indentation of the least indented of them; a part of one line is wrapped
     // in /* */. Each command is one undo step, and the selection stays on the same text.
     internal sealed class CommentController
@@ -27,6 +28,12 @@ namespace RevitDevKit.UI.ScriptEditor
         private readonly TextEditor _editor;
         private bool _chord;
 
+        // Ctrl+D alone duplicates a line (EditorFactory): after Ctrl+K it formats instead.
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TextEditor, CommentController> Controllers =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<TextEditor, CommentController>();
+
+        public static bool IsChordPending(TextEditor editor) => Controllers.TryGetValue(editor, out var c) && c._chord;
+
         private CommentController(TextEditor editor)
         {
             _editor = editor;
@@ -36,7 +43,7 @@ namespace RevitDevKit.UI.ScriptEditor
 
         public static void Attach(TextEditor editor)
         {
-            new CommentController(editor);
+            Controllers.Add(editor, new CommentController(editor));
         }
 
         private void OnPreviewKeyDown(KeyEventArgs e)
@@ -55,6 +62,10 @@ namespace RevitDevKit.UI.ScriptEditor
                     Run(CommentAction.Comment, e);
                 else if (control && key == Key.U)
                     Run(CommentAction.Uncomment, e);
+                else if (control && key == Key.D)
+                    Format(e, selection: false);
+                else if (control && key == Key.F)
+                    Format(e, selection: true);
                 return;
             }
 
@@ -71,6 +82,16 @@ namespace RevitDevKit.UI.ScriptEditor
             {
                 Run(CommentAction.Toggle, e);
             }
+        }
+
+        // Ctrl+K, Ctrl+F without a selection formats the document, as there is nothing else to take.
+        private void Format(KeyEventArgs e, bool selection)
+        {
+            e.Handled = true;
+            if (selection && _editor.SelectionLength > 0)
+                CodeFormatting.Apply(_editor.Document, _editor.SelectionStart, _editor.SelectionLength);
+            else
+                CodeFormatting.Apply(_editor.Document);
         }
 
         private void Run(CommentAction action, KeyEventArgs e)

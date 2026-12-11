@@ -588,11 +588,14 @@ namespace RevitDevKit.UI.Console
                 FileName = Csv.FileName(table.Name) + ".csv",
                 AddExtension = true
             };
+            var folder = Core.DevKitSettings.CsvFolder;
+            if (folder != null) dialog.InitialDirectory = folder;
             if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
 
             try
             {
                 Csv.Save(dialog.FileName, table.ToCsv());
+                Core.DevKitSettings.RememberCsvSaved(dialog.FileName);
                 Options?.ReportStatus(string.Format(ConsoleStrings.TableSaved, dialog.FileName));
             }
             catch (Exception ex)
