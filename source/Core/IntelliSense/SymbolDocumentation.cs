@@ -102,7 +102,7 @@ namespace RevitDevKit.Core.IntelliSense
 
     // Docs of DevKit's own script API (ScriptBase), for tooltips without RevitDevKit.xml next to the DLL.
     // The compiler writes doc comments only to that separate file, and it cannot go into the DLL being built,
-    // so the DLL carries ScriptBase.cs itself as a resource. On the first tooltip the source is parsed and bound
+    // so the DLL carries ScriptBase.cs and its partial files (ScriptBase.Input.cs, ScriptBase.Progress.cs) as resources. On the first tooltip the source is parsed and bound
     // against the scripts' references, and every member's comment is kept under its documentation ID.
     internal sealed class EmbeddedDocumentation : DocumentationProvider
     {
@@ -135,18 +135,23 @@ namespace RevitDevKit.Core.IntelliSense
                 var members = new Dictionary<string, string>(StringComparer.Ordinal);
                 try
                 {
-                    string source;
-                    using (var stream = typeof(EmbeddedDocumentation).Assembly.GetManifestResourceStream(ResourceName))
-                    using (var reader = new StreamReader(stream))
-                        source = reader.ReadToEnd();
-
-                    var tree = CSharpSyntaxTree.ParseText(source,
-                        ScriptCompiler.CreateParseOptions().WithDocumentationMode(DocumentationMode.Parse));
-                    var compilation = ScriptCompiler.CreateCompilation("RevitDevKitDocs", new[] { tree }, _references());
-                    var model = compilation.GetSemanticModel(tree);
-
-                    foreach (var declaration in tree.GetRoot().DescendantNodes().OfType<MemberDeclarationSyntax>())
+                    var assembly = typeof(EmbeddedDocumentation).Assembly;
+                    var options = ScriptCompiler.CreateParseOptions().WithDocumentationMode(DocumentationMode.Parse);
+                    var trees = new List<SyntaxTree>();
+                    foreach (var name in assembly.GetManifestResourceNames()
+                                 .Where(n => n.StartsWith("RevitDevKit.ScriptBase", StringComparison.Ordinal) && n.EndsWith(".cs", StringComparison.Ordinal)))
                     {
+                        using (var stream = assembly.GetManifestResourceStream(name))
+                        using (var reader = new StreamReader(stream))
+                            trees.Add(CSharpSyntaxTree.ParseText(reader.ReadToEnd(), options));
+                    }
+
+                    var compilation = ScriptCompiler.CreateCompilation("RevitDevKitDocs", trees, _references());
+
+                    var models = trees.ToDictionary(t => t, t => compilation.GetSemanticModel(t));
+                    foreach (var (tree, declaration) in trees.SelectMany(t => t.GetRoot().DescendantNodes().OfType<MemberDeclarationSyntax>().Select(d => (t, d))))
+                    {
+                        var model = models[tree];
                         var symbol = model.GetDeclaredSymbol(declaration);
                         var id = symbol?.GetDocumentationCommentId();
                         var xml = symbol?.GetDocumentationCommentXml();
@@ -203,6 +208,13 @@ namespace RevitDevKit.Core.IntelliSense
         public static string Summary(ISymbol symbol, CancellationToken token)
         {
             return Text(Comment(symbol, token)?.Element("summary"));
+        }
+
+        // What a method or a property gives back: <returns> of a method, <value> of a property.
+        public static string Returns(ISymbol symbol, CancellationToken token)
+        {
+            var comment = Comment(symbol, token);
+            return Text(comment?.Element("returns") ?? comment?.Element("value"));
         }
 
         public static string Parameter(IMethodSymbol method, string name, CancellationToken token)

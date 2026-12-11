@@ -91,6 +91,9 @@ namespace RevitDevKit.Core
             }
         }
 
+        // DevKit's own folder for scripts, %AppData%\RevitDevKit\Scripts: where scripts go while no folder is set.
+        public static string DefaultScriptFolder => Path.Combine(App.DataDirectory, "Scripts");
+
         // The folders a script and a CSV table were last saved to, in this Revit session only: the next dialog of the
         // same kind starts there. Not written to the file.
         public static string LastScriptFolder => _lastScriptFolder;

@@ -504,4 +504,16 @@
   <data name="FormatFailed" xml:space="preserve">
     <value>Не удалось отформатировать код: {0}</value>
   </data>
+  <data name="QuickInfoOverloads" xml:space="preserve">
+    <value> (+ перегрузок: {0})</value>
+  </data>
+  <data name="QuickInfoReturns" xml:space="preserve">
+    <value>Возвращает: </value>
+  </data>
+  <data name="QuickInfoFailed" xml:space="preserve">
+    <value>Не удалось показать сведения об имени: {0}</value>
+  </data>
+  <data name="NoSourceDefinition" xml:space="preserve">
+    <value>{0} из сборки: исходного кода для перехода нет.</value>
+  </data>
 </root>

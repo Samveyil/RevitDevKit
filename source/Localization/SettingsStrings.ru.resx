@@ -45,9 +45,6 @@
   <data name="SaveFolder" xml:space="preserve">
     <value>Папка для скриптов</value>
   </data>
-  <data name="SaveFolderNone" xml:space="preserve">
-    <value>Не задана</value>
-  </data>
   <data name="SaveFolderPick" xml:space="preserve">
     <value>Выбрать…</value>
   </data>
@@ -56,8 +53,5 @@
   </data>
   <data name="SaveFolderPickTitle" xml:space="preserve">
     <value>Папка для скриптов</value>
-  </data>
-  <data name="SaveFolderNote" xml:space="preserve">
-    <value>«Сохранить как» и «Открыть» в Script Editor открывают папку, куда скрипт сохраняли последним; до первого сохранения — эту.</value>
   </data>
 </root>

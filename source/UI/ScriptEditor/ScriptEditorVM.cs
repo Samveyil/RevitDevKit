@@ -322,7 +322,7 @@ namespace RevitDevKit.UI.ScriptEditor
 
         private static string ScriptsFolder()
         {
-            var dir = Path.Combine(App.DataDirectory, "Scripts");
+            var dir = DevKitSettings.DefaultScriptFolder;
             Directory.CreateDirectory(dir);
             return dir;
         }

@@ -34,6 +34,7 @@ namespace RevitDevKit.UI.ScriptEditor
         private OverloadInsightWindow _insight;
         private CancellationTokenSource _pending;
         private CancellationTokenSource _pendingSignatures;
+        private readonly System.Windows.Threading.DispatcherTimer _followCaret;
 
         private CompletionController(TextEditor editor)
         {
@@ -44,6 +45,24 @@ namespace RevitDevKit.UI.ScriptEditor
 
             // After the handlers above, so an open list accepts its name before a closing bracket is stepped over.
             _brackets = BracketController.Attach(editor);
+
+            // While the overloads are shown, the caret moving inside the call (arrows, a click, Backspace over a ',', typing
+            // an argument) moves the bold parameter with it; out of the call they close. A moment after the last move.
+            _followCaret = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background, editor.Dispatcher)
+            {
+                Interval = TimeSpan.FromMilliseconds(150)
+            };
+            _followCaret.Tick += (s, e) =>
+            {
+                _followCaret.Stop();
+                if (_insight != null) EditorGuard.Run(() => RequestSignatures(withList: false));
+            };
+            editor.TextArea.Caret.PositionChanged += (s, e) =>
+            {
+                if (_insight == null) return;
+                _followCaret.Stop();
+                _followCaret.Start();
+            };
         }
 
         public static void Attach(TextEditor editor)

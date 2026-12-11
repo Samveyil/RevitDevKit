@@ -45,9 +45,6 @@
   <data name="SaveFolder" xml:space="preserve">
     <value>Scripts folder</value>
   </data>
-  <data name="SaveFolderNone" xml:space="preserve">
-    <value>Not set</value>
-  </data>
   <data name="SaveFolderPick" xml:space="preserve">
     <value>Choose…</value>
   </data>
@@ -56,8 +53,5 @@
   </data>
   <data name="SaveFolderPickTitle" xml:space="preserve">
     <value>Folder for scripts</value>
-  </data>
-  <data name="SaveFolderNote" xml:space="preserve">
-    <value>Save As and Open in Script Editor start in the folder a script was last saved to; until then, in this one.</value>
   </data>
 </root>

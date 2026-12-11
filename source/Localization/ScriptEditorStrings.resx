@@ -440,4 +440,16 @@
   <data name="FormatFailed" xml:space="preserve">
     <value>Could not format the code: {0}</value>
   </data>
+  <data name="QuickInfoOverloads" xml:space="preserve">
+    <value> (+ {0} overload(s))</value>
+  </data>
+  <data name="QuickInfoReturns" xml:space="preserve">
+    <value>Returns: </value>
+  </data>
+  <data name="QuickInfoFailed" xml:space="preserve">
+    <value>Could not show information about the name: {0}</value>
+  </data>
+  <data name="NoSourceDefinition" xml:space="preserve">
+    <value>{0} comes from an assembly: there is no source code to go to.</value>
+  </data>
 </root>

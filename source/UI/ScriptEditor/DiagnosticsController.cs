@@ -17,7 +17,7 @@ using System.Windows.Threading;
 namespace RevitDevKit.UI.ScriptEditor
 {
     // Errors and warnings underlined while the user types, as in Visual Studio: a red wavy line under an error, a green one
-    // under a warning, the compiler's message on hover. Checked a moment after the typing stops, on a thread of its own;
+    // under a warning; the compiler's message shows on hover (NavigationController). Checked a moment after the typing stops, on a thread of its own;
     // the lines move with the text in between and the next check replaces them.
     internal sealed class DiagnosticsController : IBackgroundRenderer
     {
@@ -31,7 +31,6 @@ namespace RevitDevKit.UI.ScriptEditor
         private readonly TextSegmentCollection<Marker> _markers;
         private CancellationTokenSource _running;
         private int _edits;
-        private ToolTip _toolTip;
 
         private sealed class Marker : TextSegment
         {
@@ -49,16 +48,15 @@ namespace RevitDevKit.UI.ScriptEditor
             // One document for the editor's whole life: Script Editor gives each tab an editor of its own.
             editor.Document.Changed += (s, e) => Restart();
 
-            var view = editor.TextArea.TextView;
-            view.BackgroundRenderers.Add(this);
-            view.MouseHover += OnMouseHover;
-            view.MouseHoverStopped += (s, e) => CloseToolTip();
-            view.VisualLinesChanged += (s, e) => CloseToolTip();
+            editor.TextArea.TextView.BackgroundRenderers.Add(this);
 
             editor.Loaded += (s, e) => Restart();
         }
 
-        public static void Attach(TextEditor editor) => new DiagnosticsController(editor);
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TextEditor, DiagnosticsController> Controllers =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<TextEditor, DiagnosticsController>();
+
+        public static void Attach(TextEditor editor) => Controllers.Add(editor, new DiagnosticsController(editor));
 
         public KnownLayer Layer => KnownLayer.Selection;
 
@@ -169,37 +167,17 @@ namespace RevitDevKit.UI.ScriptEditor
             return geometry;
         }
 
-        private void OnMouseHover(object sender, MouseEventArgs e)
+        // The messages of the lines under a character: shown by NavigationController's tooltip, errors first.
+        public static IList<string> MessagesAt(TextEditor editor, int offset)
         {
-            var view = _editor.TextArea.TextView;
-            var position = view.GetPositionFloor(e.GetPosition(view) + view.ScrollOffset);
-            if (position == null) return;
-
-            var offset = _editor.Document.GetOffset(position.Value.Location);
-            var messages = _markers.FindSegmentsContaining(offset)
-                .Concat(offset > 0 ? _markers.FindSegmentsContaining(offset - 1) : Enumerable.Empty<Marker>())
+            if (!Controllers.TryGetValue(editor, out var controller)) return new List<string>();
+            var markers = controller._markers;
+            return markers.FindSegmentsContaining(offset)
+                .Concat(offset > 0 ? markers.FindSegmentsContaining(offset - 1) : Enumerable.Empty<Marker>())
                 .Distinct()
                 .OrderByDescending(m => m.IsError)
                 .Select(m => m.Text)
                 .ToList();
-            if (messages.Count == 0) return;
-
-            CloseToolTip();
-            _toolTip = new ToolTip
-            {
-                Content = new TextBlock { Text = string.Join("\n", messages), TextWrapping = TextWrapping.Wrap, MaxWidth = 600 },
-                PlacementTarget = view,
-                Placement = System.Windows.Controls.Primitives.PlacementMode.Mouse,
-                IsOpen = true
-            };
-            e.Handled = true;
-        }
-
-        private void CloseToolTip()
-        {
-            if (_toolTip == null) return;
-            _toolTip.IsOpen = false;
-            _toolTip = null;
         }
     }
 }

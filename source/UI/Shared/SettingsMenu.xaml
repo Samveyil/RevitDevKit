@@ -46,8 +46,6 @@
                 <Button Content="{x:Static loc:SettingsStrings.SaveFolderClear}" Command="{Binding ClearSaveFolderCommand}"
                         Style="{DynamicResource MaterialDesignFlatButton}" Height="24" Padding="10 0" FontSize="12" Margin="6 0 0 0"/>
             </StackPanel>
-            <TextBlock Text="{x:Static loc:SettingsStrings.SaveFolderNote}" Foreground="{DynamicResource DevKit.SecondaryTextBrush}" FontSize="11"
-                       Margin="0 6 0 0" MaxWidth="260" HorizontalAlignment="Left" TextWrapping="Wrap"/>
         </StackPanel>
     </materialDesign:PopupBox>
 </UserControl>

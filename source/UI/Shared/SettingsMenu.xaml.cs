@@ -37,14 +37,15 @@ namespace RevitDevKit.UI.Shared
         public bool IsLanguageRussian { get => Lang == Language.Russian; set => PickLanguage(Language.Russian, value); }
 
         // Script Editor's folder for scripts: Save As and Open start there until a script is saved elsewhere.
-        public string SaveFolder => DevKitSettings.ScriptFolder;
-        public string SaveFolderText => DevKitSettings.ScriptFolder ?? SettingsStrings.SaveFolderNone;
+        // Without one set, DevKit's own folder is shown: the one the dialogs open then.
+        public string SaveFolder => DevKitSettings.ScriptFolder ?? DevKitSettings.DefaultScriptFolder;
+        public string SaveFolderText => SaveFolder;
         public bool HasSaveFolder => DevKitSettings.ScriptFolder != null;
 
         [RelayCommand]
         private void PickSaveFolder()
         {
-            var start = DevKitSettings.ScriptFolder ?? DevKitSettings.LastScriptFolder;
+            var start = SaveFolder;
             var folder = FolderPicker.Pick(ActiveWindow(), SettingsStrings.SaveFolderPickTitle, start);
             if (folder == null) return;
 

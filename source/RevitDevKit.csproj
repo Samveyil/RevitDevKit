@@ -34,7 +34,7 @@
 	<ItemGroup>
 		<!-- The script editor's tooltips read the doc comments of ScriptBase from this copy of its source
 		     (EmbeddedDocumentation), so no XML file is needed next to the DLL. -->
-		<EmbeddedResource Include="ScriptApi\ScriptBase.cs" LogicalName="RevitDevKit.ScriptBase.cs" />
+		<EmbeddedResource Include="ScriptApi\ScriptBase*.cs" LogicalName="RevitDevKit.%(Filename)%(Extension)" />
 	</ItemGroup>
 
 	<!-- ScriptBase inherits docs from BIMPlugins.ExtStorage (<inheritdoc cref="RevitAPI..."/>). The package's XML

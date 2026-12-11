@@ -129,6 +129,11 @@ namespace RevitDevKit.Core.IntelliSense
             }
         }
 
+        // A parameter as declared, with its default value and params: "string text = null", "params object[] values".
+        private static readonly SymbolDisplayFormat ParameterFormat = SymbolDisplayFormat.MinimallyQualifiedFormat
+            .WithParameterOptions(SymbolDisplayParameterOptions.IncludeType | SymbolDisplayParameterOptions.IncludeName
+                                  | SymbolDisplayParameterOptions.IncludeDefaultValue | SymbolDisplayParameterOptions.IncludeParamsRefOut);
+
         private static Signature ToSignature(IMethodSymbol method, CancellationToken token)
         {
             var format = SymbolDisplayFormat.MinimallyQualifiedFormat;
@@ -139,8 +144,11 @@ namespace RevitDevKit.Core.IntelliSense
             }
             else
             {
+                // A method of the script itself (a local function, or one written in a fragment) has no owner to show:
+                // the class DevKit wraps a fragment in is not the user's.
                 var owner = method.ReducedFrom != null ? method.ReceiverType : method.ContainingType;
-                prefix = method.ReturnType.ToDisplayString(format) + " " + owner.ToDisplayString(format) + "." + method.Name;
+                var ownName = method.MethodKind == MethodKind.LocalFunction || owner?.Name == "__ScriptEntry";
+                prefix = method.ReturnType.ToDisplayString(format) + " " + (ownName ? "" : owner.ToDisplayString(format) + ".") + method.Name;
                 if (method.IsGenericMethod)
                     prefix += "<" + string.Join(", ", method.TypeArguments.Select(t => t.ToDisplayString(format))) + ">";
             }
@@ -151,7 +159,7 @@ namespace RevitDevKit.Core.IntelliSense
                 Parameters = method.Parameters.Select(p => new SignatureParameter
                 {
                     Name = p.Name,
-                    Display = p.ToDisplayString(format),
+                    Display = p.ToDisplayString(ParameterFormat),
                     Documentation = SymbolDocumentation.Parameter(method, p.Name, token)
                 }).ToList(),
                 HasParamsArray = method.Parameters.Length > 0 && method.Parameters[method.Parameters.Length - 1].IsParams,

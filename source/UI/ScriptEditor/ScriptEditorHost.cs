@@ -58,6 +58,7 @@ namespace RevitDevKit.UI.ScriptEditor
             CommentController.Attach(editor);
             CodeFormatting.Warm();
             DiagnosticsController.Attach(editor);
+            NavigationController.Attach(editor);
 
             tab.NavigateRequested += (line, column) =>
             {
