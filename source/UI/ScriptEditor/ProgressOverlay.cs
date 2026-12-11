@@ -25,6 +25,8 @@ namespace RevitDevKit.UI.ScriptEditor
     internal sealed class ProgressOverlay
     {
         private const int RefreshMs = 100;
+        private const int FollowMs = 15;
+        private static readonly uint ProcessId = (uint)System.Diagnostics.Process.GetCurrentProcess().Id;
 
         private Session _session;
 
@@ -51,6 +53,9 @@ namespace RevitDevKit.UI.ScriptEditor
             private Dispatcher _dispatcher;
             private Window _window;
             private volatile bool _closing;
+            private int _offsetLeft, _offsetRight, _offsetBottom, _height;
+            private int _x, _y, _width;
+            private bool _topmost;
 
             public void Start(IntPtr owner, Int32Rect bounds, Color background, Color foreground)
             {
@@ -79,6 +84,16 @@ namespace RevitDevKit.UI.ScriptEditor
                 {
                     _dispatcher = Dispatcher.CurrentDispatcher;
                     if (_closing) return;
+
+                    // Where the status bar lies in the editor: the overlay keeps that place when the editor moves.
+                    if (GetWindowRect(owner, out var editor))
+                    {
+                        _offsetLeft = bounds.X - editor.Left;
+                        _offsetRight = editor.Right - bounds.X - bounds.Width;
+                        _offsetBottom = editor.Bottom - bounds.Y - bounds.Height;
+                    }
+                    _height = bounds.Height;
+                    _x = bounds.X; _y = bounds.Y; _width = bounds.Width;
 
                     var view = new OverlayView(background);
                     _window = new Window
@@ -114,7 +129,11 @@ namespace RevitDevKit.UI.ScriptEditor
                         SetWindowLongPtr(helper.Handle, GwlExStyle, new IntPtr(style | WsExNoActivate | WsExToolWindow));
                     };
                     _window.Show();
-                    KeepAbove(helper.Handle, owner);
+                    Follow(helper.Handle, owner);
+
+                    var follow = new DispatcherTimer(DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(FollowMs) };
+                    follow.Tick += (s, e) => { if (!_closing) Follow(helper.Handle, owner); };
+                    follow.Start();
 
                     var timer = new DispatcherTimer(DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(RefreshMs) };
                     timer.Tick += (s, e) =>
@@ -122,7 +141,7 @@ namespace RevitDevKit.UI.ScriptEditor
                         if (_closing) Finish();
                         else
                         {
-                            KeepAbove(helper.Handle, owner);
+                            Follow(helper.Handle, owner);
                             view.Update(ScriptProgress.Current, ScriptProgress.IsCancelRequested);
                         }
                     };
@@ -133,6 +152,7 @@ namespace RevitDevKit.UI.ScriptEditor
                     if (_closing) Finish();
                     Dispatcher.Run();
                     timer.Stop();
+                    follow.Stop();
                 }
                 catch (Exception ex)
                 {
@@ -145,22 +165,49 @@ namespace RevitDevKit.UI.ScriptEditor
                 }
             }
 
-            // Right above the editor, below whatever is above it: under another program the user went to, over the editor.
-            // Hidden while the editor is minimized or hidden. Only this window is moved, so nothing waits for Revit.
-            private void KeepAbove(IntPtr overlay, IntPtr editor)
+            // Over the editor wherever it is: moved or resized while the script pumps, the overlay follows its status bar.
+            // While Revit is the program in front the overlay is topmost: placed only just above the editor, Windows
+            // would sort it under the editor again, which Revit's window owns, and the click would go to the editor's
+            // busy thread instead. Under another program it is an ordinary window again, just above the editor.
+            // Only this window is moved, so nothing waits for Revit.
+            private void Follow(IntPtr overlay, IntPtr editor)
             {
                 if (overlay == IntPtr.Zero || _window == null) return;
 
-                var editorShown = IsWindowVisible(editor) && !IsIconic(editor);
-                if (!editorShown)
+                if (!IsWindowVisible(editor) || IsIconic(editor) || !GetWindowRect(editor, out var r))
                 {
                     if (_window.IsVisible) _window.Hide();
                     return;
                 }
                 if (!_window.IsVisible) _window.Show();
 
-                if (GetWindow(overlay, GwHwndNext) == editor) return;
+                var x = r.Left + _offsetLeft;
+                var y = r.Bottom - _offsetBottom - _height;
+                var width = Math.Max(1, r.Right - r.Left - _offsetLeft - _offsetRight);
+                if (x != _x || y != _y || width != _width)
+                {
+                    _x = x; _y = y; _width = width;
+                    SetWindowPos(overlay, IntPtr.Zero, x, y, width, _height, SwpNoActivate | SwpNoZOrder);
+                }
 
+                GetWindowThreadProcessId(GetForegroundWindow(), out var foregroundProcess);
+                var revitInFront = foregroundProcess == ProcessId;
+                if (revitInFront)
+                {
+                    if (!_topmost)
+                    {
+                        _topmost = true;
+                        SetWindowPos(overlay, HwndTopmost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate);
+                    }
+                    return;
+                }
+
+                if (_topmost)
+                {
+                    _topmost = false;
+                    SetWindowPos(overlay, HwndNoTopmost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate);
+                }
+                if (GetWindow(overlay, GwHwndNext) == editor) return;
                 var above = GetWindow(editor, GwHwndPrev);
                 if (above == overlay) return;
                 SetWindowPos(overlay, above == IntPtr.Zero ? HwndTop : above, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate);
@@ -289,6 +336,20 @@ namespace RevitDevKit.UI.ScriptEditor
         private const uint GwHwndNext = 2;
         private const uint GwHwndPrev = 3;
         private static readonly IntPtr HwndTop = IntPtr.Zero;
+        private static readonly IntPtr HwndTopmost = new IntPtr(-1);
+        private static readonly IntPtr HwndNoTopmost = new IntPtr(-2);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct Rect { public int Left, Top, Right, Bottom; }
+
+        [DllImport("user32.dll")]
+        private static extern bool GetWindowRect(IntPtr hwnd, out Rect rect);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll")]
+        private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
 
         [DllImport("user32.dll")]
         private static extern IntPtr GetWindow(IntPtr hwnd, uint command);
