@@ -18,25 +18,12 @@ namespace RevitDevKit.Core.Running
         public bool IsIndeterminate => Maximum <= 0;
         public TimeSpan Elapsed { get; internal set; }
 
-        // null until there is enough to guess from: a second of work and a part of it done.
-        public TimeSpan? Remaining { get; internal set; }
-
         // When the step began, as Stopwatch.GetTimestamp: the progress overlay counts the time itself, also while the
         // script holds Revit's thread in one long call.
         public long Started { get; internal set; }
 
         public TimeSpan ElapsedNow =>
             TimeSpan.FromSeconds((Stopwatch.GetTimestamp() - Started) / (double)Stopwatch.Frequency);
-
-        public TimeSpan? RemainingNow
-        {
-            get
-            {
-                var elapsed = ElapsedNow;
-                if (Maximum <= 0 || Value <= 0 || Value >= Maximum || elapsed.TotalSeconds < 1) return null;
-                return TimeSpan.FromTicks((long)(elapsed.Ticks / Value * (Maximum - Value)));
-            }
-        }
     }
 
     // A script run from Script Editor runs on Revit's UI thread, where Script Editor and the console are drawn: while it
@@ -255,9 +242,6 @@ namespace RevitDevKit.Core.Running
         private static ProgressSnapshot Snapshot(Frame frame)
         {
             var elapsed = frame.Clock.Elapsed;
-            TimeSpan? remaining = null;
-            if (frame.Maximum > 0 && frame.Value > 0 && frame.Value < frame.Maximum && elapsed.TotalSeconds >= 1)
-                remaining = TimeSpan.FromTicks((long)(elapsed.Ticks / frame.Value * (frame.Maximum - frame.Value)));
 
             return new ProgressSnapshot
             {
@@ -265,7 +249,6 @@ namespace RevitDevKit.Core.Running
                 Value = frame.Maximum > 0 ? Math.Min(frame.Value, frame.Maximum) : frame.Value,
                 Maximum = frame.Maximum,
                 Elapsed = elapsed,
-                Remaining = remaining,
                 Started = Stopwatch.GetTimestamp() - (long)(elapsed.TotalSeconds * Stopwatch.Frequency)
             };
         }

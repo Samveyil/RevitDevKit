@@ -168,33 +168,56 @@ Table(doors, (""Дверь"", d => d), (""Марка"", d => d.get_Parameter(Bui
             {
                 Title = "6. Долгая работа: прогресс и отмена",
                 Code =
-@"// Долгий цикл показывает прогресс в строке состояния внизу, а консоль заполняется по ходу работы.
-// Кнопка «Отмена» там или Esc останавливают скрипт перед следующим элементом, без ошибки.
-// При запуске через Repeat Last, когда редактор закрыт, всё работает так же, только без полосы.
-var elements = new FilteredElementCollector(Doc).WhereElementIsNotElementType().ToElements();
+@"// Долгая работа показывает прогресс в строке состояния внизу: текст, полосу, счётчик, время
+// и кнопку «Отмена». «Отмена» или Esc останавливает скрипт на следующем Progress или CheckCancel без ошибки,
+// автотранзакция откатывается. При запуске через Repeat Last, когда Script Editor закрыт, полосы нет.
+// Здесь вместо настоящей работы Sleep, чтобы полоса и отмена были видны и на пустом проекте.
+var sleep = new Action<int>(System.Threading.Thread.Sleep);
 
-var empty = 0;
-Progress(""Проверка комментариев"", elements, element =>
+// 1. По списку: шаг на каждый элемент.
+var numbers = Enumerable.Range(1, 50).ToList();
+long sum = 0;
+Progress(""Суммирую квадраты"", numbers, n =>
 {
-    var comment = element.get_Parameter(BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS);
-    if (comment == null || !string.IsNullOrEmpty(comment.AsString())) return;   // return — к следующему элементу
-
-    empty++;
-    if (empty % 500 == 0) Print($""Пока без комментария: {empty}"");
+    sleep(100);
+    sum += n * n;
 });
-Ok($""Элементов без комментария: {empty} из {elements.Count}"");
+Print($""Сумма квадратов: {sum}"");
 
-// С текущим элементом в тексте, для долгих шагов, например экспорта видов:
-// Progress(All<View>(), v => ""Экспорт: "" + v.Name, v => Print(v.Name));
+// 2. Заданное число раз, индекс с 0.
+var primes = 0;
+Progress(""Ищу простые числа"", 100, i =>
+{
+    sleep(50);
+    var n = i + 2;
+    if (Enumerable.Range(2, (int)Math.Sqrt(n) - 1).All(d => n % d != 0)) primes++;
+});
+Print($""Простых до 101: {primes}"");
 
-// Заданное число раз, с индексом от 0:
-// var views = All<View>();
-// Progress(""Экспорт видов"", views.Count, i => Print(views[i].Name));
+// 3. С текущим элементом в тексте, для долгих шагов вроде экспорта видов.
+Progress(Enumerable.Range(1, 30), n => $""Число {n}: факториал"", n =>
+{
+    sleep(150);
+    var factorial = Enumerable.Range(1, n).Aggregate(1.0, (a, b) => a * b);
+});
 
-// Работа, которая не цикл:
-// Progress(""Экспорт в IFC"");                        — бегущая полоса без счётчика, для этапа
-// Progress(2, 4, ""Сохранение"");                     — этап 2 из 4
-// CheckCancel();                                      — в долгой работе внутри шага, например тысячи граней
+// 4. Один долгий вызов, который ничего не сообщает, например Doc.Export: бегущая полоса без счётчика и время.
+// Отмена, нажатая во время него, остановит скрипт, когда вызов вернётся.
+Progress(""Экспорт в IFC (имитация)"");
+sleep(5000);
+
+// 5. Консоль заполняется по ходу работы, а не только в конце.
+Progress(""Печатаю по ходу"", 40, i =>
+{
+    sleep(100);
+    Print($""Строка {i + 1}: {Math.Pow(2, i % 20):N0}"");
+});
+
+Ok(""Все части выполнены"");
+
+// Без цикла Progress:
+// Progress(i + 1, total, ""Сохранение"");   - шаг i + 1 из total, для своего цикла (while, рекурсия)
+// CheckCancel();                            - только проверка отмены: в долгой работе внутри шага, например по тысячам граней
 "
             },
 

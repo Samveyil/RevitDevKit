@@ -422,9 +422,6 @@
   <data name="Cancelled" xml:space="preserve">
     <value>Cancelled</value>
   </data>
-  <data name="ProgressRemaining" xml:space="preserve">
-    <value>about {0} left</value>
-  </data>
   <data name="CancelRun" xml:space="preserve">
     <value>Cancel</value>
   </data>

@@ -486,9 +486,6 @@
   <data name="Cancelled" xml:space="preserve">
     <value>Отменено</value>
   </data>
-  <data name="ProgressRemaining" xml:space="preserve">
-    <value>осталось ~{0}</value>
-  </data>
   <data name="CancelRun" xml:space="preserve">
     <value>Отмена</value>
   </data>

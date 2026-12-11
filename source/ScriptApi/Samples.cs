@@ -182,33 +182,56 @@ Table(doors, (""Door"", d => d), (""Mark"", d => d.get_Parameter(BuiltInParamete
             {
                 Title = "6. Long work: progress and Cancel",
                 Code =
-@"// A long loop shows its progress in the status bar below, and the console fills as it goes.
-// Cancel there, or Esc, stops the script before the next item, without an error.
-// A run from Repeat Last, with Script Editor closed, works the same without a progress bar.
-var elements = new FilteredElementCollector(Doc).WhereElementIsNotElementType().ToElements();
+@"// Long work shows its progress in the status bar below: the text, the bar, the count, the time
+// and a Cancel button. Cancel or Esc stops the script at its next Progress or CheckCancel, without an error;
+// the auto-transaction is rolled back. A run from Repeat Last, with Script Editor closed, has no bar.
+// Here Sleep stands in for real work, so the bar and Cancel can be seen on an empty project.
+var sleep = new Action<int>(System.Threading.Thread.Sleep);
 
-var empty = 0;
-Progress(""Checking comments"", elements, element =>
+// 1. Over a list: one step per item.
+var numbers = Enumerable.Range(1, 50).ToList();
+long sum = 0;
+Progress(""Summing squares"", numbers, n =>
 {
-    var comment = element.get_Parameter(BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS);
-    if (comment == null || !string.IsNullOrEmpty(comment.AsString())) return;   // return goes on to the next element
-
-    empty++;
-    if (empty % 500 == 0) Print($""Without a comment so far: {empty}"");
+    sleep(100);
+    sum += n * n;
 });
-Ok($""Elements without a comment: {empty} of {elements.Count}"");
+Print($""Sum of squares: {sum}"");
 
-// With the item at work in the text, for long steps such as exporting views:
-// Progress(All<View>(), v => ""Exporting "" + v.Name, v => Print(v.Name));
+// 2. A number of times, with the index from 0.
+var primes = 0;
+Progress(""Looking for primes"", 100, i =>
+{
+    sleep(50);
+    var n = i + 2;
+    if (Enumerable.Range(2, (int)Math.Sqrt(n) - 1).All(d => n % d != 0)) primes++;
+});
+Print($""Primes up to 101: {primes}"");
 
-// A number of times, with the index from 0:
-// var views = All<View>();
-// Progress(""Exporting views"", views.Count, i => Print(views[i].Name));
+// 3. With the item at work in the text, for long steps such as exporting views.
+Progress(Enumerable.Range(1, 30), n => $""Number {n}: factorial"", n =>
+{
+    sleep(150);
+    var factorial = Enumerable.Range(1, n).Aggregate(1.0, (a, b) => a * b);
+});
 
-// Work that is not a loop:
-// Progress(""Exporting to IFC"");                     — a moving bar without a count, for a stage
-// Progress(2, 4, ""Saving"");                         — stage 2 of 4
-// CheckCancel();                                      — in long work inside a step, such as thousands of faces
+// 4. One long call that reports nothing, such as Doc.Export: a moving bar without a count, and the time.
+// Cancel pressed during it stops the script once the call returns.
+Progress(""Exporting to IFC (imitation)"");
+sleep(5000);
+
+// 5. The console fills while the script works, not only at the end.
+Progress(""Printing as it goes"", 40, i =>
+{
+    sleep(100);
+    Print($""Line {i + 1}: {Math.Pow(2, i % 20):N0}"");
+});
+
+Ok(""All parts done"");
+
+// Without a Progress loop:
+// Progress(i + 1, total, ""Saving"");   - step i + 1 of total, for a loop of your own (while, recursion)
+// CheckCancel();                        - only stops if cancelled: in long work inside a step, such as thousands of faces
 "
             },
 

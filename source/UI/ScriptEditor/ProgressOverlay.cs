@@ -306,8 +306,6 @@ namespace RevitDevKit.UI.ScriptEditor
                 }
 
                 var time = Time(progress.ElapsedNow);
-                if (progress.RemainingNow is TimeSpan remaining)
-                    time += ", " + string.Format(ScriptEditorStrings.ProgressRemaining, Time(remaining));
                 var count = progress.IsIndeterminate
                     ? (progress.Value > 0 ? progress.Value.ToString("N0") : null)
                     : progress.Value.ToString("N0") + " / " + progress.Maximum.ToString("N0");
