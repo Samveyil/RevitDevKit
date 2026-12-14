@@ -29,6 +29,7 @@ namespace RevitDevKit.Core.IntelliSense
         // Edits rather than the new text: the caret, the selection and the undo stay where they belong.
         public static IList<TextChange> Changes(string code, int start, int length, string newLine, int indentSize, CancellationToken token = default)
         {
+            ResolverOrder.PutDevKitFirst();
             var options = CSharpParseOptions.Default
                 .WithLanguageVersion(LanguageVersion.Latest)
                 .WithKind(SourceCodeKind.Script);

@@ -46,6 +46,7 @@ namespace RevitDevKit
                 // Fresh builds resolve their own dependencies first, so it is registered before ours.
                 RibbonPreview.Initialize(application);
                 AppDomain.CurrentDomain.AssemblyResolve += ResolveFromPluginFolder;
+                ResolverOrder.PutDevKitFirst();
 
                 ConsoleOutput.Install();
 
