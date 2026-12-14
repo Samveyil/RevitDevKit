@@ -4,8 +4,6 @@
              xmlns:loc="clr-namespace:RevitDevKit.Localization"
              xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes">
 
-    <!-- DevKit's settings for every window: the theme, which changes at once, and the language, which opens the windows
-         again. Stays open on a click inside, so a theme can be tried one after another. -->
     <materialDesign:PopupBox x:Name="Popup" StaysOpen="True" Padding="0" VerticalAlignment="Center"
                              ToolTip="{x:Static loc:SettingsStrings.SettingsToolTip}">
         <materialDesign:PopupBox.ToggleContent>
@@ -13,8 +11,7 @@
         </materialDesign:PopupBox.ToggleContent>
 
         <StackPanel x:Name="Panel" Margin="12 8 16 10" TextElement.FontSize="12">
-            <!-- The radio buttons keep MaterialDesign's style, the window's: a style of their own here would be based on
-                 WPF's, as this control's resources do not reach the window's when it loads. -->
+            <!-- Keep MaterialDesign's radio style: a local style would be based on WPF's, these resources don't reach the window's on load. -->
             <StackPanel.Resources>
                 <Style x:Key="Header" TargetType="TextBlock">
                     <Setter Property="FontWeight" Value="SemiBold"/>
@@ -29,7 +26,7 @@
                 <RadioButton Height="24" Padding="4 0 0 0" VerticalContentAlignment="Center" Content="{x:Static loc:SettingsStrings.ThemeDark}" IsChecked="{Binding IsThemeDark}"/>
             </StackPanel>
 
-            <!-- The note next to the header it is about, on the same baseline: runs of one text line up at the bottom of the letters. -->
+            <!-- Runs share a baseline. -->
             <TextBlock Style="{StaticResource Header}" Margin="0 10 0 2" TextWrapping="Wrap" MaxWidth="300" HorizontalAlignment="Left">
                 <Run Text="{x:Static loc:SettingsStrings.Language}"/><Run Text="  "/><Run Text="{x:Static loc:SettingsStrings.LanguageNote}"
                      FontWeight="Normal" FontSize="11" Foreground="{DynamicResource DevKit.SecondaryTextBrush}"/>

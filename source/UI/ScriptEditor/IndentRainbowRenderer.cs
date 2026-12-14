@@ -7,17 +7,10 @@ using System.Windows.Media;
 
 namespace RevitDevKit.UI.ScriptEditor
 {
-    // Indent Rainbow as in the Visual Studio extension: every indentation level of the visible lines gets its own
-    // faint colour, and indentation that is not a whole number of levels is red. On top of the colours, a thin line
-    // runs down the left edge of each level, where the { of that block stands, as Visual Studio's indent guides do.
-    // The colours show a line's own leading spaces and tabs: an empty line has none, and a line of only whitespace is
-    // coloured as far as its whitespace goes, red when that is not whole levels, so stray spaces are easy to see.
-    // The thin lines of a blank line follow the next line with code, so they do not break inside a block.
-    // Only the lines on screen are drawn, on every redraw of the editor; it costs a few rectangles per line.
+    // Like the Indent Rainbow VS extension; red marks indentation that isn't whole levels.
     internal sealed class IndentRainbowRenderer : IBackgroundRenderer
     {
-        // The extension's colours, stronger than its 7% on the white background of the light theme; fainter on the dark
-        // one, where they stand out more. The thin lines are dark on light and light on dark.
+        // Stronger than the extension's 7% on white, fainter on dark.
         private static readonly Brush[] LightLevels = Levels(0x30);
         private static readonly Brush[] DarkLevels = Levels(0x1C);
 
@@ -35,7 +28,6 @@ namespace RevitDevKit.UI.ScriptEditor
             Freeze(Color.FromArgb(alpha, 0x4F, 0xEC, 0xEC))
         };
 
-        // How far down a blank line looks for the next line with code.
         private const int BlankLookAhead = 50;
 
         private readonly TextEditor _editor;
@@ -84,7 +76,7 @@ namespace RevitDevKit.UI.ScriptEditor
                     }
                 }
 
-                // A line at every level the text starts to the right of; snapped to a pixel so it stays one pixel thin.
+                // Snapped to a pixel to stay one pixel thin.
                 for (var column = 0; column < guides; column += levelSize)
                 {
                     var x = Math.Floor(left + column * columnWidth) + 0.5;
@@ -93,7 +85,7 @@ namespace RevitDevKit.UI.ScriptEditor
             }
         }
 
-        // Leading whitespace in columns, a tab counting up to the next indentation stop.
+        // Tabs count up to the next stop.
         private int Indent(TextDocument document, DocumentLine line, out bool blank)
         {
             var columns = 0;

@@ -2,25 +2,19 @@ using System;
 
 namespace RevitDevKit.Core.Output
 {
-    // When a run from Add-in Explorer or Repeat Last opens the console pane, besides a failed run, which always opens it.
-    // The names are kept as they are in settings.json.
+    // When an Add-in Explorer run opens the console pane (a failed run always does). Names are stored in settings.json.
     public enum ConsolePaneOpening
     {
-        // Revit or the command wrote a warning or an error.
         OnProblems,
 
-        // As OnProblems, or the command wrote anything at all.
         OnOutput,
 
         Always,
 
-        // Only a failed run opens it.
         Never
     }
 
-    // The console's options, one set for every console: the one at the bottom of Script Editor and the dockable
-    // pane show the same output, so they show it the same way, and runs from Script Editor and Add-in Explorer
-    // alike follow the run options. A change in one console shows in the other at once.
+    // Shared by all consoles: Script Editor's and the dockable pane show the same output the same way.
     public static class ConsoleOptions
     {
         private static bool _clearOnRun = true;
@@ -31,29 +25,22 @@ namespace RevitDevKit.Core.Output
         private static bool _showDebug = true;
         private static ConsolePaneOpening _openPane = ConsolePaneOpening.OnProblems;
 
-        // The name of the option that changed.
         public static event Action<string> Changed;
 
-        // The console is cleared before each run.
         public static bool ClearOnRun { get => _clearOnRun; set => Set(ref _clearOnRun, value, nameof(ClearOnRun)); }
 
-        // What Show(...) and Debug.WriteLine(geometry) drew is cleared before each run. Off, it stays to compare with
-        // the next run, which draws in the next colours of the palette.
+        // Off: keep it to compare with the next run, which uses the next palette colours.
         public static bool ClearShownOnRun { get => _clearShownOnRun; set => Set(ref _clearShownOnRun, value, nameof(ClearShownOnRun)); }
 
-        // Revit's warnings during a run only go to the console, without Revit's dialog.
+        // No Revit warning dialogs during a run.
         public static bool HideWarnings { get => _hideWarnings; set => Set(ref _hideWarnings, value, nameof(HideWarnings)); }
 
-        // The console follows new output.
         public static bool AutoScroll { get => _autoScroll; set => Set(ref _autoScroll, value, nameof(AutoScroll)); }
 
-        // New lines start with the time.
         public static bool Timestamps { get => _timestamps; set => Set(ref _timestamps, value, nameof(Timestamps)); }
 
-        // Debug lines, call stacks among them, are shown.
         public static bool ShowDebug { get => _showDebug; set => Set(ref _showDebug, value, nameof(ShowDebug)); }
 
-        // When a run from Add-in Explorer or Repeat Last opens the console pane. Script Editor has its own console.
         public static ConsolePaneOpening OpenPane
         {
             get => _openPane;
@@ -65,8 +52,7 @@ namespace RevitDevKit.Core.Output
             }
         }
 
-        // Whether a finished run opens the console pane. A failed run always does, whatever OpenPane says: with the pane
-        // closed the command would seem to do nothing. OpenPane decides about warnings and other output.
+        // A failed run always opens it, otherwise the command would seem to do nothing.
         public static bool ShouldOpenPane(bool failed, bool hasProblems, bool hasOutput)
         {
             if (failed) return true;

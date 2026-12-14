@@ -17,20 +17,18 @@ namespace RevitDevKit.Core.Addins
         AllUsers
     }
 
-    // One .addin file in a folder Revit loads add-ins from, as it stands on disk.
     public sealed class AddinManifest
     {
         public string FilePath { get; set; }
 
-        // The file name without .addin or .addin.disable.
         public string Name { get; set; }
 
         public AddinScope Scope { get; set; }
 
-        // Revit loads only *.addin; *.addin.disable is the way Addin Manager turns one off, and so does DevKit.
+        // Revit loads only *.addin. *.addin.disable is how Addin Manager turns one off, we do the same.
         public bool IsEnabled { get; set; }
 
-        // Renaming needs the right to delete the file, which installers' files in ProgramData usually deny.
+        // Renaming needs delete rights, often denied for installers' files in ProgramData.
         public bool CanChange { get; set; }
 
         public int Applications { get; set; }
@@ -39,26 +37,23 @@ namespace RevitDevKit.Core.Addins
         public IList<string> Assemblies { get; set; } = new List<string>();
         public IList<string> MissingAssemblies { get; set; } = new List<string>();
 
-        // The XML could not be read: the reason, otherwise null.
         public string Error { get; set; }
 
-        // The same add-in is there both on and off (X.addin and X.addin.disable): renaming would overwrite one.
+        // Both X.addin and X.addin.disable exist, renaming would overwrite one.
         public bool HasTwin { get; set; }
 
         public bool IsDevKit { get; set; }
 
-        // Autodesk's own add-ins say VendorId ADSK; their DLLs are Autodesk's business, not the user's.
+        // VendorId ADSK.
         public bool IsAutodesk { get; set; }
     }
 
-    // The .addin files of the running Revit version: the user's folder and the one for all users.
-    // Turning one off renames X.addin to X.addin.disable, so Revit skips it on its next start; on renames it back.
     public static class AddinManifests
     {
         public const string Extension = ".addin";
         public const string DisabledExtension = ".addin.disable";
 
-        // Set when DevKit starts, from Revit itself; without them the folders follow the standard layout.
+        // Set from Revit at startup, otherwise the standard layout.
         public static string CurrentUserFolder { get; set; }
         public static string AllUsersFolder { get; set; }
         public static string RevitVersion { get; set; }
@@ -149,7 +144,7 @@ namespace RevitDevKit.Core.Addins
                     if (assembly.IsNullOrEmpty())
                         continue;
 
-                    // Revit takes a relative path from the folder of the .addin file.
+                    // Relative paths are from the .addin's folder.
                     assembly = Environment.ExpandEnvironmentVariables(assembly);
                     var full = Path.IsPathRooted(assembly) ? assembly : Path.Combine(folder ?? string.Empty, assembly);
                     if (manifest.Assemblies.Contains(full, StringComparer.OrdinalIgnoreCase))
@@ -176,8 +171,7 @@ namespace RevitDevKit.Core.Addins
             catch { return path; }
         }
 
-        // Renames the file to turn the add-in on or off and returns it read again. The rename fails rather than
-        // overwrite a file with the other name, and fails as Windows says when the rights are missing.
+        // Won't overwrite a file with the other name.
         public static AddinManifest SetEnabled(AddinManifest manifest, bool enabled)
         {
             if (manifest.IsEnabled == enabled)
@@ -198,7 +192,7 @@ namespace RevitDevKit.Core.Addins
 
         private const uint DeleteAccess = 0x00010000;
 
-        // Asks Windows for the right to delete the file, which a rename needs, without changing anything.
+        // Checks delete rights without changing anything.
         private static bool CanRename(string path)
         {
             try

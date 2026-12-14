@@ -6,9 +6,7 @@ using RevitDevKit.Localization;
 
 namespace RevitDevKit.Commands
 {
-    // Repeat Last: Debug. The last DLL command again, under the open Visual Studio, so breakpoints set in the
-    // project are hit. A script is debugged in Script Editor instead: Repeat Last does not compile it again, and
-    // only a script compiled under the debugger maps its lines to its file.
+    // DLL commands only: a script maps its lines to its file only when compiled under the debugger.
     [Transaction(TransactionMode.Manual)]
     [Regeneration(RegenerationOption.Manual)]
     public class DebugLastCmd : IExternalCommand
@@ -28,7 +26,7 @@ namespace RevitDevKit.Commands
                 return Result.Cancelled;
             }
 
-            // Without a debugger nothing runs: the user has been told to open Visual Studio.
+            // No debugger, no run: the user was told to open Visual Studio.
             if (!DebugLaunch.TryAttach(request.SourceDll))
                 return Result.Cancelled;
 

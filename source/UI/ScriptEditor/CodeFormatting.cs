@@ -7,13 +7,12 @@ using System.Threading.Tasks;
 
 namespace RevitDevKit.UI.ScriptEditor
 {
-    // Format Document and Format Selection of Script Editor: Roslyn's formatter applied to the document as edits, one
-    // undo step. Code with errors is formatted as far as it parses, as in Visual Studio.
+    // Applied as edits in one undo step. Broken code is formatted as far as it parses, like VS.
     internal static class CodeFormatting
     {
         private static bool _warmed;
 
-        // While the editor opens: the formatter's services take a second to put together the first time.
+        // The formatter takes a second to set up the first time.
         public static void Warm()
         {
             if (_warmed) return;
@@ -25,7 +24,7 @@ namespace RevitDevKit.UI.ScriptEditor
             });
         }
 
-        // The whole document, or the whole lines of [start, start + length). False if nothing changed.
+        // false if nothing changed.
         public static bool Apply(TextDocument document, int start = 0, int length = 0)
         {
             try
@@ -42,7 +41,7 @@ namespace RevitDevKit.UI.ScriptEditor
                 var changes = ScriptFormatter.Changes(text, start, length, NewLineOf(document), 4);
                 if (changes.Count == 0) return false;
 
-                // From the last change to the first, so the offsets of the ones before stay right.
+                // Last to first so earlier offsets stay valid.
                 document.BeginUpdate();
                 try
                 {
@@ -59,7 +58,7 @@ namespace RevitDevKit.UI.ScriptEditor
             }
         }
 
-        // The document's own line ends: the formatter's new lines match the ones already there.
+        // Keep the document's own line endings.
         private static string NewLineOf(TextDocument document)
         {
             var line = document.GetLineByNumber(1);

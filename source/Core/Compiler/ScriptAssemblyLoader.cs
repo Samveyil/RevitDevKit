@@ -19,8 +19,8 @@ namespace RevitDevKit.Core.Compiler
         private static readonly List<IDisposable> Contexts = new List<IDisposable>();
         private static readonly object Sync = new object();
 
-        // What DevKit loaded from bytes: the DLL it is a copy of, or an empty string for a compiled script.
-        // An assembly loaded from bytes has no location, so the Assemblies tab asks here where it came from.
+        // Origin of what we loaded from bytes: the DLL path, or "" for a compiled script.
+        // Assemblies loaded from bytes have no location, so remember where they came from ("" for scripts).
         private static readonly ConditionalWeakTable<Assembly, string> Origins = new ConditionalWeakTable<Assembly, string>();
 
         public static bool TryGetOrigin(Assembly assembly, out string originalPath) => Origins.TryGetValue(assembly, out originalPath);
@@ -50,8 +50,7 @@ namespace RevitDevKit.Core.Compiler
 #endif
         }
 
-        // Loads from a shadow copy so the original DLL stays unlocked and can be rebuilt.
-        // .NET Framework (Revit 2024 and older) cannot unload it; .NET 8 uses a collectible context.
+        // From a shadow copy so the original stays unlocked. .NET Framework can't unload it; .NET 8 uses a collectible context.
         public static LoadedAssembly LoadFromFile(string path)
         {
             if (!File.Exists(path))
@@ -92,8 +91,7 @@ namespace RevitDevKit.Core.Compiler
             };
         }
 
-        // Revit 2024 and older keep the first copy of a DLL found next to the one run: a run after it was rebuilt
-        // says so. Nothing to tell from Revit 2025 on, where every load takes the siblings afresh.
+        // Revit 2024 and older keep the first copy of a sibling DLL, so warn after a rebuild. 2025+ reloads them.
         public static void WarnAboutRebuiltSiblings()
         {
 #if NETFRAMEWORK
@@ -127,28 +125,21 @@ namespace RevitDevKit.Core.Compiler
                 : Assembly.Load(bytes);
         }
 
-        // The folder a DLL was loaded from, and the copy of it in the temp folder that DevKit loads from.
         private sealed class SiblingFolder(string originalDir, string shadowDir)
         {
             public string OriginalDir { get; } = originalDir;
             public string ShadowDir { get; } = shadowDir;
 
-            // What was loaded from this copy, by assembly name: asked again, the same one is given.
             public Dictionary<string, Assembly> Loaded { get; } = new Dictionary<string, Assembly>(StringComparer.OrdinalIgnoreCase);
         }
 
-        // A DLL loaded from bytes has no folder, so .NET cannot find the DLLs next to it: another project of the
-        // solution, a NuGet package. They are looked for in the copy of its folder and loaded from bytes as well. Asked
-        // last: Revit's folder, DevKit's copies (App's handler) and other add-ins come first, as before. Only a DLL
-        // Add-in Explorer loaded, or one of its siblings, is answered.
-        // .NET Framework asks for a name and version only once: a sibling rebuilt with the same version is not asked
-        // for again, and the first copy stays until Revit restarts. A run after such a rebuild says so instead of
-        // running the old code unseen. A new version is another assembly to .NET, asked for and loaded afresh.
+        // A DLL loaded from bytes has no folder, so .NET can't find its siblings. Look in the copy of its folder
+        // A DLL loaded from bytes has no folder, so .NET can't find its siblings: load them from the copy of its folder.
+        // .NET Framework asks for a name/version once, so a sibling rebuilt with the same version stays old until restart.
         private static class Siblings
         {
             private static readonly ConditionalWeakTable<Assembly, SiblingFolder> Folders = new ConditionalWeakTable<Assembly, SiblingFolder>();
 
-            // The siblings loaded so far: the DLL each came from and how it was then.
             private static readonly Dictionary<string, FileStamp> Taken = new Dictionary<string, FileStamp>(StringComparer.OrdinalIgnoreCase);
             private static bool _subscribed;
 
@@ -199,7 +190,6 @@ namespace RevitDevKit.Core.Compiler
                 }
             }
 
-            // Before every run: the DLL run may be the cached one, rebuilt siblings or not.
             public static void WarnAboutRebuilt()
             {
                 lock (Sync)
@@ -210,7 +200,7 @@ namespace RevitDevKit.Core.Compiler
                         var file = new FileInfo(taken.Path);
                         if (!file.Exists || taken.Matches(file)) continue;
 
-                        // Told once for each build; the version stays the loaded copy's until a new version is loaded.
+                        // Once per build.
                         Taken[name] = new FileStamp(taken.Path, file) { Version = taken.Version };
                         if (VersionOf(file.FullName) != taken.Version) continue;
 
@@ -232,7 +222,7 @@ namespace RevitDevKit.Core.Compiler
 
                 public string Path { get; } = path;
 
-                // The version of the copy loaded, not of later builds: a rebuild with it keeps the loaded copy.
+                // The loaded copy's version, a rebuild with the same version keeps it.
                 public Version Version { get; set; } = VersionOf(file.FullName);
 
                 public bool Matches(FileInfo other) => other.LastWriteTimeUtc == _writeTime && other.Length == _length;
@@ -302,8 +292,7 @@ namespace RevitDevKit.Core.Compiler
         public string DisplayName => System.IO.Path.GetFileName(OriginalPath);
     }
 
-    // Reloads a DLL only when the file on disk changed. On .NET Framework assemblies cannot be
-    // unloaded, so reusing an unchanged one avoids leaking a copy into memory on every run.
+    // Assemblies can't be unloaded on .NET Framework, so reuse an unchanged one instead of leaking a copy per run.
     public static class CachedAssemblyLoader
     {
         private static readonly Dictionary<string, Entry> Cache =

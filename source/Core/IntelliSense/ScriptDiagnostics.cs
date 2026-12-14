@@ -8,7 +8,7 @@ using System.Threading;
 
 namespace RevitDevKit.Core.IntelliSense
 {
-    // An error or a warning in the script as it is being typed, in the script's own lines and columns (from 0).
+    // In the script's own lines and columns (from 0).
     public sealed class ScriptDiagnostic
     {
         public int StartLine { get; set; }
@@ -20,9 +20,7 @@ namespace RevitDevKit.Core.IntelliSense
         public string Message { get; set; }
     }
 
-    // What the compiler would say about the script, without building it: the editor underlines it while the user types.
-    // The script is prepared and bound exactly as for a run (ScriptSource, the completion's references), so the
-    // editor shows the same errors a run would.
+    // Compiler diagnostics without building. Prepared exactly like a run, so the errors match.
     public static class ScriptDiagnostics
     {
         public static List<ScriptDiagnostic> Get(string userCode, CancellationToken token)
@@ -39,7 +37,7 @@ namespace RevitDevKit.Core.IntelliSense
                 if (d.Severity != DiagnosticSeverity.Error && d.Severity != DiagnosticSeverity.Warning) continue;
                 if (!d.Location.IsInSource || d.Location.SourceTree != tree) continue;
 
-                // The wrapper's lines (usings, the class around a fragment) are not the user's: only what falls in theirs.
+                // Skip the wrapper's lines (usings, the class around a fragment).
                 var span = d.Location.GetLineSpan();
                 var startLine = span.StartLinePosition.Line - prepared.LineOffset;
                 var endLine = span.EndLinePosition.Line - prepared.LineOffset;
@@ -58,7 +56,7 @@ namespace RevitDevKit.Core.IntelliSense
                 });
             }
 
-            // Errors over warnings where both lie in one place; the first ones the compiler reports first.
+            // Errors over warnings at the same spot.
             return result.OrderByDescending(r => r.IsError).ThenBy(r => r.StartLine).ThenBy(r => r.StartColumn).ToList();
         }
     }

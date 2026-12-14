@@ -5,8 +5,7 @@ using System.Windows.Interop;
 
 namespace RevitDevKit.UI.Shared
 {
-    // Windows' own folder dialog, the one Explorer shows, with the address bar and favourites: WinForms'
-    // FolderBrowserDialog on .NET Framework is the old tree. Returns null if cancelled.
+    // WinForms FolderBrowserDialog on .NET Framework is the old tree view.
     internal static class FolderPicker
     {
         public static string Pick(Window owner, string title, string startFolder)
@@ -50,7 +49,7 @@ namespace RevitDevKit.UI.Shared
         [ComImport, Guid("DC1C5A9C-E88A-4dde-A5A1-60F82A20AEF7")]
         private class FileOpenDialogCom { }
 
-        // IModalWindow and IFileDialog, in vtable order; only the methods used here have proper signatures.
+        // Vtable order matters; only the methods we call have real signatures.
         [ComImport, Guid("d57c7288-d4ad-4768-be02-9d969532d960"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
         private interface IFileOpenDialog
         {

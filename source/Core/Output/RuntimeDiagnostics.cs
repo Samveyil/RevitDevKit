@@ -60,7 +60,7 @@ namespace RevitDevKit.Core.Output
                 }
                 catch
                 {
-                    // some assemblies cannot report their name or location
+                    // some assemblies can't report their name or location
                 }
             }
 

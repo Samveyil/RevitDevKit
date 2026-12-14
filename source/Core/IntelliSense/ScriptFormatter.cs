@@ -8,12 +8,10 @@ using System.Threading;
 
 namespace RevitDevKit.Core.IntelliSense
 {
-    // Script Editor's Format Document (Ctrl+K, D) and Format Selection (Ctrl+K, F): Roslyn's own formatter, the one
-    // Visual Studio uses, with its default C# style. A script without a class is parsed as C# script, which takes
-    // statements, #r and using lines at the top level as they are.
+    // Roslyn's formatter (the one VS uses) with the default C# style. Class-less scripts are parsed as C# script.
     public static class ScriptFormatter
     {
-        // The formatter's services come from MEF: put together once, on first use, which takes about a second.
+        // MEF composition, about a second on first use.
         private static AdhocWorkspace _workspace;
         private static readonly object Sync = new object();
 
@@ -25,8 +23,7 @@ namespace RevitDevKit.Core.IntelliSense
             }
         }
 
-        // The changes that format the code, or the lines of [start, start + length) in it; to be applied from the last.
-        // Edits rather than the new text: the caret, the selection and the undo stay where they belong.
+        // Returned in reverse order. Edits, not new text, so caret, selection and undo stay put.
         public static IList<TextChange> Changes(string code, int start, int length, string newLine, int indentSize, CancellationToken token = default)
         {
             ResolverOrder.PutDevKitFirst();
@@ -49,7 +46,7 @@ namespace RevitDevKit.Core.IntelliSense
                 .ToList();
         }
 
-        // On a thread of its own while the editor opens, so the first Ctrl+K, D does not wait for MEF.
+        // Warm up on a background thread so the first Ctrl+K, D doesn't wait.
         public static void Warm() => Changes("var a=1;", 0, 0, "\n", 4);
     }
 }

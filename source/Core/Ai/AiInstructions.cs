@@ -18,24 +18,18 @@ using RevitDevKit.Localization;
 
 namespace RevitDevKit.Core.Ai
 {
-    // Instructions for an AI chat (ChatGPT, Claude, Copilot...) on how to write scripts for Script Editor: pasted at the
-    // start of a chat, they keep the AI from writing an IExternalCommand and make it use what Script Editor offers.
-    // Built from the add-in itself, so they follow it: the members of ScriptBase with their docs, the loaded
-    // BIMPlugins.ExtStorage, the usings scripts get, the Revit version and whether Автотранзакция is on.
-    // In English, which costs fewer tokens than Russian; the AI is asked to answer in the user's language.
-    // The standard text names the ExtStorage methods and gives the signatures of the common ones; the detailed one
-    // gives every ExtStorage member with its signature and description, about three times the tokens.
+    // English to save tokens; the AI is asked to answer in the user's language.
     public static class AiInstructions
     {
         private const string ExtStorageRepository = "https://github.com/Samveyil/BIMPlugins.ExtStorage";
 
-        // The instructions are English in every language, but name the option as the user sees it, in Russian with a gloss.
+        // Named as the user sees it in the UI.
         private static string AutoTransactionName => Language.IsRussian
             ? ScriptEditorStrings.AutoTransaction + " (auto transaction)"
             : ScriptEditorStrings.AutoTransaction;
         private const string ExtStoragePackage = "https://www.nuget.org/packages/BIMPlugins.ExtStorage";
 
-        // The ExtStorage methods the standard text gives with signatures: those scripts need most, whose parameters an AI guesses wrong.
+        // Given with signatures: most used, and AI guesses their parameters wrong.
         private static readonly HashSet<string> KeyMethods = new HashSet<string>
         {
             "ToPoint", "ToLine", "ToParameter", "GetValue", "SetValue", "ToElement", "ToElementType",
@@ -145,7 +139,6 @@ namespace RevitDevKit.Core.Ai
             return text.ToString();
         }
 
-        // The instructions, then the script of the tab and what went wrong in its last run, to ask the AI to fix or change it.
         public static string BuildWithScript(bool autoTransaction, string title, string code, IEnumerable<string> problems, bool detailed = false)
         {
             var text = new StringBuilder(Build(autoTransaction, detailed));
@@ -187,11 +180,10 @@ namespace RevitDevKit.Core.Ai
             }
         }
 
-        // Apart, so that without Revit API the failure to compile it is caught above, not thrown at the caller.
+        // Separate method so a missing Revit API fails above, not at the caller.
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static string ReadRevitVersion() => RevitAPI.Application.VersionNumber;
 
-        // " 0.7.0": the version of the loaded package, without the Revit year and the commit hash.
         private static string ExtStorageVersion()
         {
             try
@@ -201,7 +193,7 @@ namespace RevitDevKit.Core.Ai
                               ?? assembly.GetName().Version.ToString();
                 version = version.Split('+')[0];
 
-                // 2024.7.0 -> 0.7.0: the packages are built per Revit version with the year as the major number.
+                // Packages use the Revit year as the major version: 2024.7.0 -> 0.7.0.
                 var parts = version.Split('.');
                 if (parts.Length >= 3 && parts[0].Length == 4)
                     version = "0." + string.Join(".", parts.Skip(1));
@@ -214,7 +206,7 @@ namespace RevitDevKit.Core.Ai
             }
         }
 
-        // "`System`, `System.Linq`, ..., all `BIMPlugins.ExtStorage` namespaces": DevKit's own are left out, as scripts use them through ScriptBase.
+        // DevKit's own namespaces are left out, scripts use them through ScriptBase.
         private static string Usings()
         {
             var all = ScriptSource.DefaultUsings.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries)
@@ -230,7 +222,7 @@ namespace RevitDevKit.Core.Ai
                 : "");
         }
 
-        // The references scripts compile against, with the docs the editor's tooltips use; null if they cannot be built.
+        // null if it can't be built.
         private static CSharpCompilation Compilation()
         {
             try
@@ -255,7 +247,7 @@ namespace RevitDevKit.Core.Ai
             propertyStyle: SymbolDisplayPropertyStyle.NameOnly,
             miscellaneousOptions: SymbolDisplayMiscellaneousOptions.UseSpecialTypes | SymbolDisplayMiscellaneousOptions.EscapeKeywordIdentifiers);
 
-        // With the class name, for static members called as FileMethods.Something(...).
+        // For static members called as FileMethods.Something(...).
         private static readonly SymbolDisplayFormat StaticSignature =
             Signature.AddMemberOptions(SymbolDisplayMemberOptions.IncludeContainingType);
 
@@ -266,8 +258,7 @@ namespace RevitDevKit.Core.Ai
 
         private static readonly Regex SelectedByIndex = new Regex(@"^S\d$", RegexOptions.Compiled);
 
-        // "- `void Show(object geometry, Color color, string label = null)` — Draws geometry over the model ...", from the same docs
-        // as the editor's tooltips. Overloads share a line, as do the colors and S0, S1, S2.
+        // Overloads share a line, so do the colours and S0, S1, S2.
         private static IEnumerable<string> ScriptBaseMembers(CSharpCompilation compilation)
         {
             var lines = new List<string>();
@@ -304,8 +295,7 @@ namespace RevitDevKit.Core.Ai
             return lines;
         }
 
-        // "- `IList<T> All<T>` where T : Element: `()`, `(ElementId viewId)` — Returns ...": overloads that differ only in parameters share
-        // the return type; others (Tx and Tx<TResult>) are given in full.
+        // Overloads differing only in parameters share the return type.
         private static string Overloads(IList<IMethodSymbol> overloads)
         {
             if (overloads.Count == 1)
@@ -320,8 +310,6 @@ namespace RevitDevKit.Core.Ai
             return text + (summary.IsNullOrEmpty() ? "" : " — " + summary);
         }
 
-        // The loaded BIMPlugins.ExtStorage in short: the names of its extensions by the type they extend, the signatures
-        // of the common ones, its helpers, classes and enums.
         private static IEnumerable<string> ExtStorageStandard(CSharpCompilation compilation)
         {
             var lines = new List<string>();
@@ -371,7 +359,6 @@ namespace RevitDevKit.Core.Ai
             return lines;
         }
 
-        // The loaded BIMPlugins.ExtStorage in full: every member with its signature and description.
         private static IEnumerable<string> ExtStorageDetailed(CSharpCompilation compilation)
         {
             var lines = new List<string>();
@@ -455,8 +442,6 @@ namespace RevitDevKit.Core.Ai
             public List<INamedTypeSymbol> Enums;
         }
 
-        // The public API of the loaded BIMPlugins.ExtStorage, as scripts compile against it: its extension methods
-        // by the type they extend, the other static members, its classes and interfaces, its enums.
         private static ExtStorageApi ExtStorage(CSharpCompilation compilation)
         {
             var anchor = compilation?.GetTypeByMetadataName(typeof(RevitAPI).FullName);
@@ -486,14 +471,13 @@ namespace RevitDevKit.Core.Ai
             };
         }
 
-        // "- `XYZ ToPoint(this Element element, LocationType type = LocationType.Origin)` — Returns ..."
         private static string Line(ISymbol member, SymbolDisplayFormat format, string prefix = "")
         {
             var summary = SymbolDocumentation.Summary(member, CancellationToken.None);
             return "- `" + prefix + Display(member, format) + "`" + (summary.IsNullOrEmpty() ? "" : " — " + summary);
         }
 
-        // Roslyn writes the default of an enum parameter as its number (= -2000151); the AI needs BuiltInCategory.OST_GenericModel.
+        // Roslyn writes enum defaults as numbers (= -2000151), the AI needs BuiltInCategory.OST_GenericModel.
         private static string Display(ISymbol member, SymbolDisplayFormat format)
         {
             if (!(member is IMethodSymbol method))
@@ -502,7 +486,6 @@ namespace RevitDevKit.Core.Ai
             return Head(method, format) + "(" + Parameters(method) + ")" + Constraints(method);
         }
 
-        // "IList<T> All<T>", "NaturalComparer" for a constructor.
         private static string Head(IMethodSymbol method, SymbolDisplayFormat format) =>
             method.MethodKind == MethodKind.Constructor
                 ? method.ContainingType.Name
@@ -540,7 +523,7 @@ namespace RevitDevKit.Core.Ai
             member.DeclaredAccessibility == Accessibility.Public && !member.IsImplicitlyDeclared &&
             member.GetAttributes().All(a => a.AttributeClass?.Name != nameof(ObsoleteAttribute));
 
-        // The heading an extension goes under: its receiver type, or the constraint of a generic one (this T where T : Element).
+        // Receiver type, or the constraint of a generic one (this T where T : Element).
         private static string Extended(ITypeSymbol type)
         {
             if (type is ITypeParameterSymbol parameter)

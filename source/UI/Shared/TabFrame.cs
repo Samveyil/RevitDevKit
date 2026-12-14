@@ -5,8 +5,7 @@ using System.Windows.Media;
 
 namespace RevitDevKit.UI.Shared
 {
-    // Draws the selected tab and the editor frame as a single outline, so the rounded
-    // corners and the concave joints match exactly. With Fill it also paints the selected tab along that outline.
+    // Selected tab and editor frame as one outline, so corners and joints match.
     public sealed class TabFrame : FrameworkElement
     {
         public static readonly DependencyProperty StrokeProperty = DependencyProperty.Register(
@@ -23,7 +22,7 @@ namespace RevitDevKit.UI.Shared
             set => SetValue(StrokeProperty, value);
         }
 
-        // The selected tab's background. A frame with a Fill and no Stroke goes under the tabs, one with a Stroke over them.
+        // With Fill and no Stroke it goes under the tabs, with a Stroke over them.
         public static readonly DependencyProperty FillProperty = DependencyProperty.Register(
             nameof(Fill), typeof(Brush), typeof(TabFrame),
             new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
@@ -98,8 +97,7 @@ namespace RevitDevKit.UI.Shared
             if (!leftFlare) tabLeft = left;
             if (!rightFlare) tabRight = right;
 
-            // The selected tab's background: the same corners as its outline, down through the frame's line, so no light
-            // pixels are left between the fill and the stroke.
+            // Down through the frame line so no light pixels show between fill and stroke.
             if (Fill != null)
             {
                 var tabShape = new StreamGeometry();

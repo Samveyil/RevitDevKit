@@ -39,7 +39,6 @@ namespace RevitDevKit.UI.DllRunner
         partial void OnApplicationTypesChanged(IReadOnlyList<string> value) => OnPropertyChanged(nameof(ApplicationsText));
     }
 
-    // Fresh builds of add-ins whose ribbon is shown on top of the one Revit loaded from .addin.
     public sealed partial class AppListVM : ObservableObject
     {
         private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
@@ -147,7 +146,7 @@ namespace RevitDevKit.UI.DllRunner
             Process.Start("explorer.exe", "/select,\"" + node.FilePath + "\"");
         }
 
-        // OnStartup of the add-in and every ribbon change need a Revit API context.
+        // Needs API context.
         private void Enqueue(AppNodeVM node, string title, Action action)
         {
             IsBusy = true;
@@ -180,7 +179,7 @@ namespace RevitDevKit.UI.DllRunner
         private static bool SamePath(string a, string b) =>
             string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
 
-        // Format: DLL path at line start, its IExternalApplication type names below, indented.
+        // DLL path at line start, its IExternalApplication types indented below.
         private static string StorePath => Path.Combine(App.DataDirectory, "applications.txt");
 
         private void Save()

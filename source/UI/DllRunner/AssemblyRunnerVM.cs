@@ -22,7 +22,6 @@ namespace RevitDevKit.UI.DllRunner
     {
         private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
 
-
         [ObservableProperty] private string _searchText = string.Empty;
         [ObservableProperty] private bool _isNothingFound;
 
@@ -55,7 +54,6 @@ namespace RevitDevKit.UI.DllRunner
         public const int AssembliesTab = 3;
         public const int DependenciesTab = 4;
 
-        // The toolbar and hotkeys follow the open tab.
         [ObservableProperty] private int _selectedTabIndex;
 
         public event EventHandler CloseRequested;
@@ -64,9 +62,7 @@ namespace RevitDevKit.UI.DllRunner
 
         partial void OnSearchTextChanged(string value) => ApplySearch();
 
-        // The .addin files are read again whenever the tab is opened: they may have changed outside DevKit.
-        // Dependencies are checked on the first opening only: reading every DLL takes a while, F5 checks again.
-        // The loaded assemblies are listed again on every opening: it is quick, and more get loaded all the time.
+        // .addin files may change outside DevKit; dependencies are slow, so first opening only (F5 rechecks).
         partial void OnSelectedTabIndexChanged(int value) => OnTabShown();
 
         public void OnWindowOpened() => OnTabShown();
@@ -86,7 +82,7 @@ namespace RevitDevKit.UI.DllRunner
             : SelectedTabIndex == AssembliesTab ? assemblies
             : commands;
 
-        // Ctrl+F5: only commands run under a debugger.
+        // Ctrl+F5: commands only.
         [RelayCommand]
         private void DebugHotkey() => Execute(ForTab(RunWithDebuggerCommand, null, null, null, null));
 
@@ -105,7 +101,6 @@ namespace RevitDevKit.UI.DllRunner
             if (command != null && command.CanExecute(null)) command.Execute(null);
         }
 
-        // The DLL given (from its context menu), else the selected one, or the one the selected command is in.
         private AssemblyNodeVM TargetAssembly(AssemblyNodeVM node) => node ?? SelectedNode as AssemblyNodeVM ?? (SelectedNode as TargetNodeVM)?.Owner;
 
         [RelayCommand]
@@ -209,7 +204,6 @@ namespace RevitDevKit.UI.DllRunner
             }
         }
 
-        // Expansion state to restore when the search box is cleared.
         private Dictionary<AssemblyTreeNodeVM, bool> _expandedBeforeSearch;
 
         private IEnumerable<AssemblyTreeNodeVM> ExpandableNodes() =>
@@ -245,14 +239,14 @@ namespace RevitDevKit.UI.DllRunner
 
         private bool CanRun(TargetNodeVM node) => (node ?? SelectedNode as TargetNodeVM) != null && !IsRunning;
 
-        // The DLL's symbols load with its copy, so breakpoints set in the project in Visual Studio bind.
+        // Symbols load with the copy, so breakpoints in VS bind.
         [RelayCommand(CanExecute = nameof(CanRun))]
         private void RunWithDebugger(TargetNodeVM node)
         {
             node ??= SelectedNode as TargetNodeVM;
             if (node == null) return;
 
-            // Without a debugger nothing runs: the user has been told to open Visual Studio.
+            // No debugger, no run: the user was told to open Visual Studio.
             if (!DebugLaunch.TryAttach(node.Owner.FilePath)) return;
 
             ConsoleOutput.Info(string.Format(ExplorerStrings.BreakpointsWillHit, node.Owner.DisplayName));
@@ -260,8 +254,7 @@ namespace RevitDevKit.UI.DllRunner
         }
 
         [RelayCommand(CanExecute = nameof(CanRun))]
-        // Always resolves the command from the DLL on disk, so a rebuilt class with the same
-        // name runs without refreshing the list.
+        // Resolved from disk every time, so a rebuilt class runs without refreshing the list.
         private void Run(TargetNodeVM node)
         {
             node ??= SelectedNode as TargetNodeVM;
@@ -302,12 +295,11 @@ namespace RevitDevKit.UI.DllRunner
                 HideWarnings = ConsoleOptions.HideWarnings,
                 Body = () =>
                 {
-                    // Repeat Last repeats this request, and the DLL may have been rebuilt since.
+                    // Repeat Last repeats this, and the DLL may be rebuilt since.
                     var current = Resolve(path, typeName) ?? throw new InvalidOperationException(missing);
                     return current.Invoke();
                 },
-                // The window closes on run, so the console pane opens instead when the run calls for it: an exception
-                // or Revit's warnings by default (ConsoleOptions.OpenPane). Showing the pane needs the API context Reported runs in.
+                // The window closes on run, so open the console pane when needed. Needs the API context Reported runs in.
                 Reported = report =>
                 {
                     if (ConsoleOptions.ShouldOpenPane(report.Failed, report.HasProblems, report.HasOutput))
@@ -329,15 +321,14 @@ namespace RevitDevKit.UI.DllRunner
             }
         }
 
-        // A run that fails before it starts writes its error from this window, so the pane opens as for a failed run,
-        // whatever ConsoleOptions.OpenPane says. Showing it needs an API context, which this window's clicks lack.
+        // Fails before starting: open the pane as for a failed run. Our clicks have no API context, hence Post.
         private static void ShowConsolePane() => RevitTaskRunner.Post(ConsolePane.TryShow);
 
         private static RunTarget Resolve(string path, string typeName) =>
             EntryPointResolver.FindAll(CachedAssemblyLoader.Load(path).Assembly, includeMethods: false)
                 .FirstOrDefault(t => t.TypeName == typeName);
 
-        // Format: DLL path at line start, its command type names below, indented.
+        // DLL path at line start, its command types indented below.
         private static string StorePath => Path.Combine(App.DataDirectory, "assemblies.txt");
 
         private void Save()

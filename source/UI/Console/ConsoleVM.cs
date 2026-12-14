@@ -7,8 +7,7 @@ using RevitDevKit.Localization;
 
 namespace RevitDevKit.UI.Console
 {
-    // A console's view model. Its options are ConsoleOptions, the same for every console: a change in one shows in
-    // the others at once.
+    // Options live in ConsoleOptions, shared by all consoles.
     public partial class ConsoleVM : ObservableObject
     {
         public ConsoleVM()
@@ -31,8 +30,6 @@ namespace RevitDevKit.UI.Console
             };
         }
 
-        // When a run from Add-in Explorer or Repeat Last opens the console pane: one radio button each, and the
-        // choice shown on the menu's button.
         public bool IsOpenOnProblems { get => Is(ConsolePaneOpening.OnProblems); set => Pick(ConsolePaneOpening.OnProblems, value); }
         public bool IsOpenOnOutput { get => Is(ConsolePaneOpening.OnOutput); set => Pick(ConsolePaneOpening.OnOutput, value); }
         public bool IsOpenAlways { get => Is(ConsolePaneOpening.Always); set => Pick(ConsolePaneOpening.Always, value); }
@@ -52,7 +49,7 @@ namespace RevitDevKit.UI.Console
             }
         }
 
-        // The bell on the menu's button: with "!" on problems, ringing on any output, plain always, crossed out never.
+        // Bell icon: "!" on problems, ringing on any output, plain always, crossed out never.
         public MaterialDesignThemes.Wpf.PackIconKind OpenPaneIcon
         {
             get
@@ -76,12 +73,10 @@ namespace RevitDevKit.UI.Console
             if (value) ConsoleOptions.OpenPane = opening;
         }
 
-        // What runs from Script Editor and Add-in Explorer do with the console.
         public bool IsClearOnRun { get => ConsoleOptions.ClearOnRun; set => ConsoleOptions.ClearOnRun = value; }
         public bool IsClearShownOnRun { get => ConsoleOptions.ClearShownOnRun; set => ConsoleOptions.ClearShownOnRun = value; }
         public bool IsHideWarnings { get => ConsoleOptions.HideWarnings; set => ConsoleOptions.HideWarnings = value; }
 
-        // How the console shows its output.
         public bool IsAutoScroll { get => ConsoleOptions.AutoScroll; set => ConsoleOptions.AutoScroll = value; }
         public bool IsTimestamps { get => ConsoleOptions.Timestamps; set => ConsoleOptions.Timestamps = value; }
         public bool IsShowDebug { get => ConsoleOptions.ShowDebug; set => ConsoleOptions.ShowDebug = value; }
@@ -91,7 +86,6 @@ namespace RevitDevKit.UI.Console
         [RelayCommand]
         private void Clear() => ConsoleOutput.Clear();
 
-        // Takes away what scripts drew with Show(...) and add-ins with Debug.WriteLine(geometry).
         [RelayCommand]
         private void ClearShown()
         {

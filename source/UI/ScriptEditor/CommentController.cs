@@ -15,10 +15,7 @@ namespace RevitDevKit.UI.ScriptEditor
         Toggle
     }
 
-    // Comments as in Visual Studio: Ctrl+K, Ctrl+C comments, Ctrl+K, Ctrl+U uncomments, Ctrl+/ toggles.
-    // The same Ctrl+K chord formats: Ctrl+K, Ctrl+D the document, Ctrl+K, Ctrl+F the selected lines (CodeFormatting).
-    // Whole lines get "// " at the indentation of the least indented of them; a part of one line is wrapped
-    // in /* */. Each command is one undo step, and the selection stays on the same text.
+    // Ctrl+K,C / Ctrl+K,U / Ctrl+/, and Ctrl+K,D / Ctrl+K,F for formatting.
     internal sealed class CommentController
     {
         private const string LineComment = "//";
@@ -28,7 +25,7 @@ namespace RevitDevKit.UI.ScriptEditor
         private readonly TextEditor _editor;
         private bool _chord;
 
-        // Ctrl+D alone duplicates a line (EditorFactory): after Ctrl+K it formats instead.
+        // Ctrl+D alone duplicates a line, after Ctrl+K it formats.
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TextEditor, CommentController> Controllers =
             new System.Runtime.CompilerServices.ConditionalWeakTable<TextEditor, CommentController>();
 
@@ -56,7 +53,7 @@ namespace RevitDevKit.UI.ScriptEditor
                 if (IsModifier(key))
                     return;
 
-                // The second key of the chord: anything else ends it and does what it does by itself.
+                // Any other key ends the chord and does its own thing.
                 _chord = false;
                 if (control && key == Key.C)
                     Run(CommentAction.Comment, e);
@@ -77,14 +74,14 @@ namespace RevitDevKit.UI.ScriptEditor
                 _chord = true;
                 e.Handled = true;
             }
-            // The '/' key, whatever the layout types on it, and '/' on the numpad.
+            // '/' on any layout, and on the numpad.
             else if (key == Key.Oem2 || key == Key.Divide)
             {
                 Run(CommentAction.Toggle, e);
             }
         }
 
-        // Ctrl+K, Ctrl+F without a selection formats the document, as there is nothing else to take.
+        // Nothing selected: format the document.
         private void Format(KeyEventArgs e, bool selection)
         {
             e.Handled = true;
@@ -124,12 +121,10 @@ namespace RevitDevKit.UI.ScriptEditor
             Lines(editor, action);
         }
 
-        // A selection inside one line that leaves some of the line's text out.
         private static bool IsPartOfLine(TextDocument document, DocumentLine line, int start, int end) =>
             document.GetText(start, end - start).Trim() != document.GetText(line.Offset, line.Length).Trim();
 
-        // /* */ around the selection, without the spaces at its ends, or off it. False when the lines way fits better:
-        // uncommenting a selection that is no block, or commenting one that has a "*/" of its own.
+        // false when line comments fit better: uncommenting a non-block, or commenting something with its own "*/".
         private static bool Block(TextEditor editor, int start, int end, CommentAction action)
         {
             var document = editor.Document;
@@ -177,7 +172,7 @@ namespace RevitDevKit.UI.ScriptEditor
             var selection = area.Selection;
             var box = selection is RectangleSelection;
 
-            // A box is checked first: one of zero width (carets on several lines) is empty too.
+            // Check for a box first: a zero-width one is empty too.
             int first, last;
             if (box)
             {
@@ -194,7 +189,7 @@ namespace RevitDevKit.UI.ScriptEditor
                 var end = start + editor.SelectionLength;
                 first = document.GetLineByOffset(start).LineNumber;
                 var endLine = document.GetLineByOffset(end);
-                // A selection of whole lines ends at the start of the next one, which it does not take.
+                // Whole-line selection ends at the start of the next line, which it doesn't take.
                 last = end == endLine.Offset && endLine.LineNumber > first ? endLine.LineNumber - 1 : endLine.LineNumber;
             }
 
@@ -208,7 +203,6 @@ namespace RevitDevKit.UI.ScriptEditor
             var uncomment = action == CommentAction.Uncomment ||
                             action == CommentAction.Toggle && lines.All(l => IsCommented(document, l));
 
-            // Where the selection and the caret are, as line and column, moved with the text of their line below.
             var startPosition = Position(document, editor.SelectionStart);
             var endPosition = Position(document, editor.SelectionStart + editor.SelectionLength);
             var caretPosition = Position(document, area.Caret.Offset);
@@ -248,7 +242,7 @@ namespace RevitDevKit.UI.ScriptEditor
 
             if (box)
             {
-                // The box would cut through the comments; the lines it covered stay selected instead.
+                // A box would cut through the comments, so select the lines instead.
                 var from = document.GetLineByNumber(first).Offset;
                 editor.Select(from, document.GetLineByNumber(last).EndOffset - from);
             }
@@ -286,8 +280,7 @@ namespace RevitDevKit.UI.ScriptEditor
             return Tuple.Create(line.LineNumber, offset - line.Offset);
         }
 
-        // The new offset of a point whose line was edited. The start of a selection right at the inserted comment
-        // takes it in, the end and the caret stay after it.
+        // A selection starting right at the inserted comment takes it in; the end and the caret stay after it.
         private static int Offset(TextDocument document, Tuple<int, int> position, Dictionary<int, Edit> edits, bool after)
         {
             var line = document.GetLineByNumber(position.Item1);

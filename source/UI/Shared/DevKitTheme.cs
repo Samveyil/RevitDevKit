@@ -10,18 +10,13 @@ using System.Windows.Media;
 
 namespace RevitDevKit.UI.Shared
 {
-    // Light or dark for every DevKit window, as settings.json says: "auto" follows Revit's theme, which can be dark from
-    // Revit 2024 on, and changes with it while the windows are open. Each window calls Attach once: MaterialDesign's
-    // BIMPluginsTheme of its Theme.xaml takes the theme, and DevKit's own brushes go into the window's resources under
-    // the keys below, so XAML takes them as DynamicResource. Code that draws by itself (the editor, the console's output)
-    // reads IsDark or the brushes, and Track re-applies it on a change.
+    // Brushes go into each window's resources, so XAML must use DynamicResource.
     public static class DevKitTheme
     {
         public const string Auto = "auto";
         public const string Light = "light";
         public const string Dark = "dark";
 
-        // Window background and text: white and black as before in the light theme, Revit's dark gray in the dark one.
         public const string WindowBackgroundKey = "DevKit.WindowBackgroundBrush";
         public const string TextKey = "DevKit.TextBrush";
         public const string IconKey = "IconBrush";
@@ -43,7 +38,6 @@ namespace RevitDevKit.UI.Shared
         public const string ToolTipTextKey = "DevKit.ToolTipTextBrush";
         public const string SecondaryTextKey = "DevKit.SecondaryTextBrush";
 
-        // Light, then dark.
         private static readonly Dictionary<string, (Color Light, Color Dark)> Palette = new Dictionary<string, (Color, Color)>
         {
             [WindowBackgroundKey] = (Rgb(0xFFFFFF), Rgb(0x1F2329)),
@@ -63,24 +57,21 @@ namespace RevitDevKit.UI.Shared
             [RowPressedKey] = (Argb(0x26000000), Argb(0x33FFFFFF)),
             [EditorBackgroundKey] = (Rgb(0xFFFFFF), Rgb(0x1A1D22)),
             [EditorTextKey] = (Rgb(0x000000), Rgb(0xDCDCDC)),
-            // Light: MaterialDesign's own; dark: a gray a step above the popups', with the windows' text.
+            // Dark: a step above the popups' gray.
             [ToolTipBackgroundKey] = (Rgb(0x757575), Rgb(0x464C55)),
             [ToolTipTextKey] = (Rgb(0xFFFFFF), Rgb(0xE3E3E3)),
-            // Details, hints and numbers: Gray as before in the light theme, lighter on the dark one, where Gray is hard
-            // to read at 11 px.
+            // Gray is hard to read at 11 px on dark.
             [SecondaryTextKey] = (Rgb(0x808080), Rgb(0x9DA3AB))
         };
 
         private static bool _revitDark;
         private static bool _announcedRevitDark;
 
-        // The windows' theme, as the settings menu says.
         public static bool IsDark { get; private set; }
 
-        // Revit's own theme, which the console pane always has: docked among Revit's panels, it looks like them.
+        // The console pane always follows Revit, it's docked among Revit's panels.
         public static bool IsRevitDark => _revitDark;
 
-        // Raised on the UI thread when the windows' theme or Revit's changes while Revit runs.
         public static event Action Changed;
 
         public static void Initialize(UIControlledApplication application)
@@ -115,15 +106,14 @@ namespace RevitDevKit.UI.Shared
             }
             catch
             {
-                return false; // the theme is cosmetic: light when Revit cannot tell
+                return false;
             }
         }
 #endif
 
-        // After DevKitSettings.ThemeSetting changes: the windows take it at once.
         public static void Refresh() => Update();
 
-        // An unknown value in settings.json counts as "auto".
+        // Unknown value counts as "auto".
         private static void Update()
         {
             var setting = DevKitSettings.ThemeSetting;
@@ -135,8 +125,7 @@ namespace RevitDevKit.UI.Shared
             Events.RaiseEach(Changed, Localization.CoreStrings.ThemeChangeFailed);
         }
 
-        // The window's or the page's theme, now and after every change until it closes. followRevit: Revit's theme
-        // whatever the settings say, for the console pane.
+        // followRevit: ignore settings, for the console pane.
         public static void Attach(FrameworkElement root, bool followRevit = false)
         {
             Apply(root.Resources, followRevit ? IsRevitDark : IsDark);
@@ -149,8 +138,7 @@ namespace RevitDevKit.UI.Shared
             }, applyNow: false);
         }
 
-        // apply runs on Loaded and on every theme change while the element is loaded: an element that leaves the tree
-        // (a closed tab, a closed window) no longer holds on to the static event.
+        // Hooked on Loaded/Unloaded so closed tabs and windows don't stay on the static event.
         public static void Track(FrameworkElement element, Action apply, bool applyNow = true)
         {
             var subscribed = false;
@@ -180,9 +168,7 @@ namespace RevitDevKit.UI.Shared
                 apply();
                 Subscribe();
             };
-            // Not at once: an element moved to another window (the editor of a tab, when the window opens again in another
-            // language) may hear Unloaded from the old window after Loaded in the new one, and would stop following the
-            // theme while shown. Once the moves are done, it leaves only if it is still out of every window.
+            // Deferred: an element moved to another window may get Unloaded from the old one after Loaded in the new one.
             element.Unloaded += (s, e) => element.Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (!element.IsLoaded) Unsubscribe();
@@ -193,10 +179,7 @@ namespace RevitDevKit.UI.Shared
             if (element.IsLoaded) Subscribe();
         }
 
-        // For an element that moves between windows (the editor of a tab, kept for the tab's life and moved to the window
-        // that opens again in another language): it follows every change for as long as it lives, wherever it is, with no
-        // reliance on Loaded and Unloaded. The event holds it weakly, so a closed tab's editor is still collected;
-        // apply gets the element and must not capture it.
+        // For elements that move between windows. Held weakly; apply must not capture the element.
         public static void Follow<T>(T element, Action<T> apply) where T : FrameworkElement
         {
             var weak = new WeakReference<T>(element);
@@ -220,8 +203,7 @@ namespace RevitDevKit.UI.Shared
 
         public static Brush GetBrush(string key) => Frozen(IsDark ? Palette[key].Dark : Palette[key].Light);
 
-        // A window of its own that AvalonEdit opens over the editor (the completion list, the overloads), outside the
-        // editor window's resources: Windows' own colours, which the default styles of its controls use, are replaced.
+        // AvalonEdit's popups live outside the window's resources, so replace the system colours.
         public static void ApplyToPopup(Window popup)
         {
             if (!IsDark) return;

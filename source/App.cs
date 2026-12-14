@@ -43,14 +43,14 @@ namespace RevitDevKit
         {
             try
             {
-                // Fresh builds resolve their own dependencies first, so it is registered before ours.
+                // Must go before ours: fresh builds resolve their own dependencies.
                 RibbonPreview.Initialize(application);
                 AppDomain.CurrentDomain.AssemblyResolve += ResolveFromPluginFolder;
                 ResolverOrder.PutDevKitFirst();
 
                 ConsoleOutput.Install();
 
-                // Revit's language first, so that a problem with settings.json is told in it; then as the settings say.
+                // Revit's language first, so settings.json errors show in it.
                 var revitIsRussian = application.ControlledApplication.Language == Autodesk.Revit.ApplicationServices.LanguageType.Russian;
                 Language.Apply(revitIsRussian, Language.Auto);
                 DevKitSettings.Load();
@@ -90,24 +90,23 @@ namespace RevitDevKit
         {
             var panel = application.CreateOrSelectPanel(PanelName);
 
-            // The _light images; on Revit's dark ribbon BIMPlugins.UI takes the _dark ones, and swaps them when the theme changes.
+            // BIMPlugins.UI swaps to the _dark images on a dark ribbon.
             var pullBtn = panel.CreatePulldownButton(PanelName)
                 .SetLargeImage("DevKit_32_light.png")
                 .SetImage("DevKit_16_light.png")
                 .SetToolTip(RibbonStrings.PanelToolTip)
                 .SetLongDescription(RibbonStrings.PanelDescription);
 
-            // The buttons' names stay English in every language; their tooltips follow DevKit's language.
+            // Button names stay English, tooltips are localized.
             pullBtn.CreatePushButton<OpenScriptEditorCmd>("Script Editor")
                 .SetToolTip(RibbonStrings.ScriptEditorToolTip)
                 .SetLongDescription(RibbonStrings.ScriptEditorDescription);
 
-            // The button's internal name comes from its command class, so renaming the text keeps users' shortcuts.
+            // The internal name comes from the command class, so renaming the text keeps users' shortcuts.
             pullBtn.CreatePushButton<OpenAssemblyRunnerCmd, AlwaysAvailable>("Add-in Explorer")
                 .SetToolTip(RibbonStrings.ExplorerToolTip)
                 .SetLongDescription(RibbonStrings.ExplorerDescription);
 
-            // Renamed from Run Again: the internal name comes from ExecutePendingCmd, so shortcuts stay.
             pullBtn.CreatePushButton<ExecutePendingCmd, AlwaysAvailable>("Repeat Last")
                 .SetToolTip(RibbonStrings.RepeatToolTip)
                 .SetLongDescription(RibbonStrings.RepeatDescription);
@@ -123,7 +122,6 @@ namespace RevitDevKit
                 .SetLongDescription(RibbonStrings.ConsoleDescription);
         }
 
-        // The folders Revit loads .addin files from, for the Startup and Dependencies tabs of Add-in Explorer.
         private static void LocateAddinFolders(UIControlledApplication application)
         {
             var revit = application.ControlledApplication;
@@ -150,10 +148,7 @@ namespace RevitDevKit
             }
         }
 
-        // Revit ships its own Roslyn and other libraries. When the loader cannot find an assembly DevKit needs, it falls
-        // back to the copy next to DevKit - but never to an older version: that would load fine and then fail later
-        // with MissingMethodException. AssemblyResolve is raised for every add-in in Revit, so a request from another
-        // add-in is left to that add-in: DevKit never hands it its own copy.
+        // Our copy if the loader can't find one, but never an older one (MissingMethodException later).
         private static Assembly ResolveFromPluginFolder(object sender, ResolveEventArgs args)
         {
             try
@@ -185,13 +180,11 @@ namespace RevitDevKit
 
         private enum Requester
         {
-            // An assembly from DevKit's folder, or a script DevKit compiled.
             DevKit,
 
-            // Nobody named, or a DLL Add-in Explorer loaded from bytes: DevKit's copies have always served these.
+            // Also DLLs Add-in Explorer loaded from bytes.
             Unknown,
 
-            // An assembly another add-in or Revit loaded from its own folder.
             Foreign
         }
 

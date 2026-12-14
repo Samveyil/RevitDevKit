@@ -8,7 +8,7 @@ using System.Windows.Threading;
 
 namespace RevitDevKit.UI.Shared
 {
-    // The settings menu on the toolbars of Script Editor and Add-in Explorer. Its own view model, so it fits any window.
+    // Own view model so it fits any window.
     public partial class SettingsMenu : UserControl
     {
         public SettingsMenu()
@@ -18,7 +18,7 @@ namespace RevitDevKit.UI.Shared
             var vm = new SettingsMenuVM();
             Panel.DataContext = vm;
 
-            // Two windows may show the menu: a choice in one shows in the other.
+            // Two windows may show it, keep them in sync.
             Loaded += (s, e) => SettingsMenuVM.Changed += vm.Refresh;
             Unloaded += (s, e) => SettingsMenuVM.Changed -= vm.Refresh;
         }
@@ -36,8 +36,7 @@ namespace RevitDevKit.UI.Shared
         public bool IsLanguageEnglish { get => Lang == Language.English; set => PickLanguage(Language.English, value); }
         public bool IsLanguageRussian { get => Lang == Language.Russian; set => PickLanguage(Language.Russian, value); }
 
-        // Script Editor's folder for scripts: Save As and Open start there until a script is saved elsewhere.
-        // Without one set, DevKit's own folder is shown: the one the dialogs open then.
+        // Shows DevKit's own folder when none is set.
         public string SaveFolder => DevKitSettings.ScriptFolder ?? DevKitSettings.DefaultScriptFolder;
         public string SaveFolderText => SaveFolder;
         public bool HasSaveFolder => DevKitSettings.ScriptFolder != null;
@@ -87,8 +86,7 @@ namespace RevitDevKit.UI.Shared
             Changed?.Invoke();
         }
 
-        // The windows open again in the new language: after the click is done with, not while the old window
-        // still handles it.
+        // After the click is handled, not inside the old window's handler.
         private static void PickLanguage(string language, bool picked)
         {
             if (!picked) return;

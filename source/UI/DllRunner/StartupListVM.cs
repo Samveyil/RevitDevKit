@@ -37,7 +37,7 @@ namespace RevitDevKit.UI.DllRunner
 
         public string GroupTitle => StartupListVM.GroupTitle(Scope);
 
-        // The second line: what is wrong first, then why it cannot be changed, then what is inside.
+        // Problems first, then why it can't be changed, then contents.
         public string Details
         {
             get
@@ -62,15 +62,14 @@ namespace RevitDevKit.UI.DllRunner
             return parts.Count == 0 ? ExplorerStrings.Empty : string.Join(", ", parts);
         }
 
-        // Lets the check box catch up with the file when a rename did not happen.
+        // Rename failed: put the checkbox back.
         internal void Resync() => OnPropertyChanged(nameof(IsEnabled));
     }
 
-    // The .addin files Revit of this version loads at startup, with a check box to turn each on or off
-    // for the next start: the file is renamed to .addin.disable and back, as Addin Manager does.
+    // .addin files of this Revit version. Unchecking renames to .addin.disable, like Addin Manager.
     public sealed partial class StartupListVM : ObservableObject
     {
-        // The state as Revit loaded it, taken on the first look, so the note shows only real changes.
+        // As Revit loaded them, so the note shows only real changes.
         private Dictionary<string, bool> _atStartup;
 
         [ObservableProperty]
@@ -82,10 +81,9 @@ namespace RevitDevKit.UI.DllRunner
 
         public ObservableCollection<AddinItemVM> Items { get; } = [];
 
-        // Grouped by folder: the user's add-ins first, then those for all users.
         public ICollectionView View { get; }
 
-        // Asked before DevKit turns itself off; tests answer it without a message box.
+        // Tests answer it without a message box.
         public Func<bool> ConfirmDisableDevKit { get; set; } = AskDisableDevKit;
 
         public StartupListVM()
@@ -98,7 +96,7 @@ namespace RevitDevKit.UI.DllRunner
             ? string.Format(ExplorerStrings.ForCurrentUser, Short(AddinManifests.CurrentUserFolder, Environment.SpecialFolder.ApplicationData, "%AppData%"))
             : string.Format(ExplorerStrings.ForAllUsers, Short(AddinManifests.AllUsersFolder, Environment.SpecialFolder.CommonApplicationData, "%ProgramData%"));
 
-        // %AppData%\…\Addins\2022: the root as a variable and the last two folders, to fit the narrow window.
+        // Shortened to fit the narrow window.
         private static string Short(string folder, Environment.SpecialFolder root, string variable)
         {
             if (folder.IsNullOrEmpty()) return ExplorerStrings.FolderNotFound;

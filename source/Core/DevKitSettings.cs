@@ -8,9 +8,7 @@ using System.Text;
 
 namespace RevitDevKit.Core
 {
-    // DevKit's settings kept between Revit sessions in %AppData%\RevitDevKit\settings.json: the language, the theme, the console's
-    // options, Автотранзакция and the detailed AI instructions of Script Editor, and the folder for scripts. Read once at start-up, written on every change.
-    // A setting missing from the file, or a file that cannot be read, keeps its default.
+    // %AppData%\RevitDevKit\settings.json, read once, written on every change.
     public static class DevKitSettings
     {
         private static bool _loading;
@@ -24,9 +22,7 @@ namespace RevitDevKit.Core
 
         private static string FilePath => Path.Combine(App.DataDirectory, "settings.json");
 
-        // DevKit's language: "auto" follows Revit's, "en" and "ru" set it. Written to the file from the first start,
-        // so the option is there to edit; the settings menu of DevKit's windows sets it too. Setting it only saves it:
-        // Language.Change switches the text.
+        // "auto", "en" or "ru". Written from the first start so it's there to edit. Only saves; Language.Change switches.
         public static string LanguageSetting
         {
             get => _language;
@@ -39,8 +35,7 @@ namespace RevitDevKit.Core
             }
         }
 
-        // DevKit's windows: "auto" follows Revit's theme (dark from Revit 2024 on), "light" and "dark" set it.
-        // Setting it only saves it: DevKitTheme.Refresh applies it.
+        // "auto" (follows Revit, dark from 2024), "light" or "dark". Only saves; DevKitTheme.Refresh applies.
         public static string ThemeSetting
         {
             get => _theme;
@@ -53,7 +48,6 @@ namespace RevitDevKit.Core
             }
         }
 
-        // Script Editor's Автотранзакция.
         public static bool AutoTransaction
         {
             get => _autoTransaction;
@@ -65,7 +59,6 @@ namespace RevitDevKit.Core
             }
         }
 
-        // The detailed AI instructions: all of BIMPlugins.ExtStorage with signatures.
         public static bool AiDetailed
         {
             get => _aiDetailed;
@@ -77,8 +70,7 @@ namespace RevitDevKit.Core
             }
         }
 
-        // The folder for scripts the user set in the settings menu: Save As and Open start there when nothing was saved yet.
-        // Empty: none set.
+        // Empty when not set.
         public static string ScriptFolder
         {
             get => _scriptFolder;
@@ -91,19 +83,15 @@ namespace RevitDevKit.Core
             }
         }
 
-        // DevKit's own folder for scripts, %AppData%\RevitDevKit\Scripts: where scripts go while no folder is set.
         public static string DefaultScriptFolder => Path.Combine(App.DataDirectory, "Scripts");
 
-        // The folders a script and a CSV table were last saved to, in this Revit session only: the next dialog of the
-        // same kind starts there. Not written to the file.
+        // This Revit session only, not saved.
         public static string LastScriptFolder => _lastScriptFolder;
         public static string LastCsvFolder => _lastCsvFolder;
 
-        // Where a script dialog starts: the folder last saved to first, then the one set in the settings, then the
-        // dialog's own. A folder that no longer exists is skipped.
+        // Last used, then the one from settings, then the dialog's own. Missing folders are skipped.
         public static string ScriptFolderOr(string fallback) => Existing(_lastScriptFolder) ?? Existing(_scriptFolder) ?? fallback;
 
-        // Where Save as CSV starts: the folder a table was last saved to, else the dialog's own (null).
         public static string CsvFolder => Existing(_lastCsvFolder);
 
         public static void RememberScriptSaved(string path)
@@ -162,7 +150,7 @@ namespace RevitDevKit.Core
             }
             catch (Exception ex)
             {
-                // The broken file stays as it is, for the user to fix or delete.
+                // Leave the broken file for the user to fix.
                 ConsoleOutput.Warning(string.Format(CoreStrings.SettingsReadFailed, ex.Message));
                 complete = true;
             }
@@ -171,7 +159,7 @@ namespace RevitDevKit.Core
                 _loading = false;
             }
 
-            // A file from before the language or the theme setting gets it.
+            // Old file without the language or theme: add them.
             if (!complete) Save();
         }
 
@@ -199,7 +187,7 @@ namespace RevitDevKit.Core
 
             try
             {
-                // Written next to the file and then moved over it, so Revit closing mid-write never leaves half a file.
+                // Write to a temp file and move, so Revit closing mid-write doesn't leave half a file.
                 var temp = FilePath + ".tmp";
                 using (var stream = File.Create(temp))
                 using (var writer = JsonReaderWriterFactory.CreateJsonWriter(stream, Encoding.UTF8, false, true, "  "))
@@ -217,7 +205,7 @@ namespace RevitDevKit.Core
         [DataContract]
         private sealed class SettingsFile
         {
-            // No Order: members without one come first.
+            // Members without Order come first.
             [DataMember(Name = "language", EmitDefaultValue = false)] public string Language { get; set; }
             [DataMember(Name = "theme", EmitDefaultValue = false)] public string Theme { get; set; }
             [DataMember(Name = "clearOnRun", Order = 0, EmitDefaultValue = false)] public bool? ClearOnRun { get; set; }

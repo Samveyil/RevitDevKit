@@ -9,17 +9,15 @@ using RevitDevKit.Localization;
 
 namespace RevitDevKit.Core.Show
 {
-    // Draws ShownGeometry over the model through DirectContext3D, Revit's way of drawing graphics that are not
-    // elements. Segments go in the opaque pass, faces see-through in the transparent one. Buffers are rebuilt only
-    // when what is shown changes; an index buffer holds 16-bit indices, so large shapes go in pieces.
+    // Indices are 16-bit, so big shapes are split.
     public sealed class ShownGeometryServer : IDirectContext3DServer
     {
         private static readonly Guid ServerId = new Guid("b3c55f2e-7a4d-4b91-9e0f-2d6f7e1c8a42");
 
-        // Of 65 536 a buffer may index; lines and triangles both end on a whole primitive within it.
+        // Out of 65536, ending on a whole primitive.
         private const int MaxVertices = 65000;
 
-        // 0 opaque, 255 invisible: faces let the model show through.
+        // 0 opaque, 255 invisible.
         private const uint FaceTransparency = 150;
 
         private static ShownGeometryServer _instance;
@@ -30,7 +28,7 @@ namespace RevitDevKit.Core.Show
         private List<Batch> _faces = new List<Batch>();
         private Outline _bounds;
 
-        // Called at start-up, on the thread Revit runs the API on.
+        // At startup, on the API thread.
         public static void Register()
         {
             if (_instance != null) return;

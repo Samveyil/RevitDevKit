@@ -5,9 +5,7 @@ using System.Windows.Interop;
 
 namespace RevitDevKit.UI.Shared
 {
-    // A window's title bar is drawn by Windows, not WPF: in the dark theme Windows is asked to draw it dark. Windows 10
-    // 20H1 and later darken it; Windows 11 also gives it the window's own background, so the bar and the window are one.
-    // Older Windows ignore the request and keep it light.
+    // Windows draws the title bar. Win10 20H1+ only; older versions ignore it.
     internal static class TitleBar
     {
         private const int DwmwaUseImmersiveDarkMode = 20;
@@ -15,7 +13,6 @@ namespace RevitDevKit.UI.Shared
         private const int DwmwaCaptionColor = 35;
         private const uint DwmwaColorDefault = 0xFFFFFFFF;
 
-        // The window's theme now, or once it has a handle, and again on every change while it is open.
         public static void Follow(Window window)
         {
             if (new WindowInteropHelper(window).Handle != IntPtr.Zero) Apply(window);
@@ -33,18 +30,17 @@ namespace RevitDevKit.UI.Shared
                 if (DwmSetWindowAttribute(handle, DwmwaUseImmersiveDarkMode, ref dark, sizeof(int)) != 0)
                     DwmSetWindowAttribute(handle, DwmwaUseImmersiveDarkModeBefore20H1, ref dark, sizeof(int));
 
-                // COLORREF is 0x00BBGGRR; the default colour gives the bar back to Windows in the light theme.
+                // 0x00BBGGRR; default gives the bar back to Windows.
                 var background = ((System.Windows.Media.SolidColorBrush)DevKitTheme.GetBrush(DevKitTheme.WindowBackgroundKey)).Color;
                 var caption = DevKitTheme.IsDark ? (uint)(background.R | background.G << 8 | background.B << 16) : DwmwaColorDefault;
                 var windows11 = DwmSetWindowAttribute(handle, DwmwaCaptionColor, ref caption, sizeof(uint)) == 0;
 
-                // Windows 11 repaints the bar at once. Windows 10 does it on the next activation, or when the window's
-                // size changes: it grows by a pixel and shrinks back.
+                // Win10 only repaints on activation or resize, so grow by a pixel and back.
                 if (!windows11 && window.IsLoaded) Nudge(handle);
             }
             catch
             {
-                // dwmapi missing or refusing: the bar stays as Windows draws it
+                // dwmapi missing or refusing
             }
         }
 

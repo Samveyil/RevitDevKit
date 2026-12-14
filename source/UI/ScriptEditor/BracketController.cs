@@ -8,21 +8,15 @@ using System.Windows.Input;
 
 namespace RevitDevKit.UI.ScriptEditor
 {
-    // Brackets and quotes as in Visual Studio: ( [ { " ' insert their closing character, typing that closing character
-    // steps over it, Backspace between an empty pair removes both, and Enter between {} opens a block with { on its own line.
-    // Only characters inserted here are stepped over, so a closing one typed anywhere else is inserted as usual.
+    // Auto-closing brackets and quotes like in VS. Only what we inserted is stepped over.
     internal sealed class BracketController
     {
-        // Closed as soon as the opening character is typed: a bracket always opens a pair.
         private static readonly Dictionary<char, char> Pairs = new Dictionary<char, char> { { '(', ')' }, { '[', ']' }, { '{', '}' } };
 
-        // Closed when typed too, but only where they open a literal (see OpensLiteral): the same character also
-        // ends a string, and an apostrophe may just be text in a comment.
+        // Only where they open a literal: the same char ends a string, and ' may be text in a comment.
         private const string Quotes = "\"'";
 
-        // Everything this class may have closed, whoever decided it: Pairs, Quotes, and '<' that CompletionController
-        // closes through Close once it knows the '<' opens a generic and is not a comparison. Their closing characters
-        // are the ones stepped over when typed, and Backspace removes such a pair while it is still empty.
+        // Everything we may have closed, including '<' that CompletionController closes for generics.
         private static readonly Dictionary<char, char> AllPairs = new Dictionary<char, char>
         {
             { '(', ')' }, { '[', ']' }, { '{', '}' }, { '<', '>' }, { '"', '"' }, { '\'', '\'' }
@@ -40,18 +34,14 @@ namespace RevitDevKit.UI.ScriptEditor
             editor.Document.Changing += (s, e) => EditorGuard.Run(() => OnDocumentChanging(e));
         }
 
-        // Attached by CompletionController, after its own handlers.
         public static BracketController Attach(TextEditor editor)
         {
             return new BracketController(editor);
         }
 
-        // Alt + drag selects a box, and what is typed goes into every line of it. A pair closed, stepped over or
-        // removed at the caret would change one line only, so nothing of the kind happens while a box is selected;
-        // CompletionController opens no lists then either.
+        // In box selection a pair would change one line only, so do nothing.
         internal static bool IsBoxSelection(TextArea area) => area.Selection is RectangleSelection;
 
-        // Inserts a closing bracket at the caret that is stepped over and removed with its pair like the ones inserted here.
         public void Close(char closing)
         {
             var caret = Caret;
@@ -68,8 +58,7 @@ namespace RevitDevKit.UI.ScriptEditor
             set => _editor.TextArea.Caret.Offset = value;
         }
 
-        // A bracket deleted by hand is forgotten: otherwise its anchor would move on with the typed text
-        // and a later ')' would be taken for it.
+        // Forget a bracket deleted by hand, otherwise its anchor moves on and a later ')' is taken for it.
         private void OnDocumentChanging(DocumentChangeEventArgs e)
         {
             if (e.RemovalLength > 0)
@@ -86,7 +75,7 @@ namespace RevitDevKit.UI.ScriptEditor
             if (!isQuote && !Pairs.ContainsKey(typed))
                 return;
 
-            // Only before whitespace, a line end or another closing character, so ( typed in front of a word stays alone.
+            // Only before whitespace, line end or a closing char, so ( before a word stays alone.
             if (Caret < Document.TextLength && !ClosesHere(Document.GetCharAt(Caret)))
                 return;
 
@@ -138,11 +127,7 @@ namespace RevitDevKit.UI.ScriptEditor
             return true;
         }
 
-        // "if (x) {|}" becomes
-        //   if (x)
-        //   {
-        //       |
-        //   }
+        // "if (x) {|}" -> braces on their own lines, caret indented between them.
         private bool OpenBlock()
         {
             var caret = Caret;
@@ -173,8 +158,7 @@ namespace RevitDevKit.UI.ScriptEditor
                 : Document.GetText(delimited.EndOffset, delimited.DelimiterLength);
         }
 
-        // Whether the quote just typed starts a string or char literal. Not after a letter or digit (don't),
-        // and not inside a literal or a // comment that the line before it has open.
+        // Not after a letter (don't), and not inside an open literal or // comment.
         private bool OpensLiteral()
         {
             var before = LineBefore(Caret - 1);
@@ -184,7 +168,7 @@ namespace RevitDevKit.UI.ScriptEditor
             return OpenAt(before, out _) == '\0';
         }
 
-        // \" in "..." is a quote inside the string, not its end. "\\" ends with an escaped backslash, and @"..." has no escapes.
+        // \" inside "..." isn't the end. "\\" ends with an escaped backslash, @"..." has no escapes.
         private bool IsEscaped(int caret, char quote)
         {
             var before = LineBefore(caret);
@@ -201,8 +185,6 @@ namespace RevitDevKit.UI.ScriptEditor
             return Document.GetText(line.Offset, offset - line.Offset);
         }
 
-        // What the line leaves open at its end: '"' or '\'' inside a literal (verbatim for @"..."), '/' in a // comment,
-        // '\0' in code.
         private static char OpenAt(string text, out bool verbatim)
         {
             var open = '\0';
@@ -223,7 +205,7 @@ namespace RevitDevKit.UI.ScriptEditor
                 }
                 else if (!verbatim && c == '\\')
                 {
-                    i++; // the escaped character
+                    i++;
                 }
                 else if (c == open)
                 {
@@ -242,7 +224,6 @@ namespace RevitDevKit.UI.ScriptEditor
             return open;
         }
 
-        // The bracket inserted here at the offset, if it is still that bracket.
         private TextAnchor InsertedAt(int offset, char closing)
         {
             _inserted.RemoveAll(a => a.IsDeleted);

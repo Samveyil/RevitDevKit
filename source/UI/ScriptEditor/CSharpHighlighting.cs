@@ -8,22 +8,17 @@ using System.Xml;
 
 namespace RevitDevKit.UI.ScriptEditor
 {
-    // AvalonEdit's C# highlighting marks a name as a method call only when '(' follows it, so a generic call such as
-    // .Cast<Element>() or All<Wall>() stays plain. The editor uses its own copy of that definition with one more rule
-    // for "Name<...>(": AvalonEdit's registered definition is left as it is.
-    // Its colours are for a white background. The dark theme has a copy of its own in colours close to Visual Studio's
-    // dark theme, the same rules with other colours; bold stays where AvalonEdit has it.
+    // AvalonEdit colours a call only when '(' follows the name, so .Cast<Element>() stayed plain.
     internal static class CSharpHighlighting
     {
         private const string Resource = "ICSharpCode.AvalonEdit.Highlighting.Resources.CSharp-Mode.xshd";
 
-        // A name, then a type argument list (three levels of nesting at most) and '('. Inside <...> only what type
-        // arguments are made of, so a comparison like "a < b && c > (d)" is not taken for one.
+        // Only type-argument characters inside <...>, so "a < b && c > (d)" doesn't match. Up to 3 levels deep.
         private const string TypeArguments = @"[\w\s.,\[\]?]*";
         private const string GenericCall =
             @"\b[\d\w_]+(?=\s*<" + TypeArguments + @"(?:<" + TypeArguments + @"(?:<" + TypeArguments + @">" + TypeArguments + @")*>" + TypeArguments + @")*>\s*\()";
 
-        // The named colours of AvalonEdit's C# definition, on a dark background. A name missing here keeps its colour.
+        // Names missing here keep AvalonEdit's colour.
         private static readonly Dictionary<string, Color> DarkColors = new Dictionary<string, Color>
         {
             ["Comment"] = Rgb(0x57, 0xA6, 0x4A),

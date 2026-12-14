@@ -12,8 +12,7 @@ using System.Windows.Interop;
 
 namespace RevitDevKit.UI.Shared
 {
-    // The windows of Ask, Confirm and Choose in scripts. Modal on Revit's UI thread, where the script runs: the script
-    // waits for the answer, and Revit stays as it was until then.
+    // Ask, Confirm and Choose. Modal on Revit's UI thread, so the script waits and Revit stays as is.
     public partial class InputDialog : Window
     {
         private enum Mode { Ask, Confirm, ChooseOne, ChooseMany }
@@ -34,7 +33,7 @@ namespace RevitDevKit.UI.Shared
             SetOwner();
         }
 
-        // A text the user typed, or null if they cancelled. validate: the error to show for a text, null when it is fine.
+        // null if cancelled. validate returns an error text or null.
         public static string Ask(string prompt, string initial, Func<string, string> validate)
         {
             var dialog = new InputDialog(Mode.Ask, prompt) { _validate = validate };
@@ -49,7 +48,7 @@ namespace RevitDevKit.UI.Shared
             return dialog.ShowDialog() == true ? dialog.ValueBox.Text : null;
         }
 
-        // Yes or No; closing the window counts as No.
+        // Closing counts as No.
         public static bool Confirm(string prompt)
         {
             var dialog = new InputDialog(Mode.Confirm, prompt);
@@ -60,14 +59,12 @@ namespace RevitDevKit.UI.Shared
             return dialog.ShowDialog() == true;
         }
 
-        // The index of the chosen text, or -1 if the user cancelled.
         public static int ChooseOne(string prompt, IList<string> texts)
         {
             var dialog = Choosing(Mode.ChooseOne, prompt, texts);
             return dialog.ShowDialog() == true && dialog.ChoiceList.SelectedItem is Choice chosen ? chosen.Index : -1;
         }
 
-        // The indexes of the checked texts in their order, or null if the user cancelled.
         public static IList<int> ChooseMany(string prompt, IList<string> texts)
         {
             var dialog = Choosing(Mode.ChooseMany, prompt, texts);
@@ -91,7 +88,7 @@ namespace RevitDevKit.UI.Shared
             dialog.ManyBar.Visibility = many ? Visibility.Visible : Visibility.Collapsed;
             dialog.ChoiceList.SelectionMode = many ? SelectionMode.Extended : SelectionMode.Single;
 
-            // A short list needs no search, and its box no room.
+            // Short lists don't need search.
             if (texts.Count <= 8) dialog.SearchBox.Visibility = Visibility.Collapsed;
             if (texts.Count <= 8) dialog.ChoiceList.Height = double.NaN;
 
@@ -115,13 +112,13 @@ namespace RevitDevKit.UI.Shared
         {
             _view?.Refresh();
 
-            // One to choose: the first row the search shows is chosen, so that Enter takes it.
+            // Keep a visible row selected so Enter takes it.
             if (_mode == Mode.ChooseOne && (ChoiceList.SelectedItem == null || !Matches(ChoiceList.SelectedItem)))
                 ChoiceList.SelectedIndex = _view.IsEmpty ? -1 : 0;
             UpdateCount();
         }
 
-        // Down from the search goes into the list, as in Revit's own lists.
+        // Down goes into the list, like in Revit.
         private void OnSearchKeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key != Key.Down) return;
@@ -137,7 +134,6 @@ namespace RevitDevKit.UI.Shared
             (ChoiceList.ItemContainerGenerator.ContainerFromIndex(ChoiceList.SelectedIndex) as ListBoxItem)?.Focus();
         }
 
-        // Space checks or unchecks the selected rows.
         private void OnChoiceKeyDown(object sender, KeyEventArgs e)
         {
             if (_mode != Mode.ChooseMany || e.Key != Key.Space) return;
@@ -150,7 +146,6 @@ namespace RevitDevKit.UI.Shared
 
         private void OnChoiceSelected(object sender, SelectionChangedEventArgs e) => UpdateCount();
 
-        // A double click chooses the row, or checks it among many.
         private void OnChoiceDoubleClick(object sender, MouseButtonEventArgs e)
         {
             if (!(ChoiceList.SelectedItem is Choice choice)) return;
@@ -160,7 +155,7 @@ namespace RevitDevKit.UI.Shared
             else if (!(e.OriginalSource is CheckBox)) choice.IsChecked = !choice.IsChecked;
         }
 
-        // Select all: the rows the search shows, so that "door" and Select all take all doors.
+        // Only visible rows, so "door" + Select all takes all doors.
         private void OnAllClicked(object sender, RoutedEventArgs e)
         {
             var check = AllBox.IsChecked == true;
@@ -208,7 +203,7 @@ namespace RevitDevKit.UI.Shared
             DialogResult = true;
         }
 
-        // Over the window the user is in: the script editor that ran the script, or else Revit.
+        // Over the editor that ran the script, else Revit.
         private void SetOwner()
         {
             try

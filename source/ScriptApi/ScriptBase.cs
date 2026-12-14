@@ -174,7 +174,6 @@ namespace RevitDevKit.ScriptApi
             return all;
         }
 
-        // A table's cells as the console shows them (one line each, the element a click selects) and as CSV.
         private sealed class BuiltTable
         {
             public IList<string> Headers;
@@ -218,18 +217,15 @@ namespace RevitDevKit.ScriptApi
                 csvRows.Add(csv);
             }
 
-            // Unnamed columns are numbered in the CSV.
             var csvHeaders = table.Headers ?? Enumerable.Range(1, columns.Count).Select(i => i.ToString(CultureInfo.InvariantCulture)).ToList();
             table.Data = new ConsoleTable(csvHeaders, csvRows);
             return table;
         }
 
-        // Line breaks inside a value would split the row, so they become spaces.
+        // Line breaks would split the row.
         private static string OneLine(string text) => text.Replace("\r\n", " ").Replace('\n', ' ').Replace('\r', ' ');
 
-        // Every column is as wide as its longest value or header, up to MaxColumnWidth, so the separators line up in
-        // the console's monospaced font. Written cell by cell so a cut cell can show its whole value as a tooltip and
-        // be copied whole, and an element in a cell can be clicked.
+        // Cell by cell so cut cells get a tooltip and copy whole.
         private static void WriteTable(BuiltTable table)
         {
             var count = table.Data.Headers.Count;
@@ -265,7 +261,7 @@ namespace RevitDevKit.ScriptApi
             }
         }
 
-        // A path without a folder goes to Documents; none, a temporary file opened in Excel.
+        // No folder: Documents. No path: a temp file opened in Excel.
         private static string Export(BuiltTable table, string path)
         {
             var open = string.IsNullOrWhiteSpace(path);
@@ -511,8 +507,6 @@ namespace RevitDevKit.ScriptApi
             ConsoleOutput.WriteLine(string.Format(ScriptEditorStrings.DumpClass, element.GetType().FullName));
             ConsoleOutput.WriteLine(string.Format(ScriptEditorStrings.DumpCategory, element.Category != null ? element.Category.Name : "—"));
 
-            // A table like any other: cut long values with a tooltip, opened in Excel from the console, and a parameter
-            // that names an element (a level, a type, a room) clicked to select it.
             var parameters = ReadParameters(element, useType).OrderBy(p => p.Definition.Name, NaturalComparer.CurrentCultureIgnoreCase).ToList();
             var document = element.Document;
             var table = BuildTable(parameters,
@@ -522,7 +516,6 @@ namespace RevitDevKit.ScriptApi
             WriteTable(table);
         }
 
-        // A parameter's value as Dump shows it: one that names an element ends with its id, and a click selects it.
         private static object DumpValue(Parameter p, Document document)
         {
             var text = ReadValue(p);
@@ -531,7 +524,7 @@ namespace RevitDevKit.ScriptApi
                 if (!p.HasValue || p.StorageType != StorageType.ElementId) return text;
 
                 var id = p.AsElementId();
-                if (id == null || id.GetValue() <= 0) return text; // none, or a built-in category or parameter
+                if (id == null || id.GetValue() <= 0) return text; // none, or a built-in category/parameter
                 var target = document.GetElement(id);
                 if (target == null) return text;
 
@@ -566,7 +559,7 @@ namespace RevitDevKit.ScriptApi
         /// <remarks>Up to five elements are compared. Only the parameters shown in the Properties palette are compared.</remarks>
         public void Compare(IEnumerable<Element> elements, bool useType = false)
         {
-            // Up to MaxCompared elements: wider tables no longer fit a docked console pane.
+            // Wider tables don't fit a docked console.
             var items = (elements ?? Enumerable.Empty<Element>()).ToList();
 
             if (items.Count < 2 || items.Any(e => e == null))
@@ -598,7 +591,6 @@ namespace RevitDevKit.ScriptApi
             var titles = items.Select(Title).ToList();
             var titleLinks = items.Select(ElementLink.For).ToList();
 
-            // The elements in the heading are clicked to select them.
             var banner = ScriptEditorStrings.CompareBanner.Split(new[] { "{0}" }, 2, StringSplitOptions.None);
             var heading = new List<OutputPiece> { new OutputPiece(banner[0]) };
             for (var i = 0; i < items.Count; i++)
@@ -615,16 +607,14 @@ namespace RevitDevKit.ScriptApi
                 return;
             }
 
-            // Every column is as wide as its longest value or title, but not wider than MaxColumnWidth. Copied, it is
-            // as wide as its longest value, and the names' column as wide as the longest name.
+            // Capped at MaxColumnWidth on screen; copied, each column is as wide as its longest value.
             var fullWidths = Enumerable.Range(0, items.Count)
                 .Select(i => rows.Select(r => (r.Values[i] ?? Missing).Length).Append(titles[i].Length).Max())
                 .ToList();
             var widths = fullWidths.Select(w => Math.Min(MaxColumnWidth, w)).ToList();
             var nameWidth = rows.Select(r => r.Name.Length).Append(ScriptEditorStrings.CompareParameter.Length).Append(NameWidth).Max();
 
-            // Written cell by cell so a missing parameter (null) can be coloured on its own and a cut cell can show
-            // its whole value as a tooltip.
+            // Cell by cell so a missing parameter gets its own colour and cut cells a tooltip.
             void Row(string name, IList<string> cells, IList<ElementLink> cellLinks = null)
             {
                 ConsoleOutput.WriteCell("  " + name.PadRight(NameWidth), "  " + name.PadRight(nameWidth));
@@ -641,7 +631,6 @@ namespace RevitDevKit.ScriptApi
             string Rule(int names, IEnumerable<int> columns) =>
                 "  " + new string('-', names) + string.Concat(columns.Select(w => "-+-" + new string('-', w)));
 
-            // Opened in Excel or saved as CSV from the console like any table.
             var data = new ConsoleTable(
                 new[] { ScriptEditorStrings.CompareParameter }.Concat(titles).ToList(),
                 rows.Select(r => (IList<string>)new[] { r.Name }.Concat(r.Values.Select(v => v ?? Missing)).ToList()).ToList());
@@ -662,7 +651,7 @@ namespace RevitDevKit.ScriptApi
         }
 
         private const int NameWidth = 38;
-        // The console scrolls sideways, so a column is cut only where it would be too wide to read.
+        // The console scrolls sideways, so only cut columns too wide to read.
         private const int MaxColumnWidth = 50;
         private const int MaxCompared = 5;
         private static string Missing => ScriptEditorStrings.ValueMissing;
@@ -699,8 +688,7 @@ namespace RevitDevKit.ScriptApi
             }
         }
 
-        // Names are not unique (e.g. a shared and a project parameter may share one), so match
-        // built-in parameters by id and shared ones by GUID. With useType the instance wins.
+        // Names aren't unique (shared vs project parameter), so built-ins by id, shared ones by GUID. With useType the instance wins.
         private static Dictionary<string, Parameter> ByKey(IEnumerable<Parameter> parameters)
         {
             var result = new Dictionary<string, Parameter>();
@@ -722,7 +710,7 @@ namespace RevitDevKit.ScriptApi
             return result;
         }
 
-        // Compares stored values, not display strings, so rounding in AsValueString hides nothing.
+        // Stored values, not display strings: AsValueString rounding would hide differences.
         private static bool SameValue(Parameter a, Parameter b)
         {
             try
@@ -745,8 +733,7 @@ namespace RevitDevKit.ScriptApi
 
         private static bool IsBlank(Parameter p) => !p.HasValue || (p.StorageType == StorageType.String && p.AsString().IsNullOrEmpty());
 
-        // A cell cut to its column's width ends with "…", and its whole value shows when the mouse is over it.
-        // Copied, every cell is whole and padded to fullWidth, the column's longest value, so the columns stay in line.
+        // Cut cells end with an ellipsis and show the whole value on hover. Copied, cells are whole and padded to fullWidth.
         private static void WriteCell(string text, int width, int fullWidth, bool padded, LogLevel level = LogLevel.Info, ElementLink link = null)
         {
             var cut = text.Length > width;
@@ -756,7 +743,6 @@ namespace RevitDevKit.ScriptApi
             ConsoleOutput.WriteCell(shown, copied, cut ? text : null, level, link);
         }
 
-        // An element's id and name, as headings show it.
         private static string Title(Element element) => element.Id + "  " + (element.Name ?? ScriptEditorStrings.NoName);
     }
 }

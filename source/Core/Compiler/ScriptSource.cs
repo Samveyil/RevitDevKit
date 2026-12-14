@@ -43,11 +43,10 @@ namespace RevitDevKit.Core.Compiler
             @"^\s*((public|internal|private|protected|sealed|abstract|static|partial|unsafe)\s+)*(class|struct|interface|record|enum|namespace)\s+[A-Za-z_@]",
             RegexOptions.Compiled | RegexOptions.Multiline);
 
-        // Stops a script run under a debugger; does nothing when none is attached (Repeat Last, say).
+        // No-op without a debugger (e.g. Repeat Last).
         private const string Break = "if (System.Diagnostics.Debugger.IsAttached) System.Diagnostics.Debugger.Break();";
 
-        // debugFile: under a debugger the lines map to this file (#line), the script's own or a snapshot of it,
-        // and the run stops on the script's first line or at the start of its entry method.
+        // debugFile: #line maps to it, the run stops on the first line or at the entry method.
         public static PreparedSource Prepare(string userCode, string debugFile = null)
         {
             if (userCode == null)
@@ -99,7 +98,7 @@ namespace RevitDevKit.Core.Compiler
             sb.Append("namespace RevitDevKit.UserScripts { public class __ScriptEntry : RevitDevKit.ScriptApi.ScriptBase { public void Main() {\n");
             if (debugFile != null)
             {
-                // The break shows as the script's first line, which then runs on F10.
+                // The break shows on the script's first line, F10 runs it.
                 sb.Append(Line(debugFile)).Append(Break).Append('\n');
                 sb.Append(Line(debugFile));
             }
@@ -117,8 +116,7 @@ namespace RevitDevKit.Core.Compiler
 
         private static string Line(string file) => "#line 1 \"" + file + "\"\n";
 
-        // The first Execute, Main or Run with a body stops at its opening brace; the break stays on that line,
-        // so the numbers of the lines do not change.
+        // Break at the opening brace of the first Execute/Main/Run, on the same line so numbering doesn't change.
         private static string BreakInEntry(string code)
         {
             var methods = CSharpSyntaxTree.ParseText(code).GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>()

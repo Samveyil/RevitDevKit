@@ -11,9 +11,7 @@ using RevitDevKit.Localization;
 
 namespace RevitDevKit.Core.Running
 {
-    // While a script or command runs from DevKit, the warnings and errors Revit raises on committing a transaction
-    // go to the console, with the elements they name. Revit still shows them as usual, unless quiet mode is
-    // on: warnings are then deleted once written, and no warning dialog appears. Errors are left to Revit.
+    // Quiet mode deletes warnings after logging them. Errors are left to Revit.
     public static class FailureLog
     {
         public static IDisposable Watch(bool hideWarnings)
@@ -39,7 +37,7 @@ namespace RevitDevKit.Core.Running
                 var document = accessor.GetDocument();
                 var transaction = accessor.GetTransactionName();
 
-                // As Revit's warnings dialog: the same failure raised several times is one block, its elements by occurrence.
+                // Like Revit's dialog: repeated failures are one block, elements numbered by occurrence.
                 var groups = accessor.GetFailureMessages()
                     .Where(m => m.GetSeverity() != FailureSeverity.None)
                     .GroupBy(m => new { Severity = m.GetSeverity(), Definition = m.GetFailureDefinitionId().Guid, Text = m.GetDescriptionText() })
@@ -68,13 +66,7 @@ namespace RevitDevKit.Core.Running
             }
         }
 
-        // Предупреждение · Транзакция «Пометить стены»
-        //   Выделенные стены перекрываются. …
-        //   Элементы (2):
-        //     Стены · Базовая стена · Наружная - 300 : Id 412873
-        // The same failure raised several times: "· 3 раза" in the header, and the elements numbered by occurrence.
-        //   1) Стены · … : Id 412873
-        //      Стены · … : Id 412874
+        // Like Revit's dialog: repeated failures are one block, elements numbered by occurrence.
         internal static string Format(bool warning, string transaction, string text, IList<IList<string>> occurrences, bool hidden)
         {
             var count = occurrences?.Count ?? 0;
@@ -114,7 +106,7 @@ namespace RevitDevKit.Core.Running
             return block.ToString();
         }
 
-        // "3 times"; in Russian 2 раза, 5 раз, 21 раз, 22 раза: the Russian text has a form for 2, 3 and 4 and one for the rest.
+        // Russian has a form for 2-4 and one for the rest.
         private static string Times(int n)
         {
             var tens = n % 100;
@@ -123,8 +115,7 @@ namespace RevitDevKit.Core.Running
             return string.Format(few ? ConsoleStrings.TimesFew : ConsoleStrings.TimesMany, n);
         }
 
-        // "Стены · Базовая стена · Наружная - 300 : Id 412873": category, family and type, or the element's name
-        // when it has no type. An element already gone (the transaction rolled back) is just its Id.
+        // Category, family and type, or name if untyped. Rolled-back elements are just an Id.
         private static string Describe(Document document, ElementId id)
         {
             var parts = new List<string>();
@@ -147,7 +138,7 @@ namespace RevitDevKit.Core.Running
             }
             catch
             {
-                // Read what can be read; the Id is always there.
+                // Best effort, the Id is always there.
             }
 
             var name = string.Join(" · ", parts.Where(p => !p.IsNullOrWhiteSpace()).Distinct());

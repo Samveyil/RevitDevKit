@@ -23,34 +23,29 @@ namespace RevitDevKit.Core.Running
 
         public Action<Exception> Completed { get; set; }
 
-        // The DLL a command of Add-in Explorer comes from; null for a script. Repeat Last: Debug repeats only
-        // commands, and attaches the Visual Studio whose solution holds this DLL.
+        // Add-in Explorer command DLL, null for a script. Debug on Repeat Last attaches the VS that has it.
         public string SourceDll { get; set; }
 
-        // Warnings Revit raises while it runs are written to the console and deleted, so no dialog shows.
+        // Revit warnings go to the console and are deleted, so no dialog.
         public bool HideWarnings { get; set; }
 
-        // Called in the API context once the run is over, with what it wrote: Add-in Explorer opens the console
-        // pane from here when the run calls for it (ConsoleOptions.OpenPane).
+        // Called in API context after the run. Add-in Explorer opens the console pane from here.
         public Action<RunReport> Reported { get; set; }
 
-        // Script Editor's runs: while it runs, the editor's progress bar and the console are drawn (ScriptProgress).
+        // Script Editor runs: draw progress and console while running.
         public bool Live { get; set; }
 
-        // Set by the run: the user cancelled it (Esc in a Pick, Cancel in an Ask or in the progress bar).
+        // Esc in Pick, Cancel in Ask or the progress bar.
         public bool Cancelled { get; internal set; }
     }
 
-    // What a run left in the console.
     public sealed class RunReport
     {
-        // It threw, or the command returned Failed.
         public bool Failed { get; set; }
 
-        // Revit or the run wrote a warning or an error, failures of its transactions among them.
+        // Includes failures of its transactions.
         public bool HasProblems { get; set; }
 
-        // The run itself wrote something: Console, Debug, Trace, Show.
         public bool HasOutput { get; set; }
     }
 
@@ -61,7 +56,7 @@ namespace RevitDevKit.Core.Running
 
         private readonly ConcurrentQueue<RunRequest> _queue = new ConcurrentQueue<RunRequest>();
 
-        // Small things that need an API context and say nothing in the console, such as redrawing the views.
+        // Things that need API context but print nothing, like redrawing views.
         private readonly ConcurrentQueue<Action<UIApplication>> _actions = new ConcurrentQueue<Action<UIApplication>>();
 
         public static void Post(Action<UIApplication> action)
@@ -138,13 +133,11 @@ namespace RevitDevKit.Core.Running
             ConsoleOutput.EnsureTraceListener();
             ConsoleOutput.Banner(string.Format(ConsoleStrings.RunBanner, request.Title ?? ConsoleStrings.DefaultRunTitle));
 
-            // The views show what this run shows, with Show(...) in a script or Debug.WriteLine(geometry) in a DLL;
-            // with the option off, what earlier runs showed stays to compare with.
+            // Option off: keep earlier runs' geometry to compare with.
             if (ConsoleOptions.ClearShownOnRun)
                 ShownGeometry.Clear();
 
-            // What the run writes, for Reported: warnings and errors until it ends, other output only from the body.
-            // DevKit's own lines (the banner, "Готово", "Команда вернула Cancelled") do not count.
+            // DevKit's own lines (banner, timing, Cancelled) don't count.
             var report = new RunReport();
             var inBody = false;
             var counting = true;
@@ -158,7 +151,7 @@ namespace RevitDevKit.Core.Running
             };
             ConsoleOutput.ChunkWritten += watch;
 
-            // Only transactions committed while this request runs: not the user's, nor other add-ins' between runs.
+            // Only transactions committed during this request, not the user's or other add-ins'.
             var failures = FailureLog.Watch(request.HideWarnings);
             var progress = ScriptProgress.Begin(request.Live);
             Transaction transaction = null;
@@ -179,8 +172,7 @@ namespace RevitDevKit.Core.Running
                 try { result = request.Body(); }
                 finally { inBody = false; }
 
-                // Cancel pressed during the script's last long call, with no Progress or CheckCancel after it: the run
-                // is still cancelled, and its transaction rolled back.
+                // Cancel pressed during the last long call with no checkpoint after it.
                 ScriptProgress.CheckCancelAtEnd();
 
                 if (result is Result returned && returned == Result.Failed)
@@ -220,7 +212,7 @@ namespace RevitDevKit.Core.Running
                     else ConsoleOutput.Warning(ConsoleStrings.TransactionRolledBack);
                 }
 
-                // Esc in a Pick or Cancel in an Ask: the user's choice, not an error.
+                // The user's choice, not an error.
                 if (cancelled)
                     ConsoleOutput.WriteLine(string.Format(ConsoleStrings.RunCancelled, sw.ElapsedMilliseconds), LogLevel.System);
                 else
@@ -232,7 +224,6 @@ namespace RevitDevKit.Core.Running
                 failures.Dispose();
                 CurrentCommandData = null;
 
-                // What the run showed with Show(...), or cleared, appears on the views.
                 ShownGeometry.RefreshIfChanged(RevitAPI.UIDocument);
 
                 if (transaction != null) transaction.Dispose();
@@ -272,9 +263,7 @@ namespace RevitDevKit.Core.Running
         }
     }
 
-    // ExternalCommandData exists only inside IExternalCommand.Execute, so a modeless window
-    // cannot keep it. To run a foreign IExternalCommand we PostCommand our own ribbon
-    // button (Repeat Last) and execute the pending request inside it.
+    // ExternalCommandData only exists inside Execute, so we PostCommand our own button and run inside it.
     internal static class RevitCommandBridge
     {
         private static RevitCommandId _commandId;
@@ -298,7 +287,7 @@ namespace RevitDevKit.Core.Running
                 }
                 catch
                 {
-                    // invalid id format - try the next candidate
+                    // Bad id format, try the next one.
                 }
             }
 
@@ -306,8 +295,7 @@ namespace RevitDevKit.Core.Running
             return null;
         }
 
-        // Ribbon command ids are undocumented: CustomCtrl_%...%{tab}%{panel}%{pulldown}%{button},
-        // where every segment is the internal Name, not the caption.
+        // Undocumented: CustomCtrl_%...%{tab}%{panel}%{pulldown}%{button}, internal names, not captions.
         private static IEnumerable<string> Candidates()
         {
             var btnName = typeof(ExecutePendingCmd).Name;

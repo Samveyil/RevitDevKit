@@ -16,7 +16,6 @@
         </ResourceDictionary>
     </Window.Resources>
 
-    <!-- One window for Ask, Confirm and Choose: the prompt, then a text box or a list, then the buttons. -->
     <Grid Margin="16 14 16 12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -27,11 +26,9 @@
 
         <TextBlock x:Name="PromptText" TextWrapping="Wrap" FontSize="14" Margin="0 0 0 10"/>
 
-        <!-- Ask -->
         <TextBox x:Name="ValueBox" Grid.Row="1" Visibility="Collapsed" FontSize="14" Padding="0 4"
                  TextChanged="OnValueChanged"/>
 
-        <!-- Choose -->
         <DockPanel x:Name="ChoosePanel" Grid.Row="1" Visibility="Collapsed">
             <TextBox x:Name="SearchBox" DockPanel.Dock="Top" FontSize="14" Padding="0 4" Margin="0 0 0 8"
                      materialDesign:HintAssist.Hint="{x:Static loc:ScriptEditorStrings.ChooseSearch}"
@@ -58,7 +55,7 @@
                     </ListBox.ItemContainerStyle>
                     <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <!-- A dock, not a stack: a long text is cut with an ellipsis at the list's edge, the full text in its tooltip. -->
+                            <!-- Dock, not stack, so long text is cut with an ellipsis. -->
                             <DockPanel>
                                 <CheckBox DockPanel.Dock="Left" IsChecked="{Binding IsChecked, Mode=TwoWay}" Margin="0 0 8 0" Padding="0"
                                           VerticalAlignment="Center" Focusable="False"

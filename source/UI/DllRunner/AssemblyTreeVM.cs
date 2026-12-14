@@ -8,7 +8,7 @@ using System.Linq;
 
 namespace RevitDevKit.UI.DllRunner
 {
-    // TreeView.SelectedItem is read-only, so selection is tracked via IsSelected on each node.
+    // TreeView.SelectedItem is read-only, so track IsSelected per node.
     public abstract partial class AssemblyTreeNodeVM : ObservableObject
     {
         private readonly Action<AssemblyTreeNodeVM> _onSelected;
@@ -32,8 +32,7 @@ namespace RevitDevKit.UI.DllRunner
         protected static bool Matches(string text, string query) =>
             text.Contains(query, StringComparison.OrdinalIgnoreCase);
 
-        // A matching parent shows all its children; while searching, nodes expand only along
-        // the paths that lead to a name match.
+        // A matching parent shows all children; while searching only paths to matches expand.
         protected bool ApplyFilter(string ownName, IEnumerable<AssemblyTreeNodeVM> children, string query, bool parentMatched)
         {
             var ownMatch = query.Length > 0 && Matches(ownName, query);
@@ -63,7 +62,7 @@ namespace RevitDevKit.UI.DllRunner
         public IReadOnlyList<TargetNodeVM> Targets { get; }
         public IReadOnlyList<AssemblyTreeNodeVM> Children { get; }
 
-        // A DLL can be selected, for the toolbar and hotkeys that act on a whole DLL; namespace folders cannot.
+        // Namespace folders can't be selected.
         public override bool IsSelectable => true;
 
         public string DisplayName => Path.GetFileName(FilePath);

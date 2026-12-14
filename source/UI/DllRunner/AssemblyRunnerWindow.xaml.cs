@@ -9,16 +9,14 @@ namespace RevitDevKit.UI.DllRunner
 {
     public partial class AssemblyRunnerWindow : Window
     {
-        // Hidden, not closed, on every run and by its close button: five tabs of MaterialDesign take a while to build,
-        // and the window comes back at once with its tab, scroll and selection. Shown again, it refreshes as when built.
+        // Hidden instead of closed: five MaterialDesign tabs are slow to build.
         private static readonly SingleWindow<AssemblyRunnerWindow> Single = new SingleWindow<AssemblyRunnerWindow>
         {
             HideOnClose = true,
             Reshown = w => w._model.OnWindowOpened()
         };
 
-        // The VM outlives the window: it closes on every run, and on .NET Framework the loaded
-        // assemblies stay in memory anyway, so the list should stay too.
+        // Outlives the window. Loaded assemblies stay in memory anyway, so the list stays too.
         private static AssemblyRunnerVM _vm;
 
         private readonly AssemblyRunnerVM _model;
@@ -38,9 +36,7 @@ namespace RevitDevKit.UI.DllRunner
 
         private void OnCloseRequested(object sender, EventArgs e) => Close();
 
-        // A right click selects the node under it first, as in Visual Studio, and the context menu acts on that node.
-        // Used by the Commands and Dependencies trees. Without it the menu of a DLL stays grey: WPF checks its items before they get the node and does not check
-        // them again, while a new selection makes the commands check again. Nodes that cannot be selected are skipped.
+        // Otherwise WPF checks menu items before they get the node and a DLL's menu stays grey.
         private void SelectOnRightClick(object sender, MouseButtonEventArgs e)
         {
             var current = e.OriginalSource as DependencyObject;
@@ -54,7 +50,7 @@ namespace RevitDevKit.UI.DllRunner
             }
         }
 
-        // A new language: the window opens again in it, on the same view model.
+        // New language: reopen on the same VM.
         static AssemblyRunnerWindow()
         {
             RevitDevKit.Localization.Language.Changed += () => Single.Reopen(old => new AssemblyRunnerWindow(_vm));

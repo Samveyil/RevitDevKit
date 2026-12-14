@@ -43,24 +43,20 @@ namespace RevitDevKit.Core.Output
         public LogLevel Level { get; }
         public DateTime Timestamp { get; }
 
-        // Prose a narrow console may wrap at word boundaries, not a table whose columns must stay.
+        // Prose that may wrap, unlike a table.
         public bool Wrappable { get; }
 
-        // A table cell as it is copied: the whole value, padded to the column's widest whole value, so a copied
-        // table keeps its columns even where the console cuts them.
+        // Whole value padded to the column, so a copied table keeps its columns where the console cuts them.
         public string CopyText { get; }
 
-        // A table cell cut to fit its column: the whole value, shown when the mouse is over it.
+        // Full value of a cut cell.
         public string ToolTip { get; }
 
-        // An element or its id: a click on it selects it in Revit.
         public ElementLink Link { get; }
 
-        // The table this piece belongs to, for the console's "Open in Excel" and "Save as CSV".
         public ConsoleTable Table { get; internal set; }
     }
 
-    // A piece of formatted output: text, and the element it names, if any.
     internal readonly struct OutputPiece(string text, ElementLink link = null)
     {
         public string Text { get; } = text;
@@ -69,9 +65,7 @@ namespace RevitDevKit.Core.Output
 
     public static class ConsoleText
     {
-        // Wraps one line at spaces so no piece is longer than width; the pieces after the first keep the line's
-        // own indent. A word longer than width stays whole, and punctuation set apart by a space ("другую .")
-        // stays with the word before it. Width 0 or less: the line as it is.
+        // Continuation lines keep the indent. Long words stay whole, detached punctuation sticks to the previous word.
         public static IEnumerable<string> Wrap(string line, int width)
         {
             if (line == null || width <= 0 || line.Length <= width)
@@ -83,7 +77,6 @@ namespace RevitDevKit.Core.Output
             var indent = line.Substring(0, line.Length - line.TrimStart(' ').Length);
             var current = new StringBuilder(indent);
             var empty = true;
-            // Punctuation set apart by a space is one word with the word before it, so it moves along.
             var words = new List<string>();
             foreach (var token in line.Substring(indent.Length).Split(' '))
             {
@@ -94,7 +87,6 @@ namespace RevitDevKit.Core.Output
 
             foreach (var word in words)
             {
-
                 if (!empty && current.Length + 1 + word.Length > width)
                 {
                     yield return current.ToString();
@@ -123,7 +115,7 @@ namespace RevitDevKit.Core.Output
 
         public static event EventHandler Cleared;
 
-        // Output written inside BeginTable belongs to that table: on the thread that writes it.
+        // Per thread.
         [ThreadStatic] private static ConsoleTable _table;
 
         internal static IDisposable BeginTable(ConsoleTable table)
@@ -167,8 +159,7 @@ namespace RevitDevKit.Core.Output
             }
         }
 
-        // Trace.Listeners is process-wide and other add-ins may clear it after start-up;
-        // without our listener Debug.WriteLine silently stops reaching the console.
+        // Trace.Listeners is process-wide and other add-ins may clear it, then Debug.WriteLine stops reaching us.
         public static void EnsureTraceListener()
         {
             lock (Sync)
@@ -204,8 +195,6 @@ namespace RevitDevKit.Core.Output
             Raise(new LogChunkEventArgs(text, level));
         }
 
-        // A piece of a table: what the console shows, what is copied instead, a tooltip for a cut cell, and the element
-        // a click selects.
         internal static void WriteCell(string text, string copyText, string toolTip = null, LogLevel level = LogLevel.Info, ElementLink link = null)
         {
             if (text.IsNullOrEmpty() && copyText.IsNullOrEmpty())
@@ -214,7 +203,6 @@ namespace RevitDevKit.Core.Output
             Raise(new LogChunkEventArgs(text ?? string.Empty, level, copyText, toolTip, link));
         }
 
-        // Text that names an element: a click on it selects the element.
         internal static void WriteLink(string text, ElementLink link, LogLevel level = LogLevel.Info)
         {
             if (text.IsNullOrEmpty()) return;
@@ -232,7 +220,7 @@ namespace RevitDevKit.Core.Output
             Write((text ?? string.Empty) + Environment.NewLine, level);
         }
 
-        // Text a narrow console may wrap: the script editor's wraps it, the dockable pane does not.
+        // Script Editor's console wraps it, the pane doesn't.
         public static void WriteWrapped(string text, LogLevel level = LogLevel.Info)
         {
             if (text.IsNullOrEmpty())
@@ -242,7 +230,6 @@ namespace RevitDevKit.Core.Output
             Raise(new LogChunkEventArgs(text, level, wrappable: true));
         }
 
-        // Elements and ids in it can be clicked.
         public static void WriteObject(object value, LogLevel level = LogLevel.Info)
         {
             foreach (var piece in Pieces(value))
@@ -259,7 +246,6 @@ namespace RevitDevKit.Core.Output
 
         public static void Banner(string text) => Banner(new[] { new OutputPiece(text) });
 
-        // A heading whose elements can be clicked.
         internal static void Banner(IList<OutputPiece> pieces)
         {
             var length = pieces.Sum(p => p.Text.Length);
@@ -301,7 +287,6 @@ namespace RevitDevKit.Core.Output
 
         public static string Format(object value) => string.Concat(Pieces(value).Select(p => p.Text));
 
-        // The text of a value in pieces, an element or an id being a piece of its own that a click selects.
         internal static List<OutputPiece> Pieces(object value)
         {
             var pieces = new List<OutputPiece>();
@@ -320,7 +305,7 @@ namespace RevitDevKit.Core.Output
                     pieces.Add(new OutputPiece(text));
                     return;
                 case OutputPiece piece:
-                    pieces.Add(piece); // text that names an element, made by DevKit itself
+                    pieces.Add(piece);
                     return;
                 case Element element:
                     pieces.Add(new OutputPiece(Describe(element), ElementLink.For(element)));
@@ -356,8 +341,7 @@ namespace RevitDevKit.Core.Output
             }
         }
 
-        // "Wall (Walls): Basic Wall 200 [123456]": the class without its namespace, the category, the name (a family
-        // instance's family and type) and the id.
+        // "Wall (Walls): Basic Wall 200 [123456]"
         internal static string Describe(Element element)
         {
             string id, name = null, category = null;
@@ -410,7 +394,7 @@ namespace RevitDevKit.Core.Output
             public override void WriteLine() => Write(Environment.NewLine);
         }
 
-        // Debug.WriteLine(object) gets the object itself here: geometry is drawn on the views (TraceShow), the rest is text.
+        // Geometry gets drawn on the views (TraceShow), the rest is text.
         private sealed class ConsoleTraceListener : TraceListener
         {
             public override void Write(string message) => ConsoleOutput.Write(message, LogLevel.Debug);

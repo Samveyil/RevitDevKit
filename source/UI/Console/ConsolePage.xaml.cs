@@ -7,7 +7,7 @@ using RevitDevKit.UI.Shared;
 
 namespace RevitDevKit.UI.Console
 {
-    // Dockable panes can be registered only in OnStartup and shown only from an API context.
+    // Panes can only be registered in OnStartup and shown from API context.
     public sealed class ConsolePane : IDockablePaneProvider
     {
         public static readonly DockablePaneId Id = new DockablePaneId(new Guid("6b0f6c2e-5a2d-4c8e-9a43-2f1d8e7b5c91"));
@@ -24,7 +24,6 @@ namespace RevitDevKit.UI.Console
             application.GetDockablePane(Id).Show();
         }
 
-        // The Console button: shows the pane, or hides it when it is already open.
         public static void Toggle(UIApplication application)
         {
             var pane = application.GetDockablePane(Id);
@@ -51,9 +50,7 @@ namespace RevitDevKit.UI.Console
         public void SetupDockablePane(DockablePaneProviderData data)
         {
             data.FrameworkElement = new ConsolePage();
-            // The size the pane docks with, more than Revit's default of 200, so its first opening shows some output.
-            // Revit uses it when docking only: the user can still drag the pane smaller, and the API has no way to stop it.
-            // Like the position, it counts for a Revit that has not saved a layout of this pane yet.
+            // Only used until Revit saves a layout for the pane.
             var state = new DockablePaneState { DockPosition = DockPosition.Bottom };
             state.SetFloatingRectangle(new Autodesk.Revit.DB.Rectangle(200, 200, 1100, 500));
 #if R2020_OR_GREATER
@@ -73,7 +70,7 @@ namespace RevitDevKit.UI.Console
             DevKitTheme.Attach(this, followRevit: true);
             DataContext = new ConsoleVM();
 
-            // Revit keeps the pane for the whole session: on a new language only the console in it is built again.
+            // Revit keeps the pane for the session, so on a new language only the console inside is rebuilt.
             Localization.Language.Changed += () =>
             {
                 if (!(Content is ConsoleView old)) return;

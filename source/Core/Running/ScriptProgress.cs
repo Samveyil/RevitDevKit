@@ -9,7 +9,6 @@ using System.Windows.Threading;
 
 namespace RevitDevKit.Core.Running
 {
-    // What the progress bar of Script Editor shows.
     public sealed class ProgressSnapshot
     {
         public string Text { get; internal set; }
@@ -18,19 +17,15 @@ namespace RevitDevKit.Core.Running
         public bool IsIndeterminate => Maximum <= 0;
         public TimeSpan Elapsed { get; internal set; }
 
-        // When the step began, as Stopwatch.GetTimestamp: the progress overlay counts the time itself, also while the
-        // script holds Revit's thread in one long call.
+        // Stopwatch timestamp. The overlay counts time itself, also during one long call.
         public long Started { get; internal set; }
 
         public TimeSpan ElapsedNow =>
             TimeSpan.FromSeconds((Stopwatch.GetTimestamp() - Started) / (double)Stopwatch.Frequency);
     }
 
-    // A script run from Script Editor runs on Revit's UI thread, where Script Editor and the console are drawn: while it
-    // works, nothing on that thread is drawn. Here, every so often while it reports progress or writes to the console,
-    // the thread's messages are pumped: the editor's progress bar and the console are drawn, and its Cancel button works.
-    // Input meant for any other window, Revit's own among them, is thrown away while pumping, so the user cannot start
-    // a command, change the selection or close a document in the middle of the script.
+    // Scripts hold Revit's UI thread. Pumping messages now and then keeps progress, console and Cancel alive;
+    // input to other windows is dropped meanwhile so the user can't run commands mid-script.
     public static class ScriptProgress
     {
         private const int ProgressPumpMs = 50;
@@ -59,24 +54,22 @@ namespace RevitDevKit.Core.Running
         private static int _threadId;
         private static IntPtr _host;
 
-        // The window that takes input while a script runs: Script Editor's, set while it is open.
+        // Script Editor's window, takes input during a run.
         public static IntPtr HostWindow { get; set; }
 
-        // The run is drawn live: the first pump happened. Script Editor locks itself then, not for every short run.
+        // Set after the first pump. The editor locks itself only then, not on every short run.
         public static bool IsLive { get; private set; }
 
-        // Progress to show, or null when none was reported, ended, or reported for less than a moment. Read also by the
-        // progress overlay's own thread: each snapshot is new and never changed.
+        // Null if nothing reported or only for a moment. The overlay thread reads it too, so snapshots are immutable.
         public static ProgressSnapshot Current
         {
             get => _current;
             private set => _current = value;
         }
 
-        // On the UI thread, before a pump draws: IsLive and Current changed.
         public static event Action Changed;
 
-        // Script Editor's Cancel button and Esc. The script stops at its next Progress or CheckCancel.
+        // Stops at the next Progress or CheckCancel.
         public static void Cancel()
         {
             if (_live) _cancelRequested = true;
@@ -84,7 +77,7 @@ namespace RevitDevKit.Core.Running
 
         public static bool IsCancelRequested => _cancelRequested;
 
-        // Around a run: live only for a run from Script Editor while its window is shown, on the thread the run is on.
+        // Live only for a run from a visible Script Editor.
         internal static IDisposable Begin(bool live)
         {
             var host = HostWindow;
@@ -124,8 +117,7 @@ namespace RevitDevKit.Core.Running
             }
         }
 
-        // A loop of Progress(text, items, action): a step of its own, over the steps it runs in. The steps its action
-        // reports go over it until the item ends; when the loop ends, the step it ran in shows again.
+        // Progress(text, items, action) pushes its own step. Steps reported inside an item show over it until the item ends.
         internal static ProgressLoop Push(string text, double maximum)
         {
             var frame = new Frame { Text = text, Maximum = maximum };
@@ -141,7 +133,6 @@ namespace RevitDevKit.Core.Running
 
             public ProgressLoop(Frame frame) => _frame = frame;
 
-            // Before an item, with a text of its own: what is being done now.
             public void Next(string text)
             {
                 if (_frame == null) return;
@@ -150,7 +141,6 @@ namespace RevitDevKit.Core.Running
                 Report(_frame);
             }
 
-            // After an item: one more done, and the user may have cancelled.
             public void Step()
             {
                 if (_frame == null) return;
@@ -160,7 +150,7 @@ namespace RevitDevKit.Core.Running
                 CheckCancel();
             }
 
-            // Never throws: it runs in finally, also when the script failed.
+            // Runs in finally, must not throw.
             public void Dispose()
             {
                 if (_frame == null) return;
@@ -170,7 +160,6 @@ namespace RevitDevKit.Core.Running
                 Report(Frames.Count > 0 ? Frames[Frames.Count - 1] : null);
             }
 
-            // What the last item reported inside it ended with the item.
             private void DropAbove()
             {
                 var index = Frames.IndexOf(_frame);
@@ -178,10 +167,10 @@ namespace RevitDevKit.Core.Running
             }
         }
 
-        // Progress(i, total, text) and Progress(text): the step the script reports itself, the innermost one.
+        // Progress(i, total, text) and Progress(text).
         internal static void Set(double value, double maximum, string text)
         {
-            // Inside a Progress loop the script's own step shows over the loop's until the item ends.
+            // Inside a loop the script's own step shows over the loop's until the item ends.
             var frame = Frames.Count > 0 ? Frames[Frames.Count - 1] : null;
             if (frame == null || !frame.Manual)
             {
@@ -196,8 +185,7 @@ namespace RevitDevKit.Core.Running
             frame.Maximum = maximum;
             if (text != null) frame.Text = text;
 
-            // Progress("Exporting to IFC") comes before one long call that draws nothing until it returns: the stage
-            // shows now, not after the usual delay, and the editor is drawn at once, before the call takes the thread.
+            // Usually one long call follows, so show the stage and draw right now.
             if (newStage && _live)
             {
                 _shown = true;
@@ -211,7 +199,6 @@ namespace RevitDevKit.Core.Running
             CheckCancel();
         }
 
-        // Progress, Step and CheckCancel: draw if it is time, then stop if the user cancelled.
         internal static void CheckCancel()
         {
             if (!_live) return;
@@ -219,7 +206,7 @@ namespace RevitDevKit.Core.Running
             if (_cancelRequested) throw new ScriptCancelledException();
         }
 
-        // The script's body has returned: a Cancel clicked during its last call, maybe still queued in the editor, counts.
+        // Cancel clicked during the last call may still be queued.
         internal static void CheckCancelAtEnd()
         {
             if (!_live) return;
@@ -253,14 +240,12 @@ namespace RevitDevKit.Core.Running
             };
         }
 
-        // Print, Console.WriteLine and the rest: the console shows them a few times a second while the script works.
         private static void OnChunkWritten(object sender, LogChunkEventArgs e)
         {
             if (_live && TimeToPump(OutputPumpMs)) Pump();
         }
 
-        // At most a fifth of the time goes to drawing: a pump that took 40 ms (a console catching up with thousands of
-        // lines) waits 160 ms for the next one, so the script keeps most of the thread.
+        // At most a fifth of the time goes to drawing (40 ms pump -> 160 ms wait).
         private static bool TimeToPump(int interval) =>
             SincePump.ElapsedMilliseconds >= Math.Max(interval, _lastPumpMs * 4);
 
@@ -278,13 +263,11 @@ namespace RevitDevKit.Core.Running
                 if (!IsLive) IsLive = true;
                 RaiseChanged();
 
-                // Everything queued before ContextIdle runs first: layout, drawing, the console's timer, clicks in the
-                // editor. Then the frame ends.
+                // ContextIdle runs after layout, drawing, the console timer and editor clicks.
                 var frame = new DispatcherFrame();
                 dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() => frame.Continue = false));
 
-                // Work that keeps coming (the console's timer while it catches up) would hold the frame open: it ends
-                // after MaxPumpMs, between two operations, and the rest waits for the next pump.
+                // The console timer can keep the frame busy, so cut it at MaxPumpMs.
                 var limit = new DispatcherTimer(DispatcherPriority.Normal, dispatcher) { Interval = TimeSpan.FromMilliseconds(MaxPumpMs) };
                 limit.Tick += (s, e) => frame.Continue = false;
                 limit.Start();
@@ -299,7 +282,7 @@ namespace RevitDevKit.Core.Running
             }
             catch (Exception ex)
             {
-                // Not drawing is better than stopping the script: the next pump tries again.
+                // Better not to draw than to stop the script.
                 Debug.WriteLine("DevKit progress: " + ex.Message);
             }
             finally
@@ -336,15 +319,14 @@ namespace RevitDevKit.Core.Running
             if (!input || InHost(msg.hwnd)) return;
             handled = true;
 
-            // A click on Revit still makes it the active window, Windows does that before any message: Esc there
-            // cancels too, as it would in the editor.
+            // Windows activates Revit on click before any message, so Esc there cancels too.
             if (message == WmKeyDown && (int)msg.wParam == VkEscape) _cancelRequested = true;
         }
 
         private const int WmKeyDown = 0x0100;
         private const int VkEscape = 0x1B;
 
-        // The editor window itself, a control in it, or a window it owns: its menus, tooltips, the completion list.
+        // The editor, its controls, or windows it owns (menus, tooltips, completion list).
         internal static bool InHost(IntPtr hwnd)
         {
             if (_host == IntPtr.Zero || hwnd == IntPtr.Zero) return false;

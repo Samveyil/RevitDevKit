@@ -9,9 +9,7 @@
              d:DataContext="{d:DesignInstance local:ConsoleVM}"
              mc:Ignorable="d">
 
-    <!-- Framed as the editor's tab above it: an orange frame, the toolbar on a gray strip like the tab header, then the output.
-         As in the editor, the frame is drawn over the content, 1 inside it: the square corners of the scroll bars stay
-         under its rounded ones instead of sticking out over them. -->
+    <!-- Frame drawn over the content, 1 inside, so the scroll bars' square corners stay under its rounded ones. -->
     <Grid SnapsToDevicePixels="True" UseLayoutRounding="True">
         <DockPanel Margin="1">
             <Border DockPanel.Dock="Top" Background="{DynamicResource SelectedTabBrush}" CornerRadius="3 3 0 0" Padding="6 3">
@@ -34,8 +32,7 @@
                         <materialDesign:PackIcon Kind="VectorSquareRemove" Width="25" Height="25" Foreground="{DynamicResource IconBrush}"/>
                     </Button>
 
-                    <!-- When a run from Add-in Explorer or Repeat Last opens the console pane: a bell that shows the choice,
-                         with its menu, which closes on a choice. Only in the pane (HasPaneOpening): Script Editor's console has no use for it. -->
+                    <!-- Pane only (HasPaneOpening). -->
                     <materialDesign:PopupBox x:Name="PaneOpening" Margin="8 0 0 0" VerticalAlignment="Center"
                                              ToolTip="{Binding OpenPaneToolTip}">
                         <materialDesign:PopupBox.ToggleContent>
@@ -47,7 +44,7 @@
 
                             <StackPanel Margin="12 8">
                                 <TextBlock Text="{x:Static loc:ConsoleStrings.OpenPaneHeader}" Opacity="0.7" Margin="0 0 0 6"/>
-                                <!-- From the least to the most: an error opens the pane whatever is chosen (ConsoleOptions.ShouldOpenPane). -->
+                                <!-- An error opens the pane whatever is chosen. -->
                                 <RadioButton Content="{x:Static loc:ConsoleStrings.OpenNever}" Padding="4 0" GroupName="OpenPane" IsChecked="{Binding IsOpenNever}"
                                              ToolTip="{x:Static loc:ConsoleStrings.OpenNeverToolTip}"/>
                                 <RadioButton Content="{x:Static loc:ConsoleStrings.OpenOnProblems}" Margin="0 8 0 0" Padding="4 0" GroupName="OpenPane" IsChecked="{Binding IsOpenOnProblems}"
@@ -60,7 +57,6 @@
 
                     <Border Style="{DynamicResource ToolbarSeparator}"/>
 
-                    <!-- What a run from DevKit does with the console: one setting for Script Editor and Add-in Explorer. -->
                     <CheckBox Content="{x:Static loc:ConsoleStrings.ClearOnRun}" VerticalAlignment="Center" Padding="2 0" IsChecked="{Binding IsClearOnRun}"
                               ToolTip="{x:Static loc:ConsoleStrings.ClearOnRunToolTip}"/>
                     <CheckBox Content="{x:Static loc:ConsoleStrings.ClearShownOnRun}" VerticalAlignment="Center" Margin="12 0 0 0" Padding="2 0" IsChecked="{Binding IsClearShownOnRun}"
@@ -68,11 +64,9 @@
                     <CheckBox Content="{x:Static loc:ConsoleStrings.HideWarnings}" VerticalAlignment="Center" Margin="12 0 0 0" Padding="2 0" IsChecked="{Binding IsHideWarnings}"
                               ToolTip="{x:Static loc:ConsoleStrings.HideWarningsToolTip}"/>
 
-
                     <Border Style="{DynamicResource ToolbarSeparator}"/>
 
-                    <!-- How the console shows its output. The console pane has room for the checkboxes; Script Editor puts them
-                         in a menu (IsViewMenu), framed as the Examples menu there, so its header stays one short row. -->
+                    <!-- Script Editor's console is narrow, so these go into a menu there (IsViewMenu). -->
                     <StackPanel x:Name="ViewInline" Orientation="Horizontal">
                         <CheckBox Content="{x:Static loc:ConsoleStrings.AutoScroll}" VerticalAlignment="Center" Padding="2 0" IsChecked="{Binding IsAutoScroll}" ToolTip="{x:Static loc:ConsoleStrings.AutoScrollToolTip}"/>
                         <CheckBox Content="{x:Static loc:ConsoleStrings.Timestamps}" VerticalAlignment="Center" Margin="12 0 0 0" Padding="2 0" IsChecked="{Binding IsTimestamps}" ToolTip="{x:Static loc:ConsoleStrings.TimestampsToolTip}"/>
@@ -98,7 +92,6 @@
                 </StackPanel>
             </Border>
 
-            <!-- The frame is the console's, so the output has none of its own. -->
             <RichTextBox x:Name="Output" IsReadOnly="True" IsDocumentEnabled="True" FontFamily="Consolas"
                          Style="{x:Null}" BorderThickness="0" Background="Transparent" Padding="6 4"
                          Foreground="{DynamicResource DevKit.TextBrush}"

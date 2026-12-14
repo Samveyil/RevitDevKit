@@ -15,15 +15,10 @@ using System.Windows.Media;
 
 namespace RevitDevKit.UI.ScriptEditor
 {
-    // Finding one's way in a script, as in Visual Studio:
-    // - the mouse over a name shows what it is: "(local variable) List<Wall> walls", a method with its parameters and
-    //   overloads, with the description from the XML docs, and the errors underlined there (DiagnosticsController);
-    // - F12 or Ctrl+click goes to where a name of the script is declared. A name from an assembly (Revit API, ExtStorage,
-    //   DevKit's Doc and Print) has no source here: its description shows at the caret instead.
+    // Names from assemblies have no source, so F12 shows their info at the caret.
     internal sealed class NavigationController
     {
-        // Lighter than the lines under the code: the tooltip's background is grey, and the underline colours are
-        // too dark on it.
+        // Lighter than the underlines, those are too dark on the grey tooltip.
         private static readonly Brush ErrorBrush = Frozen(Color.FromRgb(0xFF, 0x80, 0x80));
         private static readonly Brush WarningBrush = Frozen(Color.FromRgb(0x56, 0xD3, 0x64));
 
@@ -53,7 +48,7 @@ namespace RevitDevKit.UI.ScriptEditor
             if (offset < 0) return;
             _hoverOffset = offset;
 
-            // The errors at once; what the name is follows when the compiler has it.
+            // Errors right away, quick info when the compiler has it.
             var errors = DiagnosticsController.MessagesAt(_editor, offset);
             if (errors.Count > 0) Show(errors, null, null);
 
@@ -104,16 +99,16 @@ namespace RevitDevKit.UI.ScriptEditor
                         _editor.ScrollToLine(info.DefinitionLine);
                         _editor.TextArea.Focus();
                     }
-                    catch (ArgumentOutOfRangeException) { } // the text changed meanwhile
+                    catch (ArgumentOutOfRangeException) { } // text changed meanwhile
                     return;
                 }
 
-                // From an assembly: nothing to open, so its description at the caret, as Peek Definition would show it.
+                // From an assembly: show the info at the caret, like Peek Definition.
                 Show(new List<(bool, string)>(), info, string.Format(ScriptEditorStrings.NoSourceDefinition, NameOf(info)), atCaret: true);
             });
         }
 
-        // The quick info of the name at an offset, off the UI thread; back on it for the answer. A newer request cancels it.
+        // Off the UI thread, a newer request cancels the old one.
         private void Lookup(int offset, Action<SymbolInfoText> done)
         {
             _pending?.Cancel();
@@ -157,8 +152,7 @@ namespace RevitDevKit.UI.ScriptEditor
         {
             var panel = new StackPanel { MaxWidth = 640 };
 
-            // The message in the tooltip's own colour, readable on light and dark; a red or green mark says which it is,
-            // as the line under the code does.
+            // Text in the tooltip's own colour, the mark tells error from warning.
             foreach (var (isError, message) in errors)
             {
                 var mark = new MaterialDesignThemes.Wpf.PackIcon

@@ -5,8 +5,7 @@ using System.Linq;
 
 namespace RevitDevKit.ScriptApi
 {
-    // Progress in Script Editor's status bar and a Cancel button, while the script works. Run from elsewhere (Repeat
-    // Last, a closed editor) they only count and never stop the script.
+    // Outside Script Editor (Repeat Last, closed editor) they only count and never stop the script.
     public abstract partial class ScriptBase
     {
         /// <summary>Runs an action for each item with a progress bar in Script Editor's status bar, such as Progress("Checking walls", walls, w =&gt; { ... }).</summary>

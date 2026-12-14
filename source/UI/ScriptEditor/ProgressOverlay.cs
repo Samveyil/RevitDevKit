@@ -12,16 +12,8 @@ using System.Windows.Threading;
 
 namespace RevitDevKit.UI.ScriptEditor
 {
-    // The progress of a running script, drawn on a thread of its own. The script runs on Revit's UI thread, the one
-    // Script Editor is drawn on, and a long call of it (Doc.Export, Save, a slow loop without Progress) holds that thread:
-    // the editor's own status bar stands still then. This window, without a frame, lies exactly over the status bar's
-    // progress while the script runs: its bar moves, its time goes on and its Cancel button takes a click whatever
-    // Revit's thread is doing. The script stops at its next Progress or CheckCancel.
-    //
-    // A window of its own, neither a child nor owned by the editor: Windows ties a child or an owned window to its
-    // parent's thread, and a click on it would wait for Revit's busy thread to reorder the windows. Instead it keeps
-    // itself just above the editor in the order of windows, checking every tick; the editor cannot move while the
-    // script holds its thread, so the overlay stays in place.
+    // A long call freezes the editor's status bar, so this window on its own thread sits over it.
+    // Not owned by the editor: Windows would wait for the busy thread to reorder owned windows.
     internal sealed class ProgressOverlay
     {
         private const int RefreshMs = 100;
@@ -32,7 +24,6 @@ namespace RevitDevKit.UI.ScriptEditor
 
         public bool IsShown => _session != null;
 
-        // Over the given screen rectangle, in pixels, with the status bar's colours; on its own thread.
         public void Show(IntPtr owner, Int32Rect bounds, Color background, Color foreground)
         {
             if (_session != null) return;
@@ -40,14 +31,13 @@ namespace RevitDevKit.UI.ScriptEditor
             _session.Start(owner, bounds, background, foreground);
         }
 
-        // Without waiting: the overlay's thread closes the window and ends by itself.
         public void Close()
         {
             _session?.Close();
             _session = null;
         }
 
-        // One run's window and thread: a run that ends while the next begins never closes the next one's window.
+        // Per run, so a run ending while the next begins can't close the next one's window.
         private sealed class Session
         {
             private Dispatcher _dispatcher;
@@ -67,8 +57,6 @@ namespace RevitDevKit.UI.ScriptEditor
                 };
                 thread.SetApartmentState(ApartmentState.STA);
                 thread.Start();
-
-                // No waiting for it: the script goes on, and the window appears on its own thread a moment later.
             }
 
             public void Close()
@@ -85,7 +73,7 @@ namespace RevitDevKit.UI.ScriptEditor
                     _dispatcher = Dispatcher.CurrentDispatcher;
                     if (_closing) return;
 
-                    // Where the status bar lies in the editor: the overlay keeps that place when the editor moves.
+                    // Remember the offset so the overlay stays put when the editor moves.
                     if (GetWindowRect(owner, out var editor))
                     {
                         _offsetLeft = bounds.X - editor.Left;
@@ -119,12 +107,10 @@ namespace RevitDevKit.UI.ScriptEditor
                     var helper = new WindowInteropHelper(_window);
                     _window.SourceInitialized += (s, e) =>
                     {
-                        // Pixels, not WPF units: the rectangle was measured on the editor, which may be on a screen of
-                        // another scale than this window would guess.
+                        // Pixels: the editor may be on a screen with another scale.
                         SetWindowPos(helper.Handle, IntPtr.Zero, bounds.X, bounds.Y, bounds.Width, bounds.Height, SwpNoActivate | SwpNoZOrder);
 
-                        // A click must not make it the active window: Windows would first ask the editor, whose thread
-                        // is busy, to let go, and the overlay would wait with it. Never active, its button still clicks.
+                        // Never activate: Windows would ask the busy editor thread to let go first and hang the click.
                         var style = GetWindowLongPtr(helper.Handle, GwlExStyle).ToInt64();
                         SetWindowLongPtr(helper.Handle, GwlExStyle, new IntPtr(style | WsExNoActivate | WsExToolWindow));
                     };
@@ -156,7 +142,7 @@ namespace RevitDevKit.UI.ScriptEditor
                 }
                 catch (Exception ex)
                 {
-                    // Without the overlay the editor's own status bar still shows the progress at every Progress.
+                    // The editor's own status bar still shows progress at every Progress call.
                     System.Diagnostics.Debug.WriteLine("DevKit progress overlay: " + ex.Message);
                 }
                 finally
@@ -165,11 +151,7 @@ namespace RevitDevKit.UI.ScriptEditor
                 }
             }
 
-            // Over the editor wherever it is: moved or resized while the script pumps, the overlay follows its status bar.
-            // While Revit is the program in front the overlay is topmost: placed only just above the editor, Windows
-            // would sort it under the editor again, which Revit's window owns, and the click would go to the editor's
-            // busy thread instead. Under another program it is an ordinary window again, just above the editor.
-            // Only this window is moved, so nothing waits for Revit.
+            // Topmost while Revit is in front, otherwise Windows puts it under the editor and clicks hit the busy thread.
             private void Follow(IntPtr overlay, IntPtr editor)
             {
                 if (overlay == IntPtr.Zero || _window == null) return;
@@ -213,7 +195,6 @@ namespace RevitDevKit.UI.ScriptEditor
                 SetWindowPos(overlay, above == IntPtr.Zero ? HwndTop : above, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate);
             }
 
-            // On the overlay's thread: the window goes, then the thread.
             private void Finish()
             {
                 try { _window?.Close(); }
@@ -223,14 +204,12 @@ namespace RevitDevKit.UI.ScriptEditor
             }
         }
 
-        // What the editor's status bar shows for a running script, laid out the same, on the overlay's thread.
         private sealed class OverlayView : DockPanel
         {
             private readonly TextBlock _text;
             private readonly ProgressBar _bar;
             private readonly TextBlock _count;
-            // Not a MaterialDesign button: its Ripple keeps the pressed buttons in one static list, and the editor's thread
-            // would then touch this thread's button on its next mouse move, which WPF does not allow.
+            // Not a MaterialDesign button: Ripple's static list would touch it from the editor's thread.
             private readonly Border _cancel;
             private readonly TextBlock _cancelText;
             private bool _cancelled;

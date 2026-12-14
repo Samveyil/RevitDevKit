@@ -20,10 +20,7 @@ using RevitDevKit.Localization;
 
 namespace RevitDevKit.UI.ScriptEditor
 {
-    // IntelliSense of the script editor. The completion list opens after '.', on the first letter of a name, or on Ctrl+Space.
-    // After '(' and ',' and a space after them (or on Ctrl+Shift+Space) the overloads of the call show above the line, and when variables
-    // of the argument's type are in scope, the completion list opens below with them on top.
-    // After '<' of a generic (All<, walls.OfType<) the '<' gets its '>' and the list holds the types that fit.
+    // IntelliSense: completion list on '.', first letter or Ctrl+Space; overloads on '(' and ','; types after '<' of a generic.
     internal sealed class CompletionController
     {
         private static int _warmed;
@@ -43,11 +40,10 @@ namespace RevitDevKit.UI.ScriptEditor
             editor.TextArea.TextEntered += (s, e) => EditorGuard.Run(() => OnTextEntered(e));
             editor.TextArea.PreviewKeyDown += (s, e) => EditorGuard.Run(() => OnPreviewKeyDown(e));
 
-            // After the handlers above, so an open list accepts its name before a closing bracket is stepped over.
+            // After the handlers above, so an open list takes its name before ')' is stepped over.
             _brackets = BracketController.Attach(editor);
 
-            // While the overloads are shown, the caret moving inside the call (arrows, a click, Backspace over a ',', typing
-            // an argument) moves the bold parameter with it; out of the call they close. A moment after the last move.
+            // Overloads follow the caret inside the call and close outside it.
             _followCaret = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background, editor.Dispatcher)
             {
                 Interval = TimeSpan.FromMilliseconds(150)
@@ -73,7 +69,7 @@ namespace RevitDevKit.UI.ScriptEditor
                 Task.Run(() => Safe(ScriptCompletion.Warm));
         }
 
-        // No lists while a box is selected (Alt + drag): a name chosen from one would go into one line of the box only.
+        // A name picked in box selection would go into one line only.
         private bool InBoxSelection => BracketController.IsBoxSelection(_editor.TextArea);
 
         private void OnPreviewKeyDown(KeyEventArgs e)
@@ -97,7 +93,7 @@ namespace RevitDevKit.UI.ScriptEditor
                 return;
 
             var c = e.Text[0];
-            // ',' shows the overloads only, the list waits for the space after it: "Show(wall, ".
+            // ',' shows overloads only, the list waits for the space: "Show(wall, ".
             if (c == ',')
             {
                 RequestSignatures(withList: false);
@@ -116,7 +112,7 @@ namespace RevitDevKit.UI.ScriptEditor
             if (_window != null)
                 return;
 
-            // Whether '<' opens a generic or compares is known only after binding the name before it.
+            // Generic or comparison? Only binding the name before '<' tells.
             if (c == '<')
             {
                 Request(true, afterAngle: true);
@@ -130,8 +126,7 @@ namespace RevitDevKit.UI.ScriptEditor
                 Request(false);
         }
 
-        // '.', '(', '<' and '>' accept the selected name as in Visual Studio; any other character just closes the list,
-        // so typing a new name does not get replaced by a suggestion.
+        // '.', '(', '<', '>' accept the selection like in VS; anything else just closes the list.
         private void OnTextEntering(TextCompositionEventArgs e)
         {
             if (_window == null || e.Text.Length == 0 || IsIdentifierChar(e.Text[0]))
@@ -143,8 +138,7 @@ namespace RevitDevKit.UI.ScriptEditor
                 _window.Close();
         }
 
-        // A suggestion that is no name in scope: a qualified enum (ElementExtensions.LocationType) or an enum value
-        // (LocationType.StartPoint). The description of a type comes from its own entry when there is one.
+        // Qualified enum (ElementExtensions.LocationType) or enum value (LocationType.StartPoint).
         private static CompletionEntry Qualified(string name, IList<CompletionEntry> entries)
         {
             var last = name.Substring(name.LastIndexOf('.') + 1);
@@ -159,7 +153,6 @@ namespace RevitDevKit.UI.ScriptEditor
             };
         }
 
-        // The caret is after ',' or '(' and spaces only.
         private bool AfterArgumentStart()
         {
             var document = _editor.Document;
@@ -192,7 +185,6 @@ namespace RevitDevKit.UI.ScriptEditor
             var code = document.Text;
             var lineNumber = line.LineNumber;
             var column = caret - line.Offset;
-            // var watch = Stopwatch.StartNew();
 
             ScriptCompletionList list;
             try
@@ -210,21 +202,20 @@ namespace RevitDevKit.UI.ScriptEditor
                 return;
             }
 
-            // Not every caller has a WPF synchronization context, so return to the editor's thread explicitly.
+            // Not every caller has a WPF sync context.
             _editor.Dispatcher.BeginInvoke(new Action(() => EditorGuard.Run(() => Show(list, pending, line, afterAngle))));
         }
 
         private void Show(ScriptCompletionList list, CancellationTokenSource pending, DocumentLine line, bool afterAngle)
         {
-            // A box may have been selected while the list was being looked up.
             if (pending != _pending || list == null || _window != null || InBoxSelection)
                 return;
 
-            // After '<' only a generic gets a list: for a comparison the request returns the plain scope.
+            // For a comparison the request returns the plain scope.
             if (afterAngle && !list.IsTypeArguments)
                 return;
 
-            // The user may have kept typing: show the list only while the caret is still in the same name.
+            // User may have kept typing.
             var document = _editor.Document;
             var wordStart = line.Offset + list.WordStart;
             var caretNow = _editor.TextArea.Caret.Offset;
@@ -246,15 +237,8 @@ namespace RevitDevKit.UI.ScriptEditor
             }
 
             ShowWindow(list.Entries, wordStart, typed, list.Suggestions.Count > 0 ? list.Suggestions : null);
-
-            // Speed check, turned off. To turn it back on, uncomment the watch in Request, pass it here as a Stopwatch watch
-            // parameter, and uncomment the timing in ScriptCompletion.Get. Only slow lists were logged, so the debug console
-            // did not fill up on every keystroke.
-            // if (watch.ElapsedMilliseconds > 150)
-            //     ConsoleOutput.Debug("Подсказки открылись за " + watch.ElapsedMilliseconds + " мс (" + list.Entries.Count + " шт.; " + list.Timing + ")");
         }
 
-        // Suggested names go first and are preferred when typed letters match several items equally.
         private void ShowWindow(IList<CompletionEntry> entries, int wordStart, string typed, IList<string> suggested = null)
         {
             var window = new CompletionListWindow(_editor.TextArea, OwnWindowInFront) { Width = 320 };
@@ -335,7 +319,6 @@ namespace RevitDevKit.UI.ScriptEditor
             if (pending != _pendingSignatures || InBoxSelection)
                 return;
 
-            // ',' outside of a call, or the call is gone already.
             if (signatures == null)
             {
                 _insight?.Close();
@@ -360,7 +343,7 @@ namespace RevitDevKit.UI.ScriptEditor
             var provider = new SignatureProvider(signatures);
             if (_insight != null)
             {
-                // Still the same call: the overload picked with the arrows stays while it takes this argument.
+                // Keep the overload picked with the arrows.
                 if (_insight.StartOffset == start && _insight.Provider is SignatureProvider old && old.PickedByUser &&
                     old.Count == provider.Count && provider.Takes(old.SelectedIndex, signatures.ArgumentIndex))
                     provider.SelectedIndex = old.SelectedIndex;
@@ -390,15 +373,12 @@ namespace RevitDevKit.UI.ScriptEditor
                 KeepAboveLine(insight);
             }
 
-            // Opened after the overloads, so the list gets Up/Down first while both are shown.
+            // After the overloads, so the list gets Up/Down first.
             if (list != null && _window == null)
                 ShowWindow(list.Entries, caret, string.Empty, signatures.Suggestions);
         }
 
-        // The overloads sit above the caret line, as in Visual Studio, so they do not cover the completion list below it.
-        // AvalonEdit places them below and moves them back on scrolling, hence the handlers.
-        // A click on the overload arrows activates the overloads window. The completion list stays meanwhile
-        // (CompletionList.CloseOnFocusLost), and once the click is done activation and the keyboard go back to the editor.
+        // AvalonEdit puts overloads below the caret and moves them back on scroll; we want them above.
         private void ReturnFocusAfterClick(Window window)
         {
             window.AddHandler(Mouse.MouseUpEvent, new MouseButtonEventHandler((s, e) =>
@@ -445,8 +425,7 @@ namespace RevitDevKit.UI.ScriptEditor
         [DllImport("user32.dll")]
         private static extern IntPtr GetForegroundWindow();
 
-        // A click moves activation between the editor, the list and the overloads window, and for a moment none of them
-        // may be active. What tells whether the focus left for another window is the window in front: one of these three or not.
+        // During a click none of our windows may be active for a moment, so check which window is in front.
         private bool OwnWindowInFront()
         {
             var front = GetForegroundWindow();
@@ -457,9 +436,7 @@ namespace RevitDevKit.UI.ScriptEditor
         private static bool IsIdentifierChar(char c) => char.IsLetterOrDigit(c) || c == '_';
     }
 
-    // AvalonEdit closes the list and the overloads window once neither the window itself nor the editor is active.
-    // A click on the other one of the two activates it for a moment: on the arrows of the overloads window, or on an item
-    // of the list for a double click. Then they stay open while one of the three windows is still in front (keepOpen).
+    // AvalonEdit closes these when neither they nor the editor are active, which happens for a moment on a click.
     internal sealed class CompletionListWindow : CompletionWindow
     {
         private readonly Func<bool> _keepOpen;
@@ -496,8 +473,7 @@ namespace RevitDevKit.UI.ScriptEditor
 
         public ImageSource Image => CompletionIcons.For(_entry.Kind);
 
-        // What the typed letters are matched against. An enum value shown as LocationType.StartPoint is matched by
-        // StartPoint, so "Sta" finds it as Visual Studio does; the whole name is still what goes into the code.
+        // "Sta" finds LocationType.StartPoint like in VS.
         public string Text => _entry.Kind == CompletionKind.EnumMember
             ? _entry.Name.Substring(_entry.Name.LastIndexOf('.') + 1)
             : _entry.Name;
@@ -512,7 +488,7 @@ namespace RevitDevKit.UI.ScriptEditor
         }
     }
 
-    // A colored letter per kind, as in Visual Studio's list but drawn here to avoid image resources.
+    // Drawn instead of images to avoid resources.
     internal static class CompletionIcons
     {
         private static readonly Dictionary<CompletionKind, ImageSource> Cache = new Dictionary<CompletionKind, ImageSource>();

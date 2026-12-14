@@ -6,21 +6,19 @@ using System.Threading;
 
 namespace RevitDevKit.Core.IntelliSense
 {
-    // What the editor knows about a name in the script: shown on hover, and where F12 goes.
     public sealed class SymbolInfoText
     {
-        // As Visual Studio's quick info: "(local variable) List<Wall> walls", "Element Document.GetElement(ElementId id) (+ 2 overloads)".
+        // Like VS quick info: "(local variable) List<Wall> walls".
         public string Signature { get; set; }
         public string Documentation { get; set; }
         public string Returns { get; set; }
 
-        // The name under the position, in the user's code: 1-based line, 0-based columns.
+        // 1-based line, 0-based columns.
         public int Line { get; set; }
         public int StartColumn { get; set; }
         public int EndColumn { get; set; }
 
-        // Where the name is declared in the user's code: 1-based line and 0-based column; 0 when it comes from an assembly
-        // (Revit API, ExtStorage, DevKit's Doc and Print) and there is no source to go to.
+        // 0 when the name comes from an assembly, nothing to go to.
         public int DefinitionLine { get; set; }
         public int DefinitionColumn { get; set; }
         public int DefinitionLength { get; set; }
@@ -28,12 +26,10 @@ namespace RevitDevKit.Core.IntelliSense
         public bool HasDefinition => DefinitionLine > 0;
     }
 
-    // Quick info and Go To Definition of Script Editor, on the script prepared and bound as for a run.
     public static class ScriptNavigation
     {
         private static readonly SymbolDisplayFormat Format = DisplayFormat(SymbolDisplayTypeQualificationStyle.NameOnly);
 
-        // The types with their namespace, as Visual Studio shows a type: "class Autodesk.Revit.DB.Wall".
         private static readonly SymbolDisplayFormat TypeFormat =
             DisplayFormat(SymbolDisplayTypeQualificationStyle.NameAndContainingTypesAndNamespaces);
 
@@ -55,7 +51,7 @@ namespace RevitDevKit.Core.IntelliSense
             miscellaneousOptions: SymbolDisplayMiscellaneousOptions.UseSpecialTypes | SymbolDisplayMiscellaneousOptions.EscapeKeywordIdentifiers
                                   | SymbolDisplayMiscellaneousOptions.UseErrorTypeSymbolName);
 
-        // line is 1-based, column 0-based: the character the mouse is over, or the caret (then the name just before it counts too).
+        // line is 1-based, column 0-based. The name right before the caret counts too.
         public static SymbolInfoText Get(string userCode, int line, int column, CancellationToken token)
         {
             var lineText = ScriptCompletion.LineAt(userCode, line);
@@ -86,7 +82,7 @@ namespace RevitDevKit.Core.IntelliSense
                 EndColumn = nameLine.Character + nameToken.Span.Length
             };
 
-            // Declared in the script itself: in its own lines, not in the wrapper around a fragment.
+            // In the user's lines, not the fragment wrapper.
             var location = symbol.Locations.FirstOrDefault(l => l.IsInSource && l.SourceTree == script.Root.SyntaxTree);
             if (location != null)
             {
@@ -103,7 +99,6 @@ namespace RevitDevKit.Core.IntelliSense
             return info;
         }
 
-        // The name at the position, or right before it: the caret often stands just after a word.
         private static SyntaxToken NameAt(SyntaxNode root, int position)
         {
             foreach (var at in new[] { position, position - 1 })
@@ -124,12 +119,11 @@ namespace RevitDevKit.Core.IntelliSense
             overloads = 0;
             var node = token.Parent;
 
-            // The name in its own declaration: the variable, the parameter, the method, the class.
             var declared = model.GetDeclaredSymbol(node, token2);
             if (declared != null && Identifier(node) == token)
                 return declared;
 
-            // "new Wall(...)" points at the constructor, as Visual Studio shows it; the type name in it at the type.
+            // "new Wall(...)" points at the constructor, like in VS.
             var info = model.GetSymbolInfo(node, token2);
             var symbol = info.Symbol ?? info.CandidateSymbols.FirstOrDefault();
             if (symbol == null && node is PredefinedTypeSyntax)

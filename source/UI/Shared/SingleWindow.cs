@@ -6,21 +6,18 @@ using RevitDevKit.Localization;
 
 namespace RevitDevKit.UI.Shared
 {
-    // One modeless window per Revit session: showing it again brings the open one to front.
+    // One modeless window per session, showing it again brings it to front.
     internal sealed class SingleWindow<TWindow> where TWindow : Window
     {
         private TWindow _window;
         private bool _closing;
 
-        // Closed by the user or by the code, the window is only hidden, and showing it again brings it back as it was
-        // instead of building it anew: a window with many controls opens at once the second time. It is really closed
-        // by Close, by Reopen and when Revit shuts down.
+        // Closing only hides it so it reopens instantly as it was. Really closed by Close, Reopen and Revit shutdown.
         public bool HideOnClose { get; set; }
 
-        // Runs when a hidden window is shown again, as its constructor ran when it was built.
+        // Runs when a hidden window is shown again.
         public Action<TWindow> Reshown { get; set; }
 
-        // beforeShow runs for both an already open window and a newly created one.
         public void Show(Func<TWindow> create, Action<TWindow> beforeShow = null)
         {
             if (_window != null)
@@ -57,16 +54,14 @@ namespace RevitDevKit.UI.Shared
                 };
             }
 
-            // Owned by Revit's main window so it never hides behind it.
+            // Owned by Revit so it never hides behind it.
             try
             {
                 new WindowInteropHelper(window).Owner = Process.GetCurrentProcess().MainWindowHandle;
             }
-            catch { } // owning the window is cosmetic
+            catch { } // cosmetic
 
-            // A modeless window gets its keys through Revit's message loop, which takes its own shortcuts first:
-            // Ctrl+C, Ctrl+V and Delete would copy and delete elements instead of editing text. This passes the
-            // window's keys to it first. It must come before Show.
+            // Revit's loop takes Ctrl+C, Ctrl+V and Delete first. Must happen before Show.
             try
             {
                 System.Windows.Forms.Integration.ElementHost.EnableModelessKeyboardInterop(window);
@@ -80,14 +75,13 @@ namespace RevitDevKit.UI.Shared
             window.Show();
         }
 
-        // The open window replaced by a new one in the same place and size, for text that changes only when a window
-        // is built (the language). recreate builds it from the old one, which closes after the new one shows.
+        // Rebuild in the same place, for text set at build time (language).
         public void Reopen(Func<TWindow, TWindow> recreate)
         {
             var old = _window;
             if (old == null) return;
 
-            // Hidden: closed for good, and built in the new language the next time it is shown.
+            // Hidden: close for good, it's rebuilt next time.
             if (!old.IsVisible)
             {
                 Close();
@@ -105,7 +99,7 @@ namespace RevitDevKit.UI.Shared
 
             _window = null;
             Show(() => window);
-            try { old.Close(); } catch { } // closing the old one is cosmetic; no longer _window, it is not hidden
+            try { old.Close(); } catch { } // cosmetic
         }
 
         public void Close()
@@ -114,7 +108,7 @@ namespace RevitDevKit.UI.Shared
             _window = null;
 
             _closing = true;
-            try { window?.Close(); } catch { } // Revit may already be shutting down
+            try { window?.Close(); } catch { } // Revit may be shutting down
             finally { _closing = false; }
         }
     }

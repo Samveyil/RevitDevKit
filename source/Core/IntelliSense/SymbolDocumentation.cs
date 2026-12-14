@@ -18,11 +18,10 @@ using RevitDevKit.Localization;
 
 namespace RevitDevKit.Core.IntelliSense
 {
-    // An XML documentation file for a metadata reference. Roslyn's own XmlDocumentationProvider lives in
-    // Microsoft.CodeAnalysis.Workspaces, which DevKit does not ship, so the file is read here: once, on the first tooltip.
+    // XML docs for a metadata reference, read once on the first tooltip.
     internal sealed class XmlDocumentation : DocumentationProvider
     {
-        // Package docs DevKit carries inside its DLL, for references whose XML file is not next to them.
+        // Package docs embedded in our DLL for references without an XML file next to them.
         private const string ResourcePrefix = "RevitDevKit.Docs.";
 
         private readonly string _path;
@@ -40,7 +39,6 @@ namespace RevitDevKit.Core.IntelliSense
             _open = open;
         }
 
-        // The XML file embedded in the DLL under its file name, such as BIMPlugins.ExtStorage.xml; null if there is none.
         public static XmlDocumentation Embedded(string fileName)
         {
             var assembly = typeof(XmlDocumentation).Assembly;
@@ -100,10 +98,7 @@ namespace RevitDevKit.Core.IntelliSense
         public override int GetHashCode() => _path.GetHashCode();
     }
 
-    // Docs of DevKit's own script API (ScriptBase), for tooltips without RevitDevKit.xml next to the DLL.
-    // The compiler writes doc comments only to that separate file, and it cannot go into the DLL being built,
-    // so the DLL carries ScriptBase.cs and its partial files (ScriptBase.Input.cs, ScriptBase.Progress.cs) as resources. On the first tooltip the source is parsed and bound
-    // against the scripts' references, and every member's comment is kept under its documentation ID.
+    // The compiler writes doc comments only to an XML file, so we carry the ScriptBase sources instead.
     internal sealed class EmbeddedDocumentation : DocumentationProvider
     {
         public const string ResourceName = "RevitDevKit.ScriptBase.cs";
@@ -168,8 +163,7 @@ namespace RevitDevKit.Core.IntelliSense
             }
         }
 
-        // <inheritdoc cref="..."/> takes the tags of the cref's docs that the member does not have itself, as Visual Studio
-        // shows it. The compiler leaves the tag as it is, and the cref's docs come from its assembly's XML (see ScriptCompiler).
+        // Like VS: take the cref's tags the member doesn't have. The compiler leaves <inheritdoc> as is.
         private static string ExpandInheritdoc(string xml, Compilation compilation)
         {
             var member = XElement.Parse(xml);
@@ -199,8 +193,7 @@ namespace RevitDevKit.Core.IntelliSense
         public override int GetHashCode() => ResourceName.GetHashCode();
     }
 
-    // Plain text from XML documentation comments, for the editor's tooltips.
-    // Empty when the assembly comes without its .xml file.
+    // Empty when the assembly has no .xml file.
     internal static class SymbolDocumentation
     {
         private static readonly Regex Spaces = new Regex(@"\s+", RegexOptions.Compiled);
@@ -210,7 +203,7 @@ namespace RevitDevKit.Core.IntelliSense
             return Text(Comment(symbol, token)?.Element("summary"));
         }
 
-        // What a method or a property gives back: <returns> of a method, <value> of a property.
+        // <returns> of a method, <value> of a property.
         public static string Returns(ISymbol symbol, CancellationToken token)
         {
             var comment = Comment(symbol, token);
@@ -226,7 +219,7 @@ namespace RevitDevKit.Core.IntelliSense
 
         private static XElement Comment(ISymbol symbol, CancellationToken token)
         {
-            // Docs belong to the declaration: an extension method called on an instance, or a generic method with type arguments, has none of its own.
+            // Docs belong to the declaration: reduced extensions and constructed generics have none of their own.
             if (symbol is IMethodSymbol method && method.ReducedFrom != null)
                 symbol = method.ReducedFrom;
             symbol = symbol.OriginalDefinition;
@@ -256,7 +249,6 @@ namespace RevitDevKit.Core.IntelliSense
                 }
                 else if (node is XElement child)
                 {
-                    // <see cref="T:Autodesk.Revit.DB.Document"/> reads as Document, <paramref name="x"/> as x.
                     var reference = (string)child.Attribute("cref") ?? (string)child.Attribute("name") ?? (string)child.Attribute("langword");
                     text.Append(reference != null ? ShortName(reference) : child.Value);
                 }

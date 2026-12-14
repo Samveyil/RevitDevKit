@@ -15,71 +15,59 @@ using RevitDevKit.Localization;
 
 namespace RevitDevKit.Core.Addins
 {
-    // One DLL file as its header describes it; nothing is loaded.
     public sealed class DllInfo
     {
         public string Path { get; set; }
         public string FileName { get; set; }
 
-        // Null for a native DLL.
         public string AssemblyName { get; set; }
         public Version AssemblyVersion { get; set; }
 
-        // Set for a satellite assembly: the resources of one language.
+        // Satellite assembly.
         public string Culture { get; set; }
 
-        // Signed with a strong name: the version is part of its identity, so other versions load beside it.
+        // Strong-named: other versions load side by side.
         public bool IsSigned => PublicKeyToken != null;
         public string PublicKeyToken { get; set; }
 
-        // Three parts, as Windows shows it: 4.600.24, 13.0.3. A dash when the file has no version.
         public string FileVersion { get; set; }
 
         public IList<AssemblyName> References { get; set; } = new List<AssemblyName>();
 
-        // The company in the file's version resource, empty when there is none.
         public string Company { get; set; } = string.Empty;
 
         public bool IsManaged => AssemblyName != null;
     }
 
-    // In order of how much it matters.
     public enum DependencyLevel
     {
-        // The same versions everywhere.
         None,
-        // Signed, with different assembly versions: every add-in loads its own, side by side.
+        // Every add-in loads its own version.
         SideBySide,
-        // An add-in gets another file of the assembly version it was built against, a newer version of a DLL without
-        // a strong name, or a newer version Revit redirects it to: one copy is shared, usually fine.
+        // One copy is shared, usually fine: same assembly version, a newer unsigned one, or redirected up.
         FileOnly,
-        // An add-in gets an older assembly version than it was built against and may fail: a DLL without a strong
-        // name whose older copy was loaded first, or one Revit redirects down.
+        // May break: older than built against (unsigned and loaded first, or redirected down).
         Assembly
     }
 
-    // What one add-in's copy means for that add-in.
     public enum CopyState
     {
-        // It gets the copy it brings, or one just like it.
         Fine,
-        // It gets another file of the same assembly version, or a newer version Revit redirects it to.
+        // Another file of the same version, or redirected up.
         Differs,
-        // It gets another, older assembly version than it was built against.
         Breaks
     }
 
     public sealed class DllCopy
     {
-        // The add-in, or "Revit" for its own folder.
         public string Owner { get; set; }
         public DllInfo Dll { get; set; }
         public bool IsLoaded { get; set; }
 
-        // Revit or an Autodesk add-in: the user cannot change its DLLs.
+        // User can't change its DLLs.
         public bool IsAutodesk { get; set; }
 
-        // The assembly version the add-in gets: its own, or the one Revit.exe.config redirects it to.
+        // After Revit.exe.config redirects.
         public Version EffectiveVersion { get; set; }
         public CopyState State { get; set; }
     }
@@ -91,26 +79,21 @@ namespace RevitDevKit.Core.Addins
         public string Owner { get; set; }
     }
 
-    // One DLL that several add-ins (or an add-in and Revit) bring.
     public sealed class VersionGroup
     {
         public string FileName { get; set; }
         public List<DllCopy> Copies { get; set; } = new List<DllCopy>();
         public DependencyLevel Level { get; set; }
 
-        // Why it is at its level, in a few words for the tab and the report.
         public string Reason { get; set; }
 
-        // The version Revit.exe.config redirects some of the copies to, if it does.
         public Version RedirectedTo { get; set; }
 
-        // What this session of Revit has loaded under this name, and from where.
         public List<LoadedCopy> Loaded { get; set; } = new List<LoadedCopy>();
 
-        // Only Revit and Autodesk add-ins bring it: nothing the user could fix, so it is not shown as a conflict.
+        // Nothing the user could fix, so not a conflict.
         public bool OnlyAutodesk => Copies.All(c => c.IsAutodesk);
 
-        // Worth the user's attention: an add-in of theirs takes part, and someone gets another version or file.
         public bool IsConflict => !OnlyAutodesk && (Level == DependencyLevel.Assembly || Level == DependencyLevel.FileOnly);
     }
 
@@ -121,23 +104,18 @@ namespace RevitDevKit.Core.Addins
         public List<VersionGroup> Groups { get; set; } = new List<VersionGroup>();
     }
 
-    // Which DLLs the add-ins of this Revit version bring, and where they disagree. An add-in's DLLs are the ones in
-    // the folder of its assembly (the copies .NET finds for it), one per name, the nearest to its assembly; when that
-    // folder is shared, as Addins\<year> is, only what its assembly references. Revit's own folder takes part as
-    // "Revit": its copies are usually loaded first. Language resources are left out: they are the same DLL in another
-    // language, not another version.
+    // An add-in's DLLs are the ones next to its assembly; in a shared Addins\<year> only what it references.
     public static class AddinDependencies
     {
         public const string RevitOwner = "Revit";
         private const string NoVersion = "—";
 
-        // Revit's folder; tests point it elsewhere.
+        // Tests point it elsewhere.
         public static string RevitFolder { get; set; }
 
         private static readonly ConcurrentDictionary<string, Tuple<DateTime, DllInfo>> Cache =
             new ConcurrentDictionary<string, Tuple<DateTime, DllInfo>>(StringComparer.OrdinalIgnoreCase);
 
-        // en, en-US, ru-RU, zh-Hans...: folders of language resources.
         private static readonly Lazy<HashSet<string>> Cultures = new Lazy<HashSet<string>>(() =>
             new HashSet<string>(CultureInfo.GetCultures(CultureTypes.AllCultures).Select(c => c.Name).Where(n => n.Length > 0), StringComparer.OrdinalIgnoreCase));
 
@@ -146,9 +124,7 @@ namespace RevitDevKit.Core.Addins
             public string Name;
             public List<string> Mains = new List<string>();
             public List<string> Folders = new List<string>();
-            // File name -> path of the DLLs next to an assembly in a shared folder.
             public Dictionary<string, string> Index = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            // The DLLs counted as the add-in's own.
             public HashSet<string> Own = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             public bool Shared;
             public bool Autodesk;
@@ -164,7 +140,6 @@ namespace RevitDevKit.Core.Addins
             var participants = new List<Participant>();
             foreach (var manifest in enabled)
             {
-                // The same name in both folders is one add-in.
                 var p = participants.FirstOrDefault(x => x.Name == manifest.Name);
                 if (p == null) participants.Add(p = new Participant { Name = manifest.Name });
                 p.Autodesk |= manifest.IsAutodesk;
@@ -177,7 +152,7 @@ namespace RevitDevKit.Core.Addins
                     if (folder == null || p.Folders.Contains(folder, StringComparer.OrdinalIgnoreCase)) continue;
                     p.Folders.Add(folder);
 
-                    // A shared folder holds other add-ins' DLLs too: only what the assembly references counts.
+                    // Shared folder: only what the assembly references.
                     if (IsShared(folder, sharedFolders, revitFolder))
                     {
                         p.Shared = true;
@@ -194,11 +169,10 @@ namespace RevitDevKit.Core.Addins
 
             participants.RemoveAll(p => p.Mains.Count == 0);
 
-            // Not every Autodesk add-in says ADSK in its .addin; its assembly still names Autodesk as the company.
+            // Not every Autodesk add-in says ADSK in its .addin.
             foreach (var p in participants.Where(x => !x.Autodesk))
                 p.Autodesk = p.Mains.Any(m => Read(m).Company.StartsWith("Autodesk", StringComparison.OrdinalIgnoreCase));
 
-            // In a shared folder, the add-in's DLLs are the ones its assembly references, and theirs, found next to it.
             foreach (var p in participants.Where(x => x.Shared))
             {
                 var queue = new Queue<string>(p.Mains);
@@ -229,8 +203,7 @@ namespace RevitDevKit.Core.Addins
                 return path.Contains(@"\assembly\GAC", StringComparison.OrdinalIgnoreCase) ? "GAC" : null;
             }
 
-            // One copy per add-in and name: several files of one name inside an add-in (x64\ and x86\, a stale
-            // subfolder) are not a clash with itself; the one nearest to its assembly is the one .NET finds first.
+            // One copy per add-in and name (x64\ and x86\ aren't a clash). .NET finds the nearest one first.
             var copies = new Dictionary<string, List<DllCopy>>(StringComparer.OrdinalIgnoreCase);
             foreach (var p in participants)
             {
@@ -278,7 +251,6 @@ namespace RevitDevKit.Core.Addins
             return report;
         }
 
-        // One <bindingRedirect>: requests for versions Low..High get To instead.
         private sealed class Redirect
         {
             public Version Low;
@@ -286,8 +258,7 @@ namespace RevitDevKit.Core.Addins
             public Version To;
         }
 
-        // <bindingRedirect> of Revit.exe.config by assembly name. Only the versions in oldVersion are redirected:
-        // "0.0.0.0-11.0.0.0" leaves 12 and 13 alone, and a signed assembly of those loads its own copy.
+        // Only versions in oldVersion are redirected: "0.0.0.0-11.0.0.0" leaves 12 and 13 alone.
         private static Dictionary<string, List<Redirect>> Redirects(string configPath)
         {
             var result = new Dictionary<string, List<Redirect>>(StringComparer.OrdinalIgnoreCase);
@@ -314,17 +285,13 @@ namespace RevitDevKit.Core.Addins
             }
             catch (Exception)
             {
-                // An unreadable config: no redirects are known.
+                // Unreadable config, no redirects.
             }
 
             return result;
         }
 
-        // What each add-in gets, and so how much the group matters.
-        // Native: one file per name in the process, compared by file version.
-        // Not signed: .NET looks at the name only, the first copy loaded goes to everyone.
-        // Signed: each assembly version (after Revit's redirects) is a separate assembly and loads once, side by side
-        // with the others; only copies of the same version share a file.
+        // Unsigned: first loaded wins for everyone. Signed: each version loads separately. Native: by file version.
         private static void Evaluate(VersionGroup group, List<Redirect> redirects)
         {
             var copies = group.Copies;
@@ -333,10 +300,7 @@ namespace RevitDevKit.Core.Addins
 
             if (!copies.All(c => c.Dll.IsManaged) || !copies.All(c => c.Dll.IsSigned))
             {
-                // One copy goes to everyone: the one loaded now, or, before anything is loaded, most likely the newest.
-                // A newer one is what an add-in can live with if the library only added things (orange); an older one
-                // may lack what it calls (red). Which copy wins depends on the order add-ins load, so different assembly
-                // versions stay a conflict even when this session went well.
+                // Load order decides who wins, so differing versions stay a conflict even if this session was fine.
                 var native = !copies.All(c => c.Dll.IsManaged);
                 var reference = loaded.FirstOrDefault() ?? Newest(copies.Select(c => c.Dll));
                 foreach (var copy in copies)
@@ -348,7 +312,7 @@ namespace RevitDevKit.Core.Addins
                         : CopyState.Fine;
                 }
 
-                // The group is as bad as its worst copy now; that the next session may go otherwise is in the tooltip.
+                // Worst copy wins.
                 var versionsDiffer = !native && copies.Select(c => c.Dll.AssemblyVersion).Distinct().Count() > 1;
                 group.Level = copies.Any(c => c.State == CopyState.Breaks) ? DependencyLevel.Assembly
                     : versionsDiffer || copies.Any(c => c.State == CopyState.Differs) ? DependencyLevel.FileOnly
@@ -367,7 +331,6 @@ namespace RevitDevKit.Core.Addins
             string filesDiffer = null;
             foreach (var version in versions)
             {
-                // The file of this version everyone gets: the one loaded now, or the newest of the copies that are it.
                 var own = version.Where(c => c.Dll.AssemblyVersion == version.Key).Select(c => c.Dll).ToList();
                 var reference = loaded.FirstOrDefault(l => l.AssemblyVersion == version.Key) ?? (own.Count > 0 ? Newest(own) : null);
                 foreach (var copy in version)
@@ -409,17 +372,14 @@ namespace RevitDevKit.Core.Addins
 
         private static Version ParseVersion(string text) => Version.TryParse(text, out var version) ? version : new Version(0, 0);
 
-        // Why the DLL is where it is, in a few words for the tab and the report.
         public static string Reason(VersionGroup group) => group.Reason ?? string.Empty;
 
-        // A language's resources (X.resources.dll, a culture in the header) are not another version of anything,
-        // and a native DLL without a version has nothing to compare.
+        // Resources aren't versions, and an unversioned native DLL has nothing to compare.
         private static bool IsComparable(DllInfo dll) =>
             !dll.FileName.EndsWith(".resources.dll", StringComparison.OrdinalIgnoreCase)
             && dll.Culture.IsNullOrEmpty()
             && (dll.IsManaged || dll.FileVersion != NoVersion);
 
-        // How many folders below the add-in's own folder the file lies.
         private static int Depth(string path, List<string> folders)
         {
             var folder = folders.FirstOrDefault(f => IsUnder(path, f));
@@ -434,14 +394,13 @@ namespace RevitDevKit.Core.Addins
                 list.Add(copy);
         }
 
-        // A folder of add-in manifests, Revit's own folder or anything above it: never taken as one add-in's.
+        // Manifest folders, Revit's folder and above are never one add-in's.
         private static bool IsShared(string folder, HashSet<string> sharedFolders, string revitFolder) =>
             sharedFolders.Contains(folder.TrimEnd('\\')) || IsUnder(revitFolder, folder) || Path.GetPathRoot(folder) == folder;
 
         internal static bool IsUnder(string path, string folder) =>
             path.StartsWith(folder.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase) || string.Equals(path.TrimEnd('\\'), folder.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
 
-        // The DLLs of a folder; below it, all but the language folders (en-US\, ru-RU\...).
         private static IEnumerable<string> Dlls(string folder, bool recursive)
         {
             var result = new List<string>();
@@ -458,13 +417,13 @@ namespace RevitDevKit.Core.Addins
             }
             catch (Exception)
             {
-                // A folder without access: what was read so far.
+                // No access, keep what we have.
             }
 
             return result;
         }
 
-        // The header only, read once per file version: hundreds of DLLs in Program Files are checked quickly again.
+        // Cached per file version, hundreds of DLLs in Program Files.
         public static DllInfo Read(string path)
         {
             DateTime stamp;
@@ -501,14 +460,14 @@ namespace RevitDevKit.Core.Addins
             }
             catch (Exception)
             {
-                // Not a PE file or unreadable: it stays a file with a version, if it has one.
+                // Not a PE file or unreadable.
             }
 
             Cache[path] = Tuple.Create(stamp, info);
             return info;
         }
 
-        // The token .NET shows in an assembly's full name: the last 8 bytes of the key's SHA-1, reversed. Null if unsigned.
+        // Last 8 bytes of the key's SHA-1, reversed.
         private static string TokenOf(byte[] publicKey)
         {
             if (publicKey == null || publicKey.Length == 0) return null;
@@ -521,11 +480,9 @@ namespace RevitDevKit.Core.Addins
 
         internal static string FileVersionOf(string path) => FileVersionOf(path, out _);
 
-        // Revit's own folder: Revit.exe and the DLLs it ships.
         internal static string RevitFolderPath => (RevitFolder ?? AppDomain.CurrentDomain.BaseDirectory).TrimEnd('\\');
 
-        // Read once for each file: the Assemblies tab asks for every DLL Revit loaded (some 600) on each refresh, and the
-        // version resources take long to read, a cold disk most of all. A file rebuilt since is read again.
+        // The Assemblies tab asks for ~600 DLLs on every refresh and version resources are slow to read.
         private static readonly Dictionary<string, (DateTime WriteTime, string Version, string Company)> FileVersions =
             new Dictionary<string, (DateTime, string, string)>(StringComparer.OrdinalIgnoreCase);
 
@@ -566,7 +523,6 @@ namespace RevitDevKit.Core.Addins
             }
         }
 
-        // Markdown for an issue or a chat: a table of versions with a column per add-in, as Revit sees them now.
         public static string ToMarkdown(DependencyReport report, bool onlyProblems)
         {
             var text = new StringBuilder();
@@ -590,8 +546,7 @@ namespace RevitDevKit.Core.Addins
             return text.ToString();
         }
 
-        // A markdown table padded to the longest cell of each column, so it reads as a table in plain text too.
-        // Columns listed in rightAligned (numbers) are padded on the left and marked ---: for the renderers.
+        // Padded so it reads as a table in plain text too.
         internal static void Table(StringBuilder text, string[] header, IEnumerable<string[]> rows, params int[] rightAligned)
         {
             var all = new[] { header }.Concat(rows).ToList();

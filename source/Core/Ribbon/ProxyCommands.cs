@@ -14,10 +14,7 @@ using RevitDevKit.Localization;
 
 namespace RevitDevKit.Core.Ribbon
 {
-    // Revit loads a button's command from the DLL path stored in it, and a second DLL with the
-    // same assembly name resolves to the one already loaded. So buttons taken from a fresh build
-    // point to a small generated proxy assembly, and every proxy class forwards to the command
-    // type of that build's copy.
+    // A second DLL with the same name resolves to the loaded one, so buttons point to a proxy instead.
     public static class ProxyCommands
     {
         private static readonly List<Binding> Bindings = new List<Binding>();
@@ -64,7 +61,7 @@ namespace RevitDevKit.Core.Ribbon
 
             if (targets.Count == 0) return 0;
 
-            // The name must never repeat: LoadFrom returns an already loaded assembly with the same name.
+            // Never repeat the name: LoadFrom would return the loaded assembly.
             var ns = "RevitDevKit.Proxies.G" + ++_generation + "_" + Guid.NewGuid().ToString("N").Substring(0, 8);
             var proxyPath = Path.Combine(folder.Directory, ns + ".dll");
 
@@ -118,8 +115,7 @@ namespace RevitDevKit.Core.Ribbon
             }
         }
 
-        // Buttons usually point to the shadow copy (Assembly.Location), but a path built from
-        // the original build folder is mapped to the copy too, so the original is never locked.
+        // Paths into the original build folder map to the copy too, so the original is never locked.
         private static string ShadowPath(string assemblyPath, RibbonPreview.ShadowFolder folder, string originalDirectory)
         {
             if (assemblyPath.IsNullOrEmpty()) return null;

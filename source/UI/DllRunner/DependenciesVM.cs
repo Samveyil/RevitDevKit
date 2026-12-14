@@ -35,7 +35,6 @@ namespace RevitDevKit.UI.DllRunner
 
         public ObservableCollection<DependencyNodeVM> Children { get; } = [];
 
-        // The file "Show in Explorer" goes to.
         public virtual string FilePath => null;
 
         partial void OnIsSelectedChanged(bool value)
@@ -44,7 +43,6 @@ namespace RevitDevKit.UI.DllRunner
         }
     }
 
-    // "Разные версии · 3": a gray heading over its items, always open.
     public sealed class DependencySectionVM : DependencyNodeVM
     {
         public DependencySectionVM(string title, string icon) : base(null)
@@ -68,7 +66,6 @@ namespace RevitDevKit.UI.DllRunner
             IsExpanded = expanded;
             _onExpanded = onExpanded;
 
-            // The check says what each add-in gets: its own copy, another file of its version, or an older version.
             foreach (var copy in group.Copies)
             {
                 var severity = copy.State == CopyState.Breaks ? Severity.Critical
@@ -85,7 +82,6 @@ namespace RevitDevKit.UI.DllRunner
             : Group.Level == DependencyLevel.FileOnly ? Severity.Minor
             : Severity.Normal;
 
-        // Why it is in its section, then what is loaded now.
         public string Summary
         {
             get
@@ -97,7 +93,6 @@ namespace RevitDevKit.UI.DllRunner
             }
         }
 
-        // What the short reason means for the add-ins, in full.
         public string ToolTip
         {
             get
@@ -123,7 +118,7 @@ namespace RevitDevKit.UI.DllRunner
 
         public override string FilePath => Group.Loaded.FirstOrDefault()?.Path ?? Group.Copies.First().Dll.Path;
 
-        // The open or closed state of each DLL is kept across checks and filtering.
+        // Keep expanded state across checks and filtering.
         protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
         {
             base.OnPropertyChanged(e);
@@ -155,8 +150,7 @@ namespace RevitDevKit.UI.DllRunner
         public override string FilePath => Copy.Dll.Path;
     }
 
-    // DLLs the add-ins of this Revit version, and Revit itself, bring in different versions.
-    // The check reads hundreds of DLL headers, so it runs in the background, on opening the tab and on F5.
+    // Reads hundreds of DLL headers, so it runs in the background.
     public sealed partial class DependenciesVM : ObservableObject
     {
         private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
@@ -168,7 +162,6 @@ namespace RevitDevKit.UI.DllRunner
         [NotifyCanExecuteChangedFor(nameof(SaveReportCommand))]
         private bool _isBusy;
 
-        // The status bar: the check on the left, a short note of the last action on the right, gone after a while.
         [ObservableProperty] private string _status = ExplorerStrings.PressCheck;
         [ObservableProperty] private string _notice = string.Empty;
         private DispatcherTimer _noticeTimer;
@@ -189,7 +182,7 @@ namespace RevitDevKit.UI.DllRunner
 
         partial void OnOnlyProblemsChanged(bool value) => Rebuild();
 
-        // Once per window: later only F5 checks again, the check is not free.
+        // Once per window, later only F5.
         public void EnsureChecked()
         {
             if (_report == null && !IsBusy) Refresh();
@@ -255,7 +248,7 @@ namespace RevitDevKit.UI.DllRunner
                 }
                 catch
                 {
-                    // An assembly loaded from bytes has no location: no file to compare with.
+                    // Loaded from bytes, no file to compare with.
                 }
             }
 
@@ -288,8 +281,7 @@ namespace RevitDevKit.UI.DllRunner
             var query = SearchText?.Trim() ?? string.Empty;
             bool Matches(params string[] values) => query.Length == 0 || values.Any(v => v.Contains(query, StringComparison.OrdinalIgnoreCase));
 
-            // Conflicts always; with the box cleared, also what loads side by side, what is the same everywhere,
-            // and what only Revit and Autodesk add-ins share, which the user cannot change anyway.
+            // Conflicts always; with the box cleared also side-by-side, identical and Autodesk-only ones.
             AddGroups(ExplorerStrings.SectionConflicts, "SourceBranch", g => g.IsConflict, Matches);
             if (!OnlyProblems)
             {
@@ -344,7 +336,6 @@ namespace RevitDevKit.UI.DllRunner
 
         private bool CanSave() => _report != null && !IsBusy;
 
-        // The report goes to a text file, shown in Explorer.
         [RelayCommand(CanExecute = nameof(CanSave))]
         private void SaveReport()
         {
@@ -359,7 +350,6 @@ namespace RevitDevKit.UI.DllRunner
             }
         }
 
-        // A row's own menu passes its node; the toolbar button works on the selected one.
         private bool HasFile(DependencyNodeVM node) => (node ?? SelectedNode)?.FilePath != null;
 
         [RelayCommand(CanExecute = nameof(HasFile))]

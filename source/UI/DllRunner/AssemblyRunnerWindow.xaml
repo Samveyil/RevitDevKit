@@ -19,14 +19,12 @@
                 <ResourceDictionary Source="pack://application:,,,/RevitDevKit;component/UI/Shared/Theme.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
-            <!-- MaterialDesign's tree keeps 8 left of each expander: the rows move 4 left, inside the tree, so the
-                 expanders start 4 from the frame as the lists do. Moved inside, they are clipped by the scrolling area,
-                 and the tree with its scroll bars stays within the frame. -->
+            <!-- MaterialDesign's tree keeps 8 left of each expander; shift rows 4 left so expanders line up with the lists. -->
             <ItemsPanelTemplate x:Key="TreeFromEdge">
                 <StackPanel Margin="-4 0 0 0"/>
             </ItemsPanelTemplate>
 
-            <!-- Red for what fails or may fail, orange for what works on someone else's or another copy. -->
+            <!-- Red: fails or may fail. Orange: works on another copy. -->
             <Style x:Key="SeverityText" TargetType="TextBlock">
                 <Style.Triggers>
                     <DataTrigger Binding="{Binding Severity}" Value="Critical">
@@ -57,7 +55,6 @@
                 </Style.Triggers>
             </Style>
 
-            <!-- Rows of the Applications and Startup lists: a bold name and a small gray line under it, little padding. -->
             <Style x:Key="CompactListBoxItem" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
                 <Setter Property="Padding" Value="4 2"/>
             </Style>
@@ -91,7 +88,7 @@
 
     <DockPanel>
         <Grid DockPanel.Dock="Top">
-            <!-- Each tab has its own toolbar, shown by SelectedTabIndex: 0 - commands, 1 - applications, 2 - startup, 3 - assemblies, 4 - dependencies. -->
+            <!-- Shown by SelectedTabIndex: 0 commands, 1 applications, 2 startup, 3 assemblies, 4 dependencies. -->
             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="5"
                         Visibility="{Binding SelectedTabIndex, Converter={StaticResource EqualsToVisibility}, ConverterParameter=0}">
                 <Button Style="{StaticResource MaterialDesignPaperButton}" Padding="8 0" Height="25" Command="{Binding RunCommand}"
@@ -238,7 +235,6 @@
                           ToolTip="{x:Static loc:ExplorerStrings.HideSystemToolTip}"/>
             </StackPanel>
 
-            <!-- DevKit's settings: the theme and the language, on the right of every toolbar. -->
             <shared:SettingsMenu HorizontalAlignment="Right" VerticalAlignment="Top" Margin="5" Height="25"/>
         </Grid>
 
@@ -254,7 +250,6 @@
             </StatusBar>
         </StackPanel>
 
-        <!-- Dependencies' status bar, as the Script Editor has one: the check on the left, the last action on the right. -->
         <StackPanel DockPanel.Dock="Bottom"
                     Visibility="{Binding SelectedTabIndex, Converter={StaticResource EqualsToVisibility}, ConverterParameter=4}">
             <StatusBar>
@@ -269,7 +264,7 @@
 
         <TabControl Margin="5 5 5 5" Style="{StaticResource FramedTabControl}" SelectedIndex="{Binding SelectedTabIndex}">
             <TabItem Header="Commands" Style="{StaticResource FramedTabItem}" HeaderTemplate="{StaticResource TabHeader}">
-                    <!-- The tree comes first in focus order, as on Dependencies: a click on the tab does not land in the search box. -->
+                    <!-- Tree first in focus order, so a click on the tab doesn't land in the search box. -->
                     <DockPanel KeyboardNavigation.TabNavigation="Local">
                         <DockPanel DockPanel.Dock="Top" Margin="4 2.5 4 2">
                             <Button DockPanel.Dock="Right" Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding CollapseAllCommand}"
@@ -435,7 +430,6 @@
                                  HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                  ItemContainerStyle="{StaticResource CompactListBoxItem}">
                             <ListBox.GroupStyle>
-                                <!-- A plain group: a header over its rows, no indent, so the rows line up with the other tabs'. -->
                                 <GroupStyle>
                                     <GroupStyle.ContainerStyle>
                                         <Style TargetType="GroupItem">
@@ -499,7 +493,7 @@
                                             <RowDefinition Height="Auto"/>
                                         </Grid.RowDefinitions>
 
-                                        <!-- The box shows the file on disk: a rename that fails leaves it as it was. -->
+                                        <!-- Shows the file on disk, a failed rename leaves it as it was. -->
                                         <CheckBox Grid.RowSpan="2" VerticalAlignment="Center" Margin="0 0 6 0"
                                                   IsChecked="{Binding IsEnabled, Mode=OneWay}" IsEnabled="{Binding CanChange}"
                                                   Command="{Binding DataContext.Startup.ToggleCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
@@ -563,10 +557,8 @@
             </TabItem>
 
             <TabItem Header="Assemblies" Style="{StaticResource FramedTabItem}" HeaderTemplate="{StaticResource TabHeader}">
-                <!-- The list comes first in focus order, as on Dependencies: a click on the tab does not land in the search box. -->
                 <DockPanel KeyboardNavigation.TabNavigation="Local">
-                    <!-- As tall as the row with the collapse button on Commands and Dependencies: the box sits at the same height.
-                         4 from the frame to each element: the magnifier on the left, the box on top (2.5 + half of 25 - 22), the button or the box on the right. -->
+                    <!-- Same height as the rows with the collapse button on the other tabs. -->
                     <DockPanel DockPanel.Dock="Top" Margin="4 2.5 4 2" MinHeight="25">
                         <materialDesign:PackIcon DockPanel.Dock="Left" Kind="Magnify" Width="20" Height="20" Foreground="{DynamicResource DevKit.SecondaryTextBrush}"
                                                  VerticalAlignment="Center" Margin="0 0 6 0"/>
@@ -607,11 +599,11 @@
                                             <RowDefinition Height="Auto"/>
                                         </Grid.RowDefinitions>
 
-                                        <!-- Padded with spaces to the longest number in the list: a column only as wide as it needs. -->
+                                        <!-- Padded to the longest number. -->
                                         <TextBlock Grid.RowSpan="2" Text="{Binding Number}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource DevKit.SecondaryTextBrush}"
                                                    VerticalAlignment="Center" Margin="0 0 6 0"/>
 
-                                        <!-- Orange: the same name is loaded more than once. -->
+                                        <!-- Same name loaded more than once. -->
                                         <TextBlock Grid.Column="1" Text="{Binding Name}">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock" BasedOn="{StaticResource RowTitle}">
@@ -662,7 +654,6 @@
             </TabItem>
 
             <TabItem Header="Dependencies" Style="{StaticResource FramedTabItem}" HeaderTemplate="{StaticResource TabHeader}">
-                <!-- The tree comes first in focus order: opening the tab with a click puts the focus here, not in the search box. -->
                 <DockPanel KeyboardNavigation.TabNavigation="Local">
                     <DockPanel DockPanel.Dock="Top" Margin="4 2.5 4 2">
                         <Button DockPanel.Dock="Right" Width="25" Height="25" Margin="8 0 0 0" Padding="0" Command="{Binding Dependencies.CollapseAllCommand}"
@@ -681,7 +672,7 @@
                         <TreeView ItemsSource="{Binding Dependencies.Sections}" Grid.IsSharedSizeScope="True" TabIndex="0"
                                   ItemsPanel="{StaticResource TreeFromEdge}" PreviewMouseRightButtonDown="SelectOnRightClick">
                             <TreeView.Resources>
-                                <!-- Compact: a small expander (it is also the indent of each level) and no padding. -->
+                                <!-- The expander is also the indent of each level. -->
                                 <Style TargetType="TreeViewItem" BasedOn="{StaticResource {x:Type TreeViewItem}}">
                                     <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
                                     <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}"/>
@@ -698,7 +689,6 @@
                                     </StackPanel>
                                 </HierarchicalDataTemplate>
 
-                                <!-- The same menu on a DLL and on each add-in's copy of it. -->
                                 <ContextMenu x:Key="DependencyMenu" x:Shared="False" materialDesign:MenuAssist.MenuItemsPresenterMargin="0">
                                     <MenuItem Header="{x:Static loc:ExplorerStrings.ShowInExplorer}" CommandParameter="{Binding}"
                                               Command="{Binding PlacementTarget.Tag.Dependencies.RevealInExplorerCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
@@ -723,7 +713,6 @@
                                     </Grid>
                                 </HierarchicalDataTemplate>
 
-                                <!-- The add-ins of one DLL: the versions line up in a column across the whole tree. -->
                                 <DataTemplate DataType="{x:Type local:DllCopyVM}">
                                     <Grid ToolTip="{Binding ToolTip}" Background="Transparent" ContextMenu="{StaticResource DependencyMenu}"
                                           Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TreeView}}"

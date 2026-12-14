@@ -20,9 +20,7 @@ namespace RevitDevKit.Core.Ribbon
         internal RibbonMerge Merge { get; set; }
     }
 
-    // Shows the ribbon of a freshly built add-in on top of the one Revit loaded from .addin:
-    // the new build runs OnStartup into a draft ribbon, and the existing buttons are updated
-    // from it. Nothing is persisted - "Revert" or a Revit restart brings back the original.
+    // Nothing is persisted: Revert or a restart brings the original ribbon back.
     public static class RibbonPreview
     {
         private static UIControlledApplication _application;
@@ -30,10 +28,9 @@ namespace RevitDevKit.Core.Ribbon
         private static readonly Dictionary<string, PreviewState> Applied =
             new Dictionary<string, PreviewState>(StringComparer.OrdinalIgnoreCase);
 
-        // Every shadow copy and the assemblies loaded from it, newest last.
         private static readonly List<ShadowFolder> Folders = new List<ShadowFolder>();
 
-        // One folder per Revit process, so a second running Revit never loses its copies.
+        // Per process, so a second running Revit keeps its copies.
         private static string ShadowBase => Path.Combine(Path.GetTempPath(), "RevitDevKit", "Apps");
         private static string ShadowRoot => Path.Combine(ShadowBase, System.Diagnostics.Process.GetCurrentProcess().Id.ToString());
 
@@ -56,7 +53,7 @@ namespace RevitDevKit.Core.Ribbon
             return state;
         }
 
-        // Must run in a Revit API context: OnStartup of the add-in may call any API.
+        // API context: the add-in's OnStartup may call anything.
         public static PreviewState Apply(string path)
         {
             if (_application == null)
@@ -69,7 +66,7 @@ namespace RevitDevKit.Core.Ribbon
             if (!File.Exists(original))
                 throw new FileNotFoundException(CoreStrings.DllNotFound, original);
 
-            // Always compared with the ribbon from .addin, not with the previous preview.
+            // Always compare with the ribbon from .addin, not the previous preview.
             Revert(original);
 
             var folder = CopyToShadow(original);
@@ -106,15 +103,13 @@ namespace RevitDevKit.Core.Ribbon
 
             PackResources.Refresh(draft.Items(), folder);
 
-            // The live add-in may be built under another name (BIMPlugins.dll vs Dbg_BIMPlugins.dll),
-            // so its buttons are recognised by their command class as well as by the DLL name.
+            // The live add-in may have another file name (BIMPlugins.dll vs Dbg_BIMPlugins.dll), so match by command class too.
             var commandFiles = draft.CommandFiles();
             var merge = new RibbonMerge(button =>
                 commandFiles.Contains(RibbonDraft.FileName(button.AssemblyName) ?? string.Empty) ||
                 folder.Loaded.Any(a => !button.ClassName.IsNullOrEmpty() && a.GetType(button.ClassName) != null));
             merge.Apply(draft);
-            // Every button of the new build runs through a proxy, also one the add-in moved to a panel of its own:
-            // Revit would load a second copy's DLL by its name and get the first copy, whose XAML is no longer found.
+            // Otherwise Revit loads the DLL by name, gets the first copy and its XAML isn't found.
             ProxyCommands.Rebind(merge.Adopted.Concat(draft.Items().OfType<PushButton>()).Distinct(), folder, Path.GetDirectoryName(original));
 
             ConsoleOutput.Info(string.Format(CoreStrings.RibbonMerged, merge.Updated, merge.Added, merge.Removed));
@@ -147,7 +142,7 @@ namespace RevitDevKit.Core.Ribbon
             }
             finally
             {
-                // The draft instance only describes its ribbon: its events and updaters must not stay alive.
+                // The draft instance only describes its ribbon, its events and updaters must not stay alive.
                 foreach (var instance in instances)
                 {
                     try { instance.OnShutdown(_application); }
@@ -156,7 +151,6 @@ namespace RevitDevKit.Core.Ribbon
             }
         }
 
-        // The copy of an assembly Revit itself loaded, not one of the shadow copies.
         internal static Assembly LiveAssembly(string name) =>
             AppDomain.CurrentDomain.GetAssemblies().LastOrDefault(a =>
                 !a.IsDynamic &&
@@ -175,8 +169,7 @@ namespace RevitDevKit.Core.Ribbon
         private static Exception Unwrap(Exception ex) =>
             ex is TargetInvocationException && ex.InnerException != null ? ex.InnerException : ex;
 
-        // The whole build folder is copied: dependencies, icons and other files next to the DLL
-        // must be found next to the shadow copy, and the originals stay unlocked for the next build.
+        // Copy the whole folder: dependencies and icons must sit next to the copy, and the originals stay unlocked.
         private static ShadowFolder CopyToShadow(string original)
         {
             var target = Path.Combine(ShadowRoot,
@@ -203,7 +196,6 @@ namespace RevitDevKit.Core.Ribbon
                 CopyDirectory(dir, Path.Combine(target, Path.GetFileName(dir)));
         }
 
-        // Copies of finished Revit sessions are no longer locked by anyone.
         private static void DeleteOldShadowCopies()
         {
             try
@@ -238,8 +230,7 @@ namespace RevitDevKit.Core.Ribbon
             }
         }
 
-        // Assembly.LoadFile keeps every shadow copy separate, so references of a copied DLL are
-        // resolved here: first from its own folder, then from the newest copies.
+        // LoadFile keeps every copy separate, so resolve references here: own folder first, then the newest copies.
         private static Assembly ResolveDependency(object sender, ResolveEventArgs args)
         {
             try
@@ -294,9 +285,7 @@ namespace RevitDevKit.Core.Ribbon
                 return loaded;
             }
 
-            // A dependency that did not change (MaterialDesign, say) is the copy already loaded, the installed
-            // add-in's or one from an earlier build: with two copies of a library, XAML may take its types from
-            // one and the code from the other, and styles, casts and resources fail.
+            // Two copies of a library break XAML: types from one, code from the other.
             public Assembly TryLoad(string name)
             {
                 if (_loaded.TryGetValue(name, out var loaded)) return loaded;
@@ -331,8 +320,7 @@ namespace RevitDevKit.Core.Ribbon
                         if (Hash(location) == hash) return assembly;
                     }
 
-                    // Not loaded yet, but the same file sits next to an installed add-in that will load it later:
-                    // it is loaded from there now, so the add-in gets this very assembly instead of a second copy.
+                    // Load it from the installed add-in's folder now, so that add-in later gets the same assembly.
                     foreach (var folder in LiveFolders())
                     {
                         var candidate = Path.Combine(folder, name + ".dll");
@@ -350,7 +338,7 @@ namespace RevitDevKit.Core.Ribbon
                 return null;
             }
 
-            // Folders the add-ins Revit loaded live in: not DevKit's shadow copies, nor .NET's own.
+            // Excludes our shadow copies and .NET's own folders.
             private static IEnumerable<string> LiveFolders()
             {
                 var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);

@@ -135,16 +135,14 @@ namespace RevitDevKit.Core.Compiler
             }
         }
 
-        // Build options via Default + With* rather than constructors: Revit may load another
-        // Roslyn version, and constructors with many optional parameters break across versions.
-        // DEBUG/TRACE are required, otherwise [Conditional] Debug.* and Trace.* calls are removed.
+        // With* instead of constructors: Revit may load another Roslyn. DEBUG/TRACE keep [Conditional] calls.
         internal static CSharpParseOptions CreateParseOptions() =>
             CSharpParseOptions.Default
                 .WithLanguageVersion(LanguageVersion.Latest)
                 .WithDocumentationMode(DocumentationMode.None)
                 .WithPreprocessorSymbols("DEBUG", "TRACE");
 
-        // Shared with ScriptCompletion, so completion sees the same code the compiler does.
+        // Shared with ScriptCompletion so completion sees what the compiler sees.
         internal static CSharpCompilation CreateCompilation(string assemblyName, IEnumerable<SyntaxTree> syntaxTrees, IEnumerable<MetadataReference> references)
         {
             var compilation = CSharpCompilation.Create(assemblyName, syntaxTrees, references, null);
@@ -308,8 +306,7 @@ namespace RevitDevKit.Core.Compiler
             }
         }
 
-        // DevKit's own docs (ScriptBase) come from the DLL itself, other assemblies' from their XML files,
-        // or from the copy DevKit carries for a package it inherits docs from (BIMPlugins.ExtStorage).
+        // ScriptBase docs come from our DLL, others from their XML files or our embedded copy (ExtStorage).
         private static DocumentationProvider DocumentationFor(string path)
         {
             if (string.Equals(Path.GetFullPath(path), Path.GetFullPath(typeof(ScriptCompiler).Assembly.Location), StringComparison.OrdinalIgnoreCase)
@@ -322,8 +319,7 @@ namespace RevitDevKit.Core.Compiler
                 : XmlDocumentation.Embedded(Path.GetFileNameWithoutExtension(path) + ".xml");
         }
 
-        // XML documentation for the editor's tooltips: next to the assembly (Revit API, NuGet packages),
-        // or for .NET in the reference assemblies, in the UI language first. It is read only when a tooltip needs it.
+        // Next to the assembly (Revit API, NuGet), or .NET's reference assemblies, UI language first. Read lazily.
         private static string FindDocumentation(string assemblyPath)
         {
             var fileName = Path.GetFileNameWithoutExtension(assemblyPath) + ".xml";

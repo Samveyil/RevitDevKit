@@ -10,9 +10,7 @@
 		<ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>None</ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>
 	</PropertyGroup>
 
-	<!-- DevKit's text (see Localization\Language.cs): each English Localization\*Strings.resx gets a public class of its name,
-	     generated before anything compiles, the XAML of WPF's temporary assembly too (the SDK's own generation runs after it);
-	     the Russian *Strings.ru.resx go to ru\RevitDevKit.resources.dll. -->
+	<!-- Public classes for *Strings.resx, generated before WPF's temporary assembly compiles (the SDK's own run is too late). -->
 	<Target Name="GenerateStringClasses" BeforeTargets="MarkupCompilePass1;CoreCompile">
 		<ItemGroup>
 			<_StringsResx Include="Localization\*Strings.resx" />
@@ -32,13 +30,11 @@
 	</Target>
 
 	<ItemGroup>
-		<!-- The script editor's tooltips read the doc comments of ScriptBase from this copy of its source
-		     (EmbeddedDocumentation), so no XML file is needed next to the DLL. -->
+		<!-- Editor tooltips read ScriptBase docs from these sources, no XML file needed next to the DLL. -->
 		<EmbeddedResource Include="ScriptApi\ScriptBase*.cs" LogicalName="RevitDevKit.%(Filename)%(Extension)" />
 	</ItemGroup>
 
-	<!-- ScriptBase inherits docs from BIMPlugins.ExtStorage (<inheritdoc cref="RevitAPI..."/>). The package's XML
-	     is not copied next to the DLL, so DevKit carries it inside, found by the resolved reference's folder. -->
+	<!-- ScriptBase inherits docs from ExtStorage, whose XML isn't copied to the output, so embed it. -->
 	<Target Name="EmbedPackageDocs" AfterTargets="ResolveAssemblyReferences" BeforeTargets="PrepareResources">
 		<ItemGroup>
 			<_PackageDocs Include="@(ReferencePath->'%(RootDir)%(Directory)%(Filename).xml')" Condition="'%(Filename)' == 'BIMPlugins.ExtStorage'" />
@@ -110,7 +106,7 @@
 		<PackageReference Include="Revit_All_Main_Versions_API_x64" Version="$(RevitVersion).*" IncludeAssets="build; compile" PrivateAssets="All" />
 	</ItemGroup>
 
-	<!-- ElementHost.EnableModelessKeyboardInterop: keys reach DevKit's modeless windows instead of Revit's shortcuts. -->
+	<!-- For EnableModelessKeyboardInterop, so Revit's shortcuts don't eat our windows' keys. -->
 	<ItemGroup>
 		<Reference Include="System.Windows.Forms" />
 		<Reference Include="WindowsFormsIntegration" />

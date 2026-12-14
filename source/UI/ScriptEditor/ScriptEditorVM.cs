@@ -27,13 +27,11 @@ namespace RevitDevKit.UI.ScriptEditor
     {
         private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
 
-        // Kept between sessions in DevKitSettings.
         [ObservableProperty] private bool _isAutoTransaction = DevKitSettings.AutoTransaction;
 
         partial void OnIsAutoTransactionChanged(bool value) => DevKitSettings.AutoTransaction = value;
 
-        // Undo and Redo of the toolbar and of Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z: the current tab's own history, the one
-        // the editor keeps, so the buttons and the keys undo the same steps. Available while there is something to undo.
+        // The tab's own undo history, so the buttons and the keys undo the same steps.
         private bool CanUndo() => SelectedTab?.Document.UndoStack.CanUndo == true;
         private bool CanRedo() => SelectedTab?.Document.UndoStack.CanRedo == true;
 
@@ -43,7 +41,7 @@ namespace RevitDevKit.UI.ScriptEditor
         [RelayCommand(CanExecute = nameof(CanRedo))]
         private void Redo() => SelectedTab.Document.UndoStack.Redo();
 
-        // The toolbar's Format button, as Ctrl+K, Ctrl+D in the editor: the whole document, one undo step.
+        // Same as Ctrl+K, Ctrl+D: whole document, one undo step.
         [RelayCommand]
         private void Format()
         {
@@ -67,8 +65,7 @@ namespace RevitDevKit.UI.ScriptEditor
         [ObservableProperty] private ScriptTabVM _selectedTab;
 
         [ObservableProperty] private string _txtStatus = ScriptEditorStrings.Ready;
-        // The status bar's document, kept as Revit gave it and put into words when shown: a window opened again in
-        // another language says it in that language without asking Revit.
+        // Kept raw and formatted on display, so a window reopened in another language doesn't have to ask Revit.
         private string _contextDocument;
         private bool _contextUnavailable;
 
@@ -81,8 +78,7 @@ namespace RevitDevKit.UI.ScriptEditor
         [NotifyCanExecuteChangedFor(nameof(RunWithDebuggerCommand))]
         private bool _isRunning;
 
-        // While a script from here runs and draws itself (ScriptProgress): the editor is locked, the status bar shows
-        // its progress and a Cancel button.
+        // While a script from here runs live: editor locked, progress and Cancel in the status bar.
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(IsEditable))]
         private bool _isLive;
@@ -91,7 +87,6 @@ namespace RevitDevKit.UI.ScriptEditor
 
         [ObservableProperty] private bool _hasProgress;
         [ObservableProperty] private string _progressText;
-        // 0 to 1: how much of the bar is filled; full for a stage without a count.
         [ObservableProperty] private double _progressRatio;
         [ObservableProperty] private bool _isProgressIndeterminate;
         [ObservableProperty] private string _progressCount;
@@ -102,7 +97,6 @@ namespace RevitDevKit.UI.ScriptEditor
 
         private bool CanCancelRun() => IsLive && !IsCancelling;
 
-        // The script stops at its next Progress or CheckCancel.
         [RelayCommand(CanExecute = nameof(CanCancelRun))]
         private void CancelRun()
         {
@@ -113,14 +107,13 @@ namespace RevitDevKit.UI.ScriptEditor
 
         partial void OnIsLiveChanged(bool value) => CancelRunCommand.NotifyCanExecuteChanged();
 
-        // From ScriptProgress, on the UI thread, before the editor is drawn.
         public void OnProgressChanged()
         {
             IsLive = ScriptProgress.IsLive;
             if (!IsLive) IsCancelling = false;
             else if (ScriptProgress.IsCancelRequested && !IsCancelling)
             {
-                // Esc pressed in Revit's window rather than here.
+                // Esc pressed in Revit's window.
                 IsCancelling = true;
                 TxtStatus = ScriptEditorStrings.Cancelling;
             }
@@ -129,8 +122,7 @@ namespace RevitDevKit.UI.ScriptEditor
             HasProgress = progress != null;
             if (progress == null) return;
 
-            // A stage without a count: a full, pale bar. A moving one would stand still at its first, empty frame,
-            // since the script holds the thread during the long call that follows Progress("...").
+            // No count: full pale bar. An animated one would freeze, the script holds the thread.
             ProgressText = progress.Text;
             IsProgressIndeterminate = progress.IsIndeterminate;
             ProgressRatio = progress.IsIndeterminate ? 1 : Math.Max(0, Math.Min(1, progress.Value / progress.Maximum));
@@ -149,7 +141,7 @@ namespace RevitDevKit.UI.ScriptEditor
 
         public ObservableCollection<ScriptTabVM> Tabs { get; } = [];
 
-        // In the language of the moment: a window opened again after the language changes shows the other titles.
+        // Recomputed so a reopened window gets titles in the new language.
         public List<string> CodeSamples => Samples.All.Select(s => s.Title).ToList();
 
         public ConsoleVM Output { get; } = new ConsoleVM();
@@ -216,7 +208,7 @@ namespace RevitDevKit.UI.ScriptEditor
                 Save(tab, path);
         }
 
-        // Always asks where, starting from the tab's own file: a copy under another name, the tab then follows it.
+        // Always asks, starting from the tab's file. The tab follows the copy.
         [RelayCommand]
         private void SaveFileAs(ScriptTabVM tab)
         {
@@ -332,11 +324,10 @@ namespace RevitDevKit.UI.ScriptEditor
         [RelayCommand(CanExecute = nameof(CanRun))]
         private Task RunAsync() => RunCoreAsync(debug: false);
 
-        // Asks to attach a debugger first; the script then stops on its first line.
         [RelayCommand(CanExecute = nameof(CanRun))]
         private Task RunWithDebuggerAsync() => RunCoreAsync(debug: true);
 
-        // The file the debugger shows: the tab's own when it is saved as it is, otherwise a snapshot of the text.
+        // The tab's file if saved as is, otherwise a snapshot.
         private static string DebugFile(ScriptTabVM tab, string code)
         {
             if (tab.HasFile && !tab.IsDirty && File.Exists(tab.FilePath))
@@ -366,7 +357,7 @@ namespace RevitDevKit.UI.ScriptEditor
 
             if (ConsoleOptions.ClearOnRun) ConsoleOutput.Clear();
 
-            // Without a debugger nothing runs: the user has been told to open Visual Studio.
+            // No debugger, no run: the user was told to open Visual Studio.
             string debugFile = null;
             if (debug)
             {
@@ -386,7 +377,7 @@ namespace RevitDevKit.UI.ScriptEditor
             var title = tab.Title;
             var autoTransaction = IsAutoTransaction;
 
-            // An exception escaping an async command would reach Revit's dispatcher - catch it here.
+            // An exception from an async command would reach Revit's dispatcher.
             CompileResult result;
             try
             {
@@ -399,7 +390,7 @@ namespace RevitDevKit.UI.ScriptEditor
                 return;
             }
 
-            // What went wrong is kept with the tab for the AI instructions with the script (CopyAiInstructionsWithScript).
+            // Kept for the AI instructions with the script.
             tab.LastProblems.Clear();
             foreach (var message in result.Messages)
             {
@@ -467,7 +458,7 @@ namespace RevitDevKit.UI.ScriptEditor
             TxtStatus = status;
         }
 
-        // "InvalidOperationException: ... at the script's lines": the exception the script threw, not its wrappers.
+        // The script's own exception, not its wrappers.
         private static string DescribeFailure(Exception error)
         {
             while ((error is System.Reflection.TargetInvocationException || error is AggregateException) && error.InnerException != null)
@@ -484,7 +475,7 @@ namespace RevitDevKit.UI.ScriptEditor
                    + (inScript.Count == 0 ? string.Empty : " (" + string.Join("; ", inScript) + ")");
         }
 
-        // The AI button repeats the copy chosen last from its menu; kept while Revit runs, for every Script Editor window.
+        // The AI button repeats the last choice from its menu.
         private static bool _lastAiWithScript;
 
         public bool IsLastAiWithScript
@@ -500,8 +491,7 @@ namespace RevitDevKit.UI.ScriptEditor
             }
         }
 
-        // The detailed instructions: all of BIMPlugins.ExtStorage with signatures, about three times the tokens.
-        // Kept like the last choice, between sessions too (DevKitSettings).
+        // All of ExtStorage with signatures, about 3x the tokens.
         public bool IsAiDetailed
         {
             get => DevKitSettings.AiDetailed;
@@ -528,7 +518,6 @@ namespace RevitDevKit.UI.ScriptEditor
             else CopyAiInstructions();
         }
 
-        // Instructions for an AI chat on writing scripts for Script Editor, copied to paste at the start of a chat.
         [RelayCommand]
         private void CopyAiInstructions()
         {
@@ -536,7 +525,6 @@ namespace RevitDevKit.UI.ScriptEditor
             CopyToClipboard(AiInstructions.Build(IsAutoTransaction, IsAiDetailed), ScriptEditorStrings.AiCopied);
         }
 
-        // The same with the current script and what went wrong in its last run, to ask the AI to fix or change it.
         [RelayCommand]
         private void CopyAiInstructionsWithScript()
         {
@@ -568,12 +556,10 @@ namespace RevitDevKit.UI.ScriptEditor
         [NotifyPropertyChangedFor(nameof(Header))]
         private string _title;
 
-        // Set once the tab is opened from a file or saved to one; a new tab and a sample have none.
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HasFile))]
         private string _filePath;
 
-        // Only such a tab has a file to show in Explorer.
         public bool HasFile => !FilePath.IsNullOrEmpty();
 
         [ObservableProperty]
@@ -582,7 +568,6 @@ namespace RevitDevKit.UI.ScriptEditor
 
         public TextDocument Document { get; }
 
-        // Compile errors and warnings of the tab's last run, and the exception it threw; for the AI instructions.
         public List<string> LastProblems { get; } = new List<string>();
 
         public string Header { get => IsDirty ? Title + " *" : Title; }
@@ -591,12 +576,12 @@ namespace RevitDevKit.UI.ScriptEditor
 
         public ScriptTabVM(string code, string title, string filePath = null)
         {
-            // Through the constructor, so the starting text is not a step Undo would take back to an empty tab.
+            // Via the constructor so the initial text isn't an undo step.
             Document = new TextDocument(code ?? string.Empty);
             _title = title;
             _filePath = filePath;
 
-            // Changed while the text differs from the saved one (or the starting one): undoing every edit takes the mark off.
+            // Undoing every edit takes the mark off.
             Document.UndoStack.PropertyChanged += (s, e) =>
             {
                 if (e.PropertyName == nameof(UndoStack.IsOriginalFile))

@@ -17,7 +17,7 @@ namespace RevitDevKit.UI.DllRunner
 {
     public sealed class LoadedAssemblyVM
     {
-        // digits: of the largest number in the list, so the numbers line up right in a column just as wide.
+        // Digits of the largest number, so numbers right-align.
         public LoadedAssemblyVM(ProcessAssembly assembly, IReadOnlyList<ProcessAssembly> sameName, int digits)
         {
             Assembly = assembly;
@@ -43,8 +43,7 @@ namespace RevitDevKit.UI.DllRunner
         public string ToolTip { get; }
     }
 
-    // Every assembly in Revit's AppDomain, numbered as .NET lists them. Reading the list is quick, so it is read
-    // again whenever the tab is opened and on F5.
+    // Cheap to read, so reread on every opening and F5.
     public sealed partial class AssembliesVM : ObservableObject
     {
         private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
@@ -64,7 +63,7 @@ namespace RevitDevKit.UI.DllRunner
 
         public ObservableCollection<LoadedAssemblyVM> Items { get; } = [];
 
-        // Tests hand in their own list; Revit's is the AppDomain's.
+        // Tests pass their own list.
         public Func<List<ProcessAssembly>> Source { get; set; } = ProcessAssemblies.Collect;
 
         partial void OnSearchTextChanged(string value) => Rebuild();
@@ -126,7 +125,6 @@ namespace RevitDevKit.UI.DllRunner
             _noticeTimer.Start();
         }
 
-        // The list as shown goes to a text file, shown in Explorer.
         [RelayCommand]
         private void SaveList()
         {
@@ -141,7 +139,6 @@ namespace RevitDevKit.UI.DllRunner
             }
         }
 
-        // A row's own menu passes its item; the toolbar button works on the selected one.
         private bool HasFile(LoadedAssemblyVM item) => (item ?? SelectedItem)?.FilePath != null;
 
         [RelayCommand(CanExecute = nameof(HasFile))]

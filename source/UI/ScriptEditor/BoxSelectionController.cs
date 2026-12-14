@@ -12,11 +12,7 @@ using System.Windows.Media;
 
 namespace RevitDevKit.UI.ScriptEditor
 {
-    // Multi-line editing as in Visual Studio on top of AvalonEdit's box selection (Alt + drag, Shift+Alt+arrows).
-    // AvalonEdit draws the caret on one line of the box only, so a caret is drawn on every other line too.
-    // Tab adds spaces up to the next indentation stop at the caret of every line, Shift+Tab takes one level off the
-    // start of every line, the arrow keys move all carets together, and the box stays, so the group keeps typing
-    // together.
+    // Multi-caret editing on top of AvalonEdit's box selection (Alt+drag), like in VS.
     internal sealed class BoxSelectionController : IBackgroundRenderer
     {
         private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
@@ -47,7 +43,6 @@ namespace RevitDevKit.UI.ScriptEditor
             new BoxSelectionController(editor);
         }
 
-        // Drawn by AvalonEdit's caret layer together with its own caret.
         public KnownLayer Layer => KnownLayer.Caret;
 
         private TextArea Area => _editor.TextArea;
@@ -56,7 +51,7 @@ namespace RevitDevKit.UI.ScriptEditor
 
         public void Draw(TextView textView, DrawingContext drawingContext)
         {
-            // An exception while rendering would take Revit down.
+            // An exception here would crash Revit.
             EditorGuard.Run(() => DrawCarets(textView, drawingContext));
         }
 
@@ -70,7 +65,6 @@ namespace RevitDevKit.UI.ScriptEditor
             var last = Math.Max(box.StartPosition.Line, box.EndPosition.Line);
             var caretLine = Area.Caret.Line;
             var column = Area.Caret.VisualColumn;
-            // The brush and the size AvalonEdit's own caret has.
             var brush = textView.GetValue(TextBlock.ForegroundProperty) as Brush ?? Brushes.Black;
             var pixel = PixelSize(textView);
 
@@ -88,16 +82,14 @@ namespace RevitDevKit.UI.ScriptEditor
             }
         }
 
-        // The carets blink together with AvalonEdit's caret: they are drawn in its layer, which renders again on every
-        // blink, and they read whether its caret is shown right now. The layer's state is private, so with another
-        // AvalonEdit version where it is not found the carets are simply drawn without blinking.
+        // Blink together with AvalonEdit's caret. Reads its private fields; if they're gone we just don't blink.
         private bool MainCaretBlinkOn(TextView textView)
         {
             FindCaretLayer(textView);
             if (_caretShown == null || _caretBlinkOn == null)
                 return true;
 
-            // AvalonEdit hides its caret while its line is scrolled out of view; the other lines keep theirs.
+            // AvalonEdit hides its caret when its line is scrolled away.
             return !(bool)_caretShown.GetValue(_caretLayer) || (bool)_caretBlinkOn.GetValue(_caretLayer);
         }
 
@@ -120,9 +112,7 @@ namespace RevitDevKit.UI.ScriptEditor
             }
         }
 
-        // A box of zero width is only carets, but AvalonEdit still draws it as a thin blue strip with an outline, which
-        // merges with the carets and stays visible while they blink off. So the fill and the outline are taken off
-        // while the box has no width, as in Visual Studio. A wider box keeps them.
+        // AvalonEdit draws a zero-width box as a blue strip that stays while carets blink off.
         private void UpdateSelectionOutline()
         {
             var box = Box;
@@ -135,21 +125,19 @@ namespace RevitDevKit.UI.ScriptEditor
             }
             else
             {
-                // Back to the look AvalonEdit's style gives.
                 Area.ClearValue(TextArea.SelectionBorderProperty);
                 Area.ClearValue(TextArea.SelectionBrushProperty);
             }
         }
 
-        // Scrolling moves the lines but AvalonEdit renders its caret layer again only when its own caret moves.
+        // AvalonEdit only redraws the caret layer when its own caret moves.
         private void InvalidateBox()
         {
             if (Box != null)
                 Invalidate();
         }
 
-        // Renders the caret layer alone. TextView.InvalidateLayer measures the whole view again, which restarts the
-        // blinking of AvalonEdit's caret, so it is the fallback only.
+        // InvalidateLayer restarts caret blinking, so it's only the fallback.
         private void Invalidate()
         {
             FindCaretLayer(Area.TextView);
@@ -169,7 +157,7 @@ namespace RevitDevKit.UI.ScriptEditor
             return new Size(1 / matrix.M11, 1 / matrix.M22);
         }
 
-        // On whole device pixels, as AvalonEdit snaps its caret, so every caret is equally sharp.
+        // Snap to device pixels like AvalonEdit does, otherwise carets look blurry.
         private static double Snap(double value, double pixel) =>
             Math.Round(value / pixel, MidpointRounding.AwayFromZero) * pixel;
 
@@ -193,7 +181,6 @@ namespace RevitDevKit.UI.ScriptEditor
             e.Handled = true;
         }
 
-        // Spaces up to the next indentation stop, typed into every line of the box: the box moves on with them.
         private void Indent()
         {
             var box = Box;
@@ -205,13 +192,11 @@ namespace RevitDevKit.UI.ScriptEditor
             var caretAtStart = CaretAtStart(box);
 
             box.ReplaceSelectionWithText(new string(' ', spaces));
-            // AvalonEdit's own box after the edit may lose the caret's line and column, so it is set again.
+            // AvalonEdit may lose the box after the edit.
             SetBox(At(startLine, column + spaces), At(endLine, column + spaces), caretAtStart);
         }
 
-        // One indentation level off the start of every line of the box, as Shift+Tab does on a block of lines, but the
-        // same amount off every line: once a line has no indentation left, the group stays where it is, so the lines
-        // keep their indentation relative to each other. Blank lines do not hold it back, they lose what they have.
+        // Same amount off every line so relative indentation stays. Blank lines don't count.
         private void Outdent()
         {
             var box = Box;
@@ -238,7 +223,7 @@ namespace RevitDevKit.UI.ScriptEditor
             if (shift == 0)
                 return;
 
-            // Columns are taken before the text changes: a position may know only its offset in the old text.
+            // Before the edit: positions may only know old offsets.
             var startColumn = Column(start);
             var endColumn = Column(end);
             var caretAtStart = CaretAtStart(box);
@@ -270,8 +255,7 @@ namespace RevitDevKit.UI.ScriptEditor
             return spaces;
         }
 
-        // Left and Right move every caret one column, as in Visual Studio. A box with width collapses to its left or
-        // right edge first. To the right the carets go no further than the end of the box's longest line.
+        // A wide box collapses to its edge first.
         private void MoveColumn(int delta)
         {
             var box = Box;
@@ -292,7 +276,6 @@ namespace RevitDevKit.UI.ScriptEditor
             SetBox(At(box.StartPosition.Line, column), At(box.EndPosition.Line, column), CaretAtStart(box));
         }
 
-        // Up and Down move the whole box a line, keeping its columns; at the first or last line of the text it stays.
         private void MoveLine(int delta)
         {
             var box = Box;
@@ -304,9 +287,7 @@ namespace RevitDevKit.UI.ScriptEditor
             SetBox(At(start.Line + delta, Column(start)), At(end.Line + delta, Column(end)), CaretAtStart(box));
         }
 
-        // TextArea keeps its selection when the new one equals it, and a RectangleSelection compares only offsets: a box
-        // moved within virtual space, or set again after an edit AvalonEdit already moved it for, would be ignored and
-        // the carets left where AvalonEdit put them. So the old box is cleared first then.
+        // RectangleSelection compares only offsets, so an equal box would be ignored. Clear it first.
         private void SetBox(TextViewPosition start, TextViewPosition end, bool caretAtStart)
         {
             var box = new RectangleSelection(Area, start, end);
@@ -318,7 +299,6 @@ namespace RevitDevKit.UI.ScriptEditor
             Area.Caret.BringCaretToView();
         }
 
-        // The caret stands on the end of the box it was dragged to: the start line when it was dragged upwards.
         private bool CaretAtStart(RectangleSelection box) =>
             box.StartPosition.Line != box.EndPosition.Line && Area.Caret.Line == box.StartPosition.Line;
 
@@ -330,7 +310,6 @@ namespace RevitDevKit.UI.ScriptEditor
             return longest;
         }
 
-        // The visual column of a position; one created from a text location only has -1 there.
         private int Column(TextViewPosition position)
         {
             if (position.VisualColumn >= 0)
@@ -340,7 +319,6 @@ namespace RevitDevKit.UI.ScriptEditor
             return visualLine.GetVisualColumn(_editor.Document.GetOffset(position.Location) - visualLine.FirstDocumentLine.Offset);
         }
 
-        // A position at a visual column, past the line's end too: a box may stand in virtual space.
         private TextViewPosition At(int line, int visualColumn)
         {
             visualColumn = Math.Max(0, visualColumn);

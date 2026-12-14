@@ -11,8 +11,7 @@ using System.Text;
 
 namespace RevitDevKit.Core.Output
 {
-    // A table written to the console, kept as CSV cells for the console's "Open in Excel" and "Save as CSV". The cells
-    // are made when the table is written, in Revit's API context: elements are not read again later.
+    // Built while writing, in API context, so elements aren't read again later.
     public sealed class ConsoleTable
     {
         internal ConsoleTable(IList<string> headers, IList<IList<string>> rows)
@@ -24,14 +23,13 @@ namespace RevitDevKit.Core.Output
         public IList<string> Headers { get; }
         public IList<IList<string>> Rows { get; }
 
-        // What it shows, such as the element Dump writes: the name of its file. null: "Table".
+        // null: "Table".
         public string Name { get; internal set; }
 
         public string ToCsv() => Csv.Write(Headers, Rows);
     }
 
-    // CSV as Excel opens it with a double click: the list separator and decimal separator of Windows' regional
-    // settings (";" and "," for Russian), UTF-8 with a BOM so Cyrillic is read right.
+    // CSV as Excel opens it on double click: Windows' list and decimal separators, UTF-8 with BOM for Cyrillic.
     internal static class Csv
     {
         private static CultureInfo _culture;
@@ -46,7 +44,7 @@ namespace RevitDevKit.Core.Output
             }
         }
 
-        // Numbers in the user's own format, so Excel reads them as numbers: "6,5" for Russian, not "6.5".
+        // User's number format, so Excel reads "6,5" as a number.
         public static CultureInfo Culture
         {
             get
@@ -56,7 +54,7 @@ namespace RevitDevKit.Core.Output
             }
         }
 
-        // Revit may set the thread's culture to its own language: Excel follows the settings of Windows, read here.
+        // Revit may change the thread culture, Excel follows Windows settings.
         private static void Load()
         {
             if (_culture != null) return;
@@ -76,15 +74,12 @@ namespace RevitDevKit.Core.Output
             }
             catch
             {
-                // the culture's own separators
             }
 
             _separator = separator;
             _culture = culture;
         }
 
-        // A value as a CSV cell: an element as the console writes it, an id as its number, a number in the user's
-        // format.
         public static string Text(object value)
         {
             switch (value)
@@ -129,7 +124,6 @@ namespace RevitDevKit.Core.Output
             text.Append("\r\n");
         }
 
-        // In quotes when it holds the separator, a quote or a line break; a quote inside is doubled.
         private static string Quote(string cell)
         {
             if (cell.IndexOf(Separator, StringComparison.Ordinal) < 0 && cell.IndexOfAny(new[] { '"', '\r', '\n' }) < 0
@@ -146,21 +140,19 @@ namespace RevitDevKit.Core.Output
             File.WriteAllText(path, csv, new UTF8Encoding(true));
         }
 
-        // A new file in DevKit's temporary folder, so a table already open in Excel is never written over.
+        // New file every time so a table open in Excel is never overwritten.
         public static string TemporaryPath(string name)
         {
             var folder = Path.Combine(Path.GetTempPath(), "RevitDevKit", "Tables");
             return Path.Combine(folder, FileName(name) + " " + DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss-fff", CultureInfo.InvariantCulture) + ".csv");
         }
 
-        // A table's name as a file name: "Table" without one, characters a file name cannot hold replaced.
         public static string FileName(string name)
         {
             var safe = new string((name.IsNullOrWhiteSpace() ? "Table" : name.Trim()).Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c).ToArray());
             return safe.Length > 60 ? safe.Substring(0, 60).Trim() : safe;
         }
 
-        // Opened by the program Windows opens .csv files with, Excel as a rule.
         public static void Open(string path) =>
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
     }

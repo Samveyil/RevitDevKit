@@ -2,22 +2,12 @@ using System.Xml.Linq;
 
 namespace Installer.Layouts;
 
-/// <summary>
-///     Represents the cabinets the package splits its content into, one per file set role.
-/// </summary>
-/// <remarks>
-///     Windows Installer copies the content of a cabinet before the content of the cabinets that follow it.
-///     The order the roles appear in the manifest is the order the package installs them in.
-/// </remarks>
+// One cabinet per role. Windows Installer copies cabinets in order, so manifest role order is install order.
 public sealed class MediaLayout
 {
     private readonly string[] _cabinets;
     private readonly string[] _roles;
 
-    /// <summary>
-    ///     Initializes a new instance of the <see cref="MediaLayout" /> class.
-    /// </summary>
-    /// <param name="content">The add-in content the cabinets are resolved from.</param>
     public MediaLayout(IReadOnlyList<Manifest.AddinContent> content)
     {
         _roles =
@@ -31,12 +21,6 @@ public sealed class MediaLayout
         _cabinets = [.. _roles.Select(role => $"{role}.cab")];
     }
 
-    /// <summary>
-    ///     Resolves the cabinet the specified file set role is packaged into.
-    /// </summary>
-    /// <param name="role">The role of the file set.</param>
-    /// <returns>The number of the cabinet, counted from one.</returns>
-    /// <exception cref="InvalidDataException">The role belongs to no cabinet of the layout.</exception>
     public int ResolveDiskId(string role)
     {
         var index = Array.FindIndex(_roles, candidate => string.Equals(candidate, role, StringComparison.OrdinalIgnoreCase));
@@ -48,12 +32,7 @@ public sealed class MediaLayout
         return index + 1;
     }
 
-    /// <summary>
-    ///     Writes the cabinets into the WiX source the project generates.
-    /// </summary>
-    /// <param name="document">The generated WiX source document.</param>
-    /// <exception cref="InvalidDataException">The document holds no package.</exception>
-    /// <remarks>The project models a single medium and offers no model for the rest; the source carries them instead.</remarks>
+    // WixSharp models a single medium only, so the rest are written into the source.
     public void WriteToWixSource(XDocument document)
     {
         var package = document.Descendants().FirstOrDefault(element => element.Name.LocalName == "Package");

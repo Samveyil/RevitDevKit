@@ -13,19 +13,17 @@ namespace RevitDevKit.Core.IntelliSense
     {
         public string Name { get; set; }
 
-        // Type and name, as in the declaration: "Document document".
         public string Display { get; set; }
         public string Documentation { get; set; }
     }
 
     public sealed class Signature
     {
-        // "FilteredElementCollector(" or "Element Document.GetElement(".
         public string Prefix { get; set; }
         public IList<SignatureParameter> Parameters { get; set; }
         public string Documentation { get; set; }
 
-        // The last parameter is params T[]: every further argument goes to it.
+        // params T[]: every further argument goes to it.
         public bool HasParamsArray { get; set; }
     }
 
@@ -35,17 +33,16 @@ namespace RevitDevKit.Core.IntelliSense
         public int SelectedOverload { get; set; }
         public int ArgumentIndex { get; set; }
 
-        // The argument list in the user's code: 1-based lines, 0-based columns inside the parentheses.
+        // 1-based lines, 0-based columns.
         public int StartLine { get; set; }
         public int StartColumn { get; set; }
         public int EndLine { get; set; }
         public int EndColumn { get; set; }
 
-        // Variables and properties in scope that fit the current argument, e.g. Doc for a Document parameter.
+        // e.g. Doc for a Document parameter.
         public IList<string> Suggestions { get; set; }
     }
 
-    // Overloads of the method or constructor being called at the caret, as Visual Studio shows after '(' and ','.
     public static class ScriptSignatureHelp
     {
         private const int MaxEnumValues = 30;
@@ -66,7 +63,7 @@ namespace RevitDevKit.Core.IntelliSense
                 return null;
 
             var model = script.Model;
-            // Shortest first, as in Visual Studio: with no arguments typed yet the simplest overload is shown.
+            // Shortest first, like VS.
             var overloads = Overloads(model, arguments, position, token).OrderBy(m => m.Parameters.Length).ToList();
             if (overloads.Count == 0)
                 return null;
@@ -93,7 +90,6 @@ namespace RevitDevKit.Core.IntelliSense
             };
         }
 
-        // The innermost call or 'new' whose parentheses contain the position.
         private static ArgumentListSyntax ArgumentListAt(SyntaxNode root, int position)
         {
             var token = root.FindToken(Math.Max(0, position - 1));
@@ -129,7 +125,6 @@ namespace RevitDevKit.Core.IntelliSense
             }
         }
 
-        // A parameter as declared, with its default value and params: "string text = null", "params object[] values".
         private static readonly SymbolDisplayFormat ParameterFormat = SymbolDisplayFormat.MinimallyQualifiedFormat
             .WithParameterOptions(SymbolDisplayParameterOptions.IncludeType | SymbolDisplayParameterOptions.IncludeName
                                   | SymbolDisplayParameterOptions.IncludeDefaultValue | SymbolDisplayParameterOptions.IncludeParamsRefOut);
@@ -144,8 +139,7 @@ namespace RevitDevKit.Core.IntelliSense
             }
             else
             {
-                // A method of the script itself (a local function, or one written in a fragment) has no owner to show:
-                // the class DevKit wraps a fragment in is not the user's.
+                // Local functions and methods in a fragment: the wrapper class isn't the user's, don't show it.
                 var owner = method.ReducedFrom != null ? method.ReceiverType : method.ContainingType;
                 var ownName = method.MethodKind == MethodKind.LocalFunction || owner?.Name == "__ScriptEntry";
                 prefix = method.ReturnType.ToDisplayString(format) + " " + (ownName ? "" : owner.ToDisplayString(format) + ".") + method.Name;
@@ -167,7 +161,7 @@ namespace RevitDevKit.Core.IntelliSense
             };
         }
 
-        // The type an argument at this index must have, or null when the overload takes fewer arguments.
+        // null when the overload takes fewer arguments.
         private static ITypeSymbol ParameterType(IMethodSymbol method, int index)
         {
             var parameters = method.Parameters;
@@ -181,8 +175,7 @@ namespace RevitDevKit.Core.IntelliSense
             return index < parameters.Length ? parameters[index].Type : null;
         }
 
-        // Locals and the script's properties (Doc, UIDoc, ActiveView, S0...) that convert to the argument's type,
-        // plus the enum itself for an enum parameter. Parameters of type object or T would match everything, so they get none.
+        // object or T parameters would match everything, so no suggestions for them.
         private static IList<string> Suggestions(ScriptAnalysis script, List<IMethodSymbol> overloads, int argumentIndex, int position, CancellationToken token)
         {
             var expected = overloads
@@ -216,9 +209,7 @@ namespace RevitDevKit.Core.IntelliSense
                 }
             }
 
-            // The enum and its values, as Visual Studio lists them: LocationType, LocationType.Origin, ...
-            // Named as the script can write them at the caret: an enum nested in a class or out of the usings comes qualified.
-            // A large enum (BuiltInCategory) gets its name only: a thousand values would bury the rest of the list.
+            // Enum and its values like VS lists them, qualified when needed. A huge enum (BuiltInCategory) gets its name only.
             foreach (var enumType in expected.Where(t => t.TypeKind == TypeKind.Enum).Distinct())
             {
                 var typeName = enumType.ToMinimalDisplayString(script.Model, position);
@@ -252,7 +243,6 @@ namespace RevitDevKit.Core.IntelliSense
             }
         }
 
-        // Maps a position in the prepared code back to the user's line and column.
         private static LinePosition UserPosition(ScriptAnalysis script, int position)
         {
             var linePosition = script.Text.Lines.GetLinePosition(position);

@@ -14,9 +14,7 @@ using RevitDevKit.Localization;
 
 namespace RevitDevKit.Core.Ribbon
 {
-    // OnStartup of the new build runs against a name registry without any panels, so the add-in
-    // builds its ribbon from scratch next to the live one. Live custom tabs stay registered for
-    // code that expects them (GetRibbonPanels, "create or select").
+    // Empty panel registry, so the add-in builds its ribbon from scratch. Custom tabs stay registered.
     internal sealed class RibbonDraft
     {
         public Dictionary<string, Dictionary<string, RibbonPanel>> Registry { get; } =
@@ -28,12 +26,10 @@ namespace RevitDevKit.Core.Ribbon
 
         public List<Adw.RibbonTab> NewTabs { get; private set; } = new List<Adw.RibbonTab>();
 
-        // Every panel the draft created through the API, also one it took off the tab and out of the registry
-        // after moving its buttons to a panel of its own: those buttons are on the ribbon all the same.
+        // Includes panels the add-in emptied and removed after moving buttons to its own panel.
         public List<RibbonPanel> CreatedPanels { get; private set; } = new List<RibbonPanel>();
 
-        // Panels the add-in put on tabs that were already there through AdWindows itself, not the API
-        // (a panel of its own on Modify, say): the API registry knows nothing of them.
+        // Panels added through AdWindows directly (e.g. on Modify), the API registry doesn't know them.
         public List<Tuple<Adw.RibbonTab, Adw.RibbonPanel>> ForeignPanels { get; private set; } = new List<Tuple<Adw.RibbonTab, Adw.RibbonPanel>>();
 
         public static RibbonDraft Run(Action startup)
@@ -105,7 +101,7 @@ namespace RevitDevKit.Core.Ribbon
             }
         }
 
-        // DLL file names the new build's commands live in: live buttons pointing to them are its own.
+        // Live buttons pointing to these DLLs are the add-in's own.
         public HashSet<string> CommandFiles() =>
             new HashSet<string>(
                 Items().OfType<PushButton>().Select(b => FileName(b.AssemblyName)).Where(n => n != null),
@@ -130,16 +126,13 @@ namespace RevitDevKit.Core.Ribbon
         }
     }
 
-    // The draft OnStartup runs in a Revit that already has the add-in's tabs and dockable panes.
-    // While it runs, creating a tab or panel that exists is skipped (the panel is returned), and
-    // RegisterDockablePane is skipped: Revit refuses to register a pane ID twice.
+    // Tabs and panes already exist; Revit refuses to register a pane ID twice.
     internal static class DraftPatches
     {
         private static Harmony _harmony;
 
         public static bool IsActive { get; set; }
 
-        // Panels CreateRibbonPanel returned while the draft ran.
         public static List<RibbonPanel> Created { get; } = new List<RibbonPanel>();
 
         public static void Install()
@@ -174,7 +167,7 @@ namespace RevitDevKit.Core.Ribbon
             if (IsActive && __result != null) Created.Add(__result);
         }
 
-        // Prefixes: returning false skips the original method.
+        // Harmony prefixes: false skips the original.
 
         private static bool CreateRibbonTab(string __0)
         {

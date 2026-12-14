@@ -16,8 +16,7 @@ using System.Linq;
 
 namespace RevitDevKit.ScriptApi
 {
-    // Asking the user while the script runs: picking in Revit, a value, yes or no, a choice from a list.
-    // Esc or Cancel stops the script quietly (ScriptCancelledException), so what these return is always an answer.
+    // Esc or Cancel stops the script quietly (ScriptCancelledException), so these always return an answer.
     public abstract partial class ScriptBase
     {
         /// <summary>Asks the user to select an element in Revit.</summary>
@@ -189,8 +188,7 @@ namespace RevitDevKit.ScriptApi
         private static UIDocument PickingDocument() =>
             RevitAPI.UIDocument ?? throw new InvalidOperationException(ScriptEditorStrings.NoDocument);
 
-        // ExtStorage picks; with matching elements already selected, Revit's own PickObjects starts from them,
-        // which ExtStorage does not offer.
+        // Not ExtStorage's pick: Revit's PickObjects can start from already selected elements.
         private static IList<T> PickMany<T>(Func<Element, bool> allows, string prompt, Func<UIDocument, string, IList<T>> pick) where T : Element
         {
             var uiDoc = PickingDocument();
@@ -221,7 +219,7 @@ namespace RevitDevKit.ScriptApi
             return e => e is T t && filter(t);
         }
 
-        // A condition that throws on some element (a parameter it lacks) only keeps that element out.
+        // A condition that throws (missing parameter) just excludes that element.
         private static bool Safely(Func<Element, bool> allows, Element element)
         {
             try { return allows(element); }
@@ -260,13 +258,13 @@ namespace RevitDevKit.ScriptApi
             var answer = InputDialog.Ask(prompt, initial, Check);
             if (answer == null) throw new ScriptCancelledException();
 
-            // The text was checked on OK; parsed again here, in case the dialog kept a value of an earlier check.
+            // Parsed again in case the dialog kept a value from an earlier check.
             Check(answer);
             if (type == typeof(string)) return (T)(object)answer;
             return value == null ? default : (T)value;
         }
 
-        // Numbers take a point or a comma and spaces between digits: "1 500,5" and "1500.5" are one number.
+        // "1 500,5" and "1500.5" are the same number.
         private static string TryParse(string text, Type type, out object value)
         {
             value = null;
@@ -323,7 +321,7 @@ namespace RevitDevKit.ScriptApi
             return string.Format(ScriptEditorStrings.AskNotValue, text);
         }
 
-        // The items with the text each is shown by, sorted as Dump sorts parameters when asked to; equal texts keep their order.
+        // Sorted like Dump sorts parameters; equal texts keep their order.
         private static List<(T Item, string Text)> Choices<T>(IEnumerable<T> items, Func<T, object> text, bool sort)
         {
             if (items == null) throw new ArgumentNullException(nameof(items));

@@ -43,28 +43,22 @@ namespace RevitDevKit.Core.IntelliSense
         public CSharpCompilation Compilation { get; set; }
         public SemanticModel Model { get; set; }
 
-        // Where the caret line starts in the prepared code.
         public int LineStart { get; set; }
     }
 
     public sealed class ScriptCompletionList
     {
-        // Column in the caret line where the name being completed starts.
         public int WordStart { get; set; }
         public IList<CompletionEntry> Entries { get; set; }
 
-        // Names shown first and preselected, e.g. element classes for walls.OfType<.
+        // Shown first and preselected, e.g. element classes for walls.OfType<.
         public IList<string> Suggestions { get; set; } = new List<string>();
 
-        // Types for the argument of a generic method or type: the editor then closes '<' with '>'.
+        // The editor then closes '<' with '>'.
         public bool IsTypeArguments { get; set; }
-
-        // Speed check, turned off: time per step, written to the debug console by CompletionController.Show.
-        // public string Timing { get; set; }
     }
 
-    // IntelliSense for scripts on the compiler's SemanticModel only, without Roslyn Features.
-    // The script is wrapped exactly as for compilation, so the same references and ScriptBase members are visible.
+    // Uses only the compiler's SemanticModel, no Roslyn Features.
     public static class ScriptCompletion
     {
         private static readonly string[] Keywords =
@@ -87,8 +81,7 @@ namespace RevitDevKit.Core.IntelliSense
             public List<INamedTypeSymbol> Types;
         }
 
-        // line is 1-based, column is the caret's 0-based index in that line.
-        // Without an explicit request (Ctrl+Space) the list is offered only after a '.' or on the first letter of a name.
+        // line is 1-based, column is 0-based.
         public static ScriptCompletionList Get(string userCode, int line, int column, bool explicitRequest, CancellationToken token)
         {
             var lineText = LineAt(userCode, line);
@@ -105,14 +98,12 @@ namespace RevitDevKit.Core.IntelliSense
             if (!explicitRequest && !afterDot && column == wordStart)
                 return null;
 
-            // var watch = Stopwatch.StartNew();
             if (!afterDot)
             {
                 var typeArguments = TypeArguments(userCode, line, lineText, wordStart, token);
                 if (typeArguments != null)
                 {
                     typeArguments.WordStart = wordStart;
-                    // typeArguments.Timing = "типы " + watch.ElapsedMilliseconds + " мс";
                     return typeArguments;
                 }
             }
@@ -125,8 +116,6 @@ namespace RevitDevKit.Core.IntelliSense
             var root = script.Root;
             if (IsInCommentOrLiteral(root, position))
                 return null;
-
-            // var analyzed = watch.ElapsedMilliseconds;
 
             List<CompletionEntry> entries;
             if (afterDot)
@@ -147,7 +136,6 @@ namespace RevitDevKit.Core.IntelliSense
                 entries.AddRange(Keywords.Select(k => new CompletionEntry { Name = k, Kind = CompletionKind.Keyword }));
             }
 
-            // var looked = watch.ElapsedMilliseconds;
             token.ThrowIfCancellationRequested();
 
             if (entries.Count == 0)
@@ -155,19 +143,16 @@ namespace RevitDevKit.Core.IntelliSense
 
             entries.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
 
-            // var timing = "разбор " + analyzed + ", поиск " + (looked - analyzed) + ", сортировка " + (watch.ElapsedMilliseconds - looked) + " мс";
-            return new ScriptCompletionList { WordStart = wordStart, Entries = entries /*, Timing = timing */ };
+            return new ScriptCompletionList { WordStart = wordStart, Entries = entries };
         }
 
-        // The user's line, without the line break; null past the end of the script.
         internal static string LineAt(string userCode, int line)
         {
             var lines = (userCode ?? string.Empty).Replace("\r\n", "\n").Split('\n');
             return line < 1 || line > lines.Length ? null : lines[line - 1];
         }
 
-        // The script prepared, parsed and bound exactly as for compilation, with the caret line found in the prepared code.
-        // Null on #r and hoisted using lines: they are blank in the prepared code, there is nothing to analyze there.
+        // Null on #r and hoisted using lines, they're blank in the prepared code.
         internal static ScriptAnalysis Analyze(string userCode, int line, string lineText, CancellationToken token)
         {
             var prepared = ScriptSource.Prepare(userCode);
@@ -190,16 +175,14 @@ namespace RevitDevKit.Core.IntelliSense
             };
         }
 
-        // Loads the referenced assemblies, Revit API included, and the script scope,
-        // so the first list in the editor does not wait for them.
+        // So the first list doesn't wait for Revit API and the scope.
         public static void Warm()
         {
             Get("Doc.", 1, 4, true, CancellationToken.None);
             Get("D", 1, 1, true, CancellationToken.None);
         }
 
-        // References are bound once per set: a compilation derived with AddSyntaxTrees reuses them.
-        // Listing the hundreds of assemblies loaded in Revit is itself slow, so it is redone only when one is added.
+        // Listing loaded assemblies is slow, so rebuild only when one is added.
         internal static CSharpCompilation BaseCompilation(IList<string> extraReferences)
         {
             var requestKey = AppDomain.CurrentDomain.GetAssemblies().Length + "|" + string.Join("|", extraReferences);
@@ -225,9 +208,7 @@ namespace RevitDevKit.Core.IntelliSense
             }
         }
 
-        // Everything a script sees apart from its own locals (ScriptBase members, types and namespaces from the usings)
-        // stays the same while typing, and looking it up is the slow part with hundreds of assemblies loaded in Revit.
-        // So it is looked up once per set of usings (tabs may differ), and on each keystroke only the script's own names.
+        // Slow and unchanged while typing, so cached per set of usings.
         private static List<CompletionEntry> ScriptScope(SemanticModel model, SyntaxNode root, int position, string usings, CancellationToken token)
         {
             var scope = CachedScope(model, position, usings, token);
@@ -254,11 +235,7 @@ namespace RevitDevKit.Core.IntelliSense
             return scope;
         }
 
-        // Inside <...> of a generic method or type (All<|, walls.OfType<W|, Dictionary<string, |) the list holds
-        // only the types that fit the type parameter's constraints: Element subclasses for All<T> where T : Element.
-        // The name before '<' is bound on a copy of the line cut at '<': with nothing after '>', "All<W>" followed by
-        // the next line would parse as comparisons. The copy ends with ';' so the next line does not join it either:
-        // in a chain, ".Cast" followed by ".Where(...)" would read as a member of the method group and bind to nothing.
+        // The line is cut at '<' and ended with ';', otherwise "All<W>" parses as a comparison.
         private static ScriptCompletionList TypeArguments(string userCode, int line, string lineText, int wordStart, CancellationToken token)
         {
             var open = TypeArgumentListStart(lineText, wordStart, out var argumentIndex);
@@ -287,7 +264,7 @@ namespace RevitDevKit.Core.IntelliSense
             if (parameters.Count == 0)
                 return null;
 
-            // Wrapped scripts reuse the cached scope, entries included, so a thousand types are not described again.
+            // Reuse the cached scope so a thousand types aren't described again.
             var scope = script.Prepared.LineOffset > 0 ? CachedScope(script.Model, position, script.Text.Lines[0].ToString(), token) : null;
             var types = scope?.Types ?? script.Model.LookupSymbols(position).OfType<INamedTypeSymbol>().ToList();
 
@@ -306,7 +283,7 @@ namespace RevitDevKit.Core.IntelliSense
             };
         }
 
-        // The '<' of the type argument list the word is in, scanning back over names, dots, commas and nested <...>.
+        // Scans back over names, dots, commas and nested <...>.
         private static int TypeArgumentListStart(string lineText, int wordStart, out int argumentIndex)
         {
             argumentIndex = 0;
@@ -357,7 +334,6 @@ namespace RevitDevKit.Core.IntelliSense
                 candidates.AddRange(model.GetMemberGroup(name, token));
             }
 
-            // Generic types too: List<, Dictionary<string, .
             candidates.AddRange(model.LookupSymbols(position, container, name.Identifier.ValueText).OfType<INamedTypeSymbol>());
 
             return candidates
@@ -380,13 +356,12 @@ namespace RevitDevKit.Core.IntelliSense
                 && (type.IsAbstract || !type.InstanceConstructors.Any(c => c.Parameters.Length == 0 && c.DeclaredAccessibility == Accessibility.Public)))
                 return false;
 
-            // A constraint on another type parameter (where T : U) cannot be checked here and is taken as met.
+            // where T : U can't be checked here, assume it's met.
             return parameter.ConstraintTypes.All(constraint =>
                 constraint.TypeKind == TypeKind.TypeParameter || compilation.ClassifyConversion(type, constraint).IsImplicit);
         }
 
-        // For an unconstrained parameter called on a collection (walls.OfType<, elements.Cast<) the element type
-        // and its subclasses come first: for a list of Element that is Wall, Floor, FamilyInstance and so on.
+        // walls.OfType< and the like: the element type and its subclasses first.
         private static IEnumerable<string> PreferredTypes(ScriptAnalysis script, SimpleNameSyntax name, List<ITypeParameterSymbol> parameters, List<INamedTypeSymbol> fitting)
         {
             if (parameters.Any(p => p.ConstraintTypes.Length > 0) || !(name.Parent is MemberAccessExpressionSyntax access))
@@ -413,7 +388,6 @@ namespace RevitDevKit.Core.IntelliSense
             return enumerable?.TypeArguments[0];
         }
 
-        // The script's own variables, parameters and local functions visible at the position.
         internal static List<ISymbol> LocalsInScope(SemanticModel model, SyntaxNode root, int position)
         {
             return DeclaredNames(root)
@@ -430,7 +404,7 @@ namespace RevitDevKit.Core.IntelliSense
                 || symbol is IMethodSymbol method && method.MethodKind == MethodKind.LocalFunction;
         }
 
-        // Names the script declares anywhere; LookupSymbols then keeps those in scope at the caret.
+        // LookupSymbols then keeps those in scope at the caret.
         private static HashSet<string> DeclaredNames(SyntaxNode root)
         {
             var names = new HashSet<string>();
@@ -529,7 +503,7 @@ namespace RevitDevKit.Core.IntelliSense
                 || token.IsKind(SyntaxKind.InterpolatedStringTextToken));
         }
 
-        // A name being declared (var x, Wall wall, a parameter) gets no list while typing.
+        // No list while typing a new name (var x, a parameter).
         private static bool IsDeclaredName(SyntaxNode root, int position)
         {
             var token = root.FindToken(position);

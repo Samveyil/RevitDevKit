@@ -3,13 +3,12 @@ using ICSharpCode.AvalonEdit.Indentation;
 
 namespace RevitDevKit.UI.ScriptEditor
 {
-    // Enter keeps the indentation of the line above, as AvalonEdit does, and a line left with nothing but that
-    // indentation becomes empty, as in Visual Studio: Enter on an indented blank line leaves no spaces behind.
+    // Like VS: Enter on an indented blank line leaves no spaces behind.
     internal sealed class BlankLineIndentation : DefaultIndentationStrategy
     {
         public override void IndentLine(TextDocument document, DocumentLine line)
         {
-            // The new line takes the indentation first, while the line above still has it.
+            // Take the indent before the line above loses it.
             base.IndentLine(document, line);
 
             var previous = line?.PreviousLine;

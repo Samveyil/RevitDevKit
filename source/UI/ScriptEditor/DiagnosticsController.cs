@@ -16,9 +16,7 @@ using System.Windows.Threading;
 
 namespace RevitDevKit.UI.ScriptEditor
 {
-    // Errors and warnings underlined while the user types, as in Visual Studio: a red wavy line under an error, a green one
-    // under a warning; the compiler's message shows on hover (NavigationController). Checked a moment after the typing stops, on a thread of its own;
-    // the lines move with the text in between and the next check replaces them.
+    // Checked in the background a moment after typing stops.
     internal sealed class DiagnosticsController : IBackgroundRenderer
     {
         private const int DelayMs = 600;
@@ -45,7 +43,7 @@ namespace RevitDevKit.UI.ScriptEditor
             _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(DelayMs) };
             _timer.Tick += (s, e) => { _timer.Stop(); Check(); };
 
-            // One document for the editor's whole life: Script Editor gives each tab an editor of its own.
+            // One document per editor: each tab has its own.
             editor.Document.Changed += (s, e) => Restart();
 
             editor.TextArea.TextView.BackgroundRenderers.Add(this);
@@ -103,7 +101,7 @@ namespace RevitDevKit.UI.ScriptEditor
                 var start = startLine.Offset + Math.Min(d.StartColumn, startLine.Length);
                 var end = endLine.Offset + Math.Min(d.EndColumn, endLine.Length);
 
-                // A missing ';' or ')' has no width: the line goes under the character before it, as in Visual Studio.
+                // A missing ';' has no width, underline the char before it like VS.
                 if (end <= start)
                 {
                     if (start > startLine.Offset) start--;
@@ -134,7 +132,7 @@ namespace RevitDevKit.UI.ScriptEditor
             var from = visible.First().FirstDocumentLine.Offset;
             var to = visible.Last().LastDocumentLine.EndOffset;
 
-            // Warnings first, so an error over the same text is drawn on top.
+            // Warnings first so errors draw on top.
             foreach (var marker in _markers.FindOverlappingSegments(from, to - from).OrderBy(m => m.IsError))
             {
                 var pen = new Pen(new SolidColorBrush(marker.IsError ? ErrorColor : WarningColor), 1);
@@ -145,7 +143,6 @@ namespace RevitDevKit.UI.ScriptEditor
             }
         }
 
-        // A wavy line along the bottom of the text: 2 px up and down every 4 px.
         private static StreamGeometry Wave(Rect rect)
         {
             var geometry = new StreamGeometry();
@@ -167,7 +164,7 @@ namespace RevitDevKit.UI.ScriptEditor
             return geometry;
         }
 
-        // The messages of the lines under a character: shown by NavigationController's tooltip, errors first.
+        // For NavigationController's tooltip, errors first.
         public static IList<(bool IsError, string Text)> MessagesAt(TextEditor editor, int offset)
         {
             if (!Controllers.TryGetValue(editor, out var controller)) return new List<(bool, string)>();

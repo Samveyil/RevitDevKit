@@ -5,9 +5,7 @@ namespace RevitDevKit.Core
 {
     internal static class Events
     {
-        // Every subscriber in turn, each on its own: one that fails no longer keeps the rest from hearing of the change
-        // (a theme or a language, which every window follows). Its error goes to the console. Raised from a setter bound
-        // in a menu, a failure would otherwise be swallowed by the binding, unseen.
+        // One failing subscriber mustn't stop the rest, and from a bound setter the error would vanish.
         public static void RaiseEach(Action handlers, string what)
         {
             if (handlers == null) return;

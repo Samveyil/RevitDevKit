@@ -8,8 +8,7 @@ using RevitDevKit.Localization;
 
 namespace RevitDevKit.UI.ScriptEditor
 {
-    // Content of the overloads window: "1 из 3" with arrows, the signature with the current parameter in bold,
-    // then the method summary and the current parameter's description, when the assembly has XML docs.
+    // "1 of 3" with arrows, signature with the current parameter in bold, then the docs.
     internal sealed class SignatureProvider : IOverloadProvider
     {
         private readonly ScriptSignatures _signatures;
@@ -25,10 +24,9 @@ namespace RevitDevKit.UI.ScriptEditor
 
         public int Count => _signatures.Overloads.Count;
 
-        // The overload picked with the arrows rather than the one the call resolves to.
+        // Picked with the arrows, not the one the call resolves to.
         public bool PickedByUser => _selectedIndex != _signatures.SelectedOverload;
 
-        // Whether an overload takes the argument the caret is at.
         public bool Takes(int index, int argumentIndex)
         {
             var overload = _signatures.Overloads[index];
@@ -104,7 +102,7 @@ namespace RevitDevKit.UI.ScriptEditor
 
         private Signature Current => _signatures.Overloads[_selectedIndex];
 
-        // Arguments past the last parameter of a params array all go to that parameter.
+        // Extra arguments go to the params array.
         private int CurrentParameter(Signature signature)
         {
             var index = _signatures.ArgumentIndex;

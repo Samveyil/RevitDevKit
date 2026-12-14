@@ -13,20 +13,17 @@ using RevitDevKit.Localization;
 
 namespace RevitDevKit.Core.Running
 {
-    // "Run with debugger". An open Visual Studio is attached to Revit through its automation (DTE), as
-    // Debug > Attach to Process does: no dialog and no stop in DevKit's code. With several open, the one whose
-    // solution holds the DLL or the script is taken. Without one nothing runs: the user is asked to open it,
-    // or to attach another debugger (Rider, VS Code) by hand, which is then used as it is.
+    // Attaches an open VS through DTE; with several, the one whose solution has the file.
     public static class DebugLaunch
     {
-        // Tests answer for the debugger: null when attached, otherwise why not. The argument is the DLL or the script.
+        // Tests: returns null when attached, otherwise the reason.
         public static Func<string, string> Attach { get; set; } = AttachDebugger;
 
         // Tests see the message instead of a dialog.
         public static Action<string> Tell { get; set; } = text =>
             System.Windows.MessageBox.Show(text, "DevKit", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
 
-        // True when the run may go on under a debugger; otherwise the user has been told why it does not start.
+        // false: the user has been told why.
         public static bool TryAttach(string hintPath = null)
         {
             string problem;
@@ -61,7 +58,7 @@ namespace RevitDevKit.Core.Running
             if (!VisualStudio.AttachTo(studio.Item1, Process.GetCurrentProcess().Id))
                 return CoreStrings.AttachByHand;
 
-            // The attach is done in Visual Studio's process; the runtime sees it a moment later.
+            // VS attaches in its own process, the runtime notices a bit later.
             for (var i = 0; i < 100 && !Debugger.IsAttached; i++) Thread.Sleep(100);
             if (!Debugger.IsAttached)
                 return CoreStrings.AttachByHand;
@@ -70,7 +67,7 @@ namespace RevitDevKit.Core.Running
             return null;
         }
 
-        // Visual Studio's automation, late bound: DevKit references none of its assemblies.
+        // Late bound, we don't reference VS assemblies.
         internal static class VisualStudio
         {
             [DllImport("ole32.dll")]
@@ -79,7 +76,6 @@ namespace RevitDevKit.Core.Running
             [DllImport("ole32.dll")]
             private static extern int CreateBindCtx(int reserved, out IBindCtx context);
 
-            // Every running Visual Studio with its solution file, in the order Windows lists them.
             public static List<Tuple<object, string>> Running()
             {
                 var result = new List<Tuple<object, string>>();
@@ -106,14 +102,14 @@ namespace RevitDevKit.Core.Running
                     }
                     catch
                     {
-                        // A Visual Studio busy or closing: not this one.
+                        // Busy or closing.
                     }
                 }
 
                 return result;
             }
 
-            // The one whose solution folder holds the path, the deepest first; else the first not debugging already.
+            // Deepest solution folder containing the path first, else the first one not debugging.
             internal static Tuple<object, string> Choose(string hintPath, IEnumerable<Tuple<object, string>> studios, Func<object, bool> isDebugging)
             {
                 var running = studios.Where(s => !isDebugging(s.Item1)).ToList();
@@ -134,7 +130,7 @@ namespace RevitDevKit.Core.Running
                 return running[0];
             }
 
-            // dbgDesignMode = 1: not debugging anything now.
+            // dbgDesignMode = 1
             public static bool IsDebugging(object dte)
             {
                 try { return Convert.ToInt32(Get(Get(dte, "Debugger"), "CurrentMode")) != 1; }
@@ -143,7 +139,7 @@ namespace RevitDevKit.Core.Running
 
             public static bool AttachTo(object dte, int processId)
             {
-                // Visual Studio may reject a call while it is busy: a few tries.
+                // VS rejects calls while busy.
                 for (var attempt = 0; attempt < 5; attempt++)
                 {
                     try
@@ -155,7 +151,7 @@ namespace RevitDevKit.Core.Running
                             var process = Call(processes, "Item", i);
                             if (Convert.ToInt32(Get(process, "ProcessID")) != processId) continue;
 
-                            // Managed code only: the engine of the runtime Revit runs on.
+                            // Managed engine for the runtime Revit runs on.
                             var engine = Environment.Version.Major >= 5 ? "Managed (.NET Core, .NET 5+)" : "Managed (.NET Framework 4.x)";
                             try { Call(process, "Attach2", engine); }
                             catch { Call(process, "Attach"); }

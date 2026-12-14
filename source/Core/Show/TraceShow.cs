@@ -9,14 +9,10 @@ using RevitDevKit.Localization;
 
 namespace RevitDevKit.Core.Show
 {
-    // Show for add-ins, without a reference to DevKit: Debug.WriteLine(wall), Trace.WriteLine(solid, "Red: axis").
-    // Debug and Trace hand the object itself to their listeners, DevKit's listener (ConsoleOutput) passes it here,
-    // and geometry is drawn as Show(...) draws it in scripts. Anything else is written to the console as text.
-    // Without DevKit the call only writes the object's ToString() to Visual Studio's Output; in Release builds
-    // the compiler removes Debug calls altogether, Trace ones stay.
+    // Lets add-ins show geometry without referencing DevKit: Debug.WriteLine(solid, "Red: axis").
     internal static class TraceShow
     {
-        // True when the value was geometry and is taken care of here: drawn, or a warning written instead.
+        // true: it was geometry and is handled (drawn or warned about).
         public static bool TryShow(object value, string category)
         {
             if (!IsGeometry(value, 0))
@@ -36,15 +32,14 @@ namespace RevitDevKit.Core.Show
             }
             catch (Exception ex)
             {
-                // Debug.WriteLine must never throw into the add-in that called it.
+                // Must never throw into the calling add-in.
                 ConsoleOutput.Warning(string.Format(CoreStrings.TraceShowFailed, value.GetType().Name, ex.Message));
             }
 
             return true;
         }
 
-        // What Show(...) draws. An ElementId is left out: Debug.WriteLine(id) is a common way to print the number.
-        // A collection counts when it has items and all of them are geometry.
+        // ElementId is skipped: Debug.WriteLine(id) is a common way to print the number.
         private static bool IsGeometry(object value, int depth)
         {
             switch (value)
@@ -76,7 +71,6 @@ namespace RevitDevKit.Core.Show
             }
         }
 
-        // "Red", "Red: axis", "#FF8000: axis" or just "axis".
         internal static void ParseCategory(string category, out Color color, out string label)
         {
             color = null;
@@ -97,7 +91,7 @@ namespace RevitDevKit.Core.Show
                 label = null;
         }
 
-        // An element belongs to its own document, which need not be the active one; the rest is drawn in the active one.
+        // Elements go to their own document, the rest to the active one.
         private static Document DocumentOf(object value)
         {
             var element = value as Element
@@ -111,7 +105,7 @@ namespace RevitDevKit.Core.Show
             }
             catch
             {
-                return null; // no document is open
+                return null; // no document open
             }
         }
     }

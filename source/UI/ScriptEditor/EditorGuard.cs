@@ -4,8 +4,7 @@ using RevitDevKit.Localization;
 
 namespace RevitDevKit.UI.ScriptEditor
 {
-    // The editor's key and text handlers run on Revit's UI thread, where an exception escaping a handler takes
-    // Revit down. They run through here: an error is written to the console, and the editor keeps working.
+    // Handlers run on Revit's UI thread, an escaping exception would crash Revit. Log it instead.
     internal static class EditorGuard
     {
         public static void Run(Action action)

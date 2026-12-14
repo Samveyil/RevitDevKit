@@ -9,8 +9,7 @@ using System.Linq;
 
 namespace RevitDevKit.Core.Output
 {
-    // An element written to the console: a click on it selects it in Revit. It keeps the id's number and the
-    // document it came from, as an object: the console's controls then need no Revit types.
+    // Keeps the id number and the document as object, so the console controls need no Revit types.
     public sealed class ElementLink
     {
         internal ElementLink(long id, object document)
@@ -21,7 +20,7 @@ namespace RevitDevKit.Core.Output
 
         public long Id { get; }
 
-        // The document of the element; for a bare ElementId, the one active when it was written.
+        // For a bare ElementId, the document active when it was written.
         internal object Document { get; }
 
         internal static ElementLink For(Element element)
@@ -32,7 +31,7 @@ namespace RevitDevKit.Core.Output
             }
             catch
             {
-                return null; // an element no longer valid prints without a link
+                return null; // no longer valid, print without a link
             }
         }
 
@@ -42,13 +41,13 @@ namespace RevitDevKit.Core.Output
 
             object document = null;
             try { document = BIMPlugins.ExtStorage.RevitAPI.Document; }
-            catch { } // out of Revit's API context: the active document, when clicked
+            catch { } // no API context: use the active document on click
 
             return new ElementLink(id.GetValue(), document);
         }
     }
 
-    // Selects the clicked elements in Revit, without moving the view; in Revit's API context.
+    // Doesn't move the view. Needs API context.
     public static class ElementLinks
     {
         public static void Select(IList<ElementLink> links, bool add)

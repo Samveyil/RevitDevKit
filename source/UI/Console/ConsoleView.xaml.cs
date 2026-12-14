@@ -24,13 +24,12 @@ namespace RevitDevKit.UI.Console
         private bool _atLineStart = true;
         private bool _subscribed;
 
-        // Lines never wrap: the document is made as wide as the longest line (Consolas is
-        // monospaced, so characters are enough), and a wide table scrolls horizontally instead.
+        // No wrapping: the document is as wide as the longest line, wide tables scroll.
         private int _lineLength;
         private int _longestLine;
         private double _charWidth;
 
-        // The dockable pane is hidden rather than destroyed: keep collecting output while hidden.
+        // The pane is hidden, not destroyed, so keep collecting output.
         public static readonly DependencyProperty IsPersistentProperty = DependencyProperty.Register(
             nameof(IsPersistent), typeof(bool), typeof(ConsoleView), new PropertyMetadata(false));
 
@@ -40,8 +39,7 @@ namespace RevitDevKit.UI.Console
             set => SetValue(IsPersistentProperty, value);
         }
 
-        // The console options of how output is shown go into the Вид menu instead of checkboxes: Script Editor's
-        // console is narrower than the pane, and its header has to stay one row.
+        // Script Editor's console is narrow, so view options go into a menu instead of checkboxes.
         public static readonly DependencyProperty IsViewMenuProperty = DependencyProperty.Register(
             nameof(IsViewMenu), typeof(bool), typeof(ConsoleView), new PropertyMetadata(false, (d, e) =>
             {
@@ -57,8 +55,7 @@ namespace RevitDevKit.UI.Console
             set => SetValue(IsViewMenuProperty, value);
         }
 
-        // The Открывать menu: when a DLL run opens the console pane. It belongs to the pane; Script Editor's console
-        // shows its own runs anyway, so it leaves the menu out.
+        // Pane only: Script Editor's console shows its own runs anyway.
         public static readonly DependencyProperty HasPaneOpeningProperty = DependencyProperty.Register(
             nameof(HasPaneOpening), typeof(bool), typeof(ConsoleView), new PropertyMetadata(true, (d, e) =>
                 ((ConsoleView)d).PaneOpening.Visibility = (bool)e.NewValue ? Visibility.Visible : Visibility.Collapsed));
@@ -69,8 +66,7 @@ namespace RevitDevKit.UI.Console
             set => SetValue(HasPaneOpeningProperty, value);
         }
 
-        // Characters a line of wrappable output may take before it wraps; -1: as many as the console shows now;
-        // 0: never wrapped.
+        // -1: console width, 0: never wrap.
         public static readonly DependencyProperty WrapWidthProperty = DependencyProperty.Register(
             nameof(WrapWidth), typeof(int), typeof(ConsoleView), new PropertyMetadata(0));
 
@@ -87,14 +83,14 @@ namespace RevitDevKit.UI.Console
             _paragraph = new Paragraph { Margin = new Thickness(0) };
             Output.Document = new FlowDocument(_paragraph) { PagePadding = new Thickness(2) };
 
-            // Scripts can print thousands of lines per second: queue output and render in batches.
+            // Scripts can print thousands of lines per second, so render in batches.
             _flushTimer = new DispatcherTimer(DispatcherPriority.Background)
             {
                 Interval = TimeSpan.FromMilliseconds(60)
             };
             _flushTimer.Tick += (s, e) => Flush();
 
-            // Ctrl+C and the context menu copy table cells whole, as the Copy button does.
+            // Copy table cells whole, like the Copy button.
             Output.CommandBindings.Add(new CommandBinding(ApplicationCommands.Copy,
                 (s, e) => SetClipboard(TextOf(Output.Selection.Start, Output.Selection.End), false),
                 (s, e) =>
@@ -103,7 +99,6 @@ namespace RevitDevKit.UI.Console
                     e.Handled = true;
                 }));
 
-            // Elements and ids written to the console: underlined under the mouse, a click selects them in Revit.
             Output.MouseMove += (s, e) => Hover(LinkRunAt(e.GetPosition(Output)));
             Output.MouseLeave += (s, e) => Hover(null);
             Output.PreviewMouseLeftButtonDown += OnLinkMouseDown;
@@ -145,9 +140,7 @@ namespace RevitDevKit.UI.Console
             _flushTimer.Stop();
         }
 
-        // A console built again in another language takes over the output of the one it replaces, with what is still
-        // queued; output written to both while they overlapped is the old one's, so the new one drops its own queue.
-        // Text already written keeps the language it was written in.
+        // A console rebuilt for another language takes over the old one's output and queue.
         public void TakeOutputFrom(ConsoleView old)
         {
             old.Unsubscribe();
@@ -193,9 +186,7 @@ namespace RevitDevKit.UI.Console
             UpdatePageWidth();
         }
 
-        // A tick renders what it can in its time and leaves the rest to the next: thousands of lines come in over a few
-        // ticks, and the window keeps answering meanwhile. While a script draws the console as it runs, the time is
-        // short, so that the script keeps the thread.
+        // Render what fits in the budget, the rest on the next tick. Shorter while a script runs so it keeps the thread.
         private const int FlushBudgetMs = 250;
         private const int LiveFlushBudgetMs = 25;
         private const int FlushSlice = 200;
@@ -243,8 +234,7 @@ namespace RevitDevKit.UI.Console
             _charWidth = sample.WidthIncludingTrailingWhitespace;
         }
 
-        // The columns wrappable output may take: WrapWidth, or with -1 what fits in the console's visible width
-        // now, less the time stamp when it is shown. Output already written is not wrapped again on a resize.
+        // Already written output isn't rewrapped on resize.
         private int WrapColumns(bool showTime)
         {
             if (WrapWidth >= 0) return WrapWidth;
@@ -275,7 +265,7 @@ namespace RevitDevKit.UI.Console
             var columns = chunk.Wrappable ? WrapColumns(showTime) : 0;
             if (columns > 0)
             {
-                // The last part is what follows the final line break: kept as it is.
+                // Keep the tail after the last line break as is.
                 parts = parts.Take(parts.Length - 1).SelectMany(p => ConsoleText.Wrap(p, columns))
                     .Concat(new[] { parts[parts.Length - 1] }).ToArray();
             }
@@ -294,14 +284,13 @@ namespace RevitDevKit.UI.Console
 
                 if (text.Length > 0)
                 {
-                    // A table cell's padding after an element is not part of the link: it would be underlined too.
+                    // Otherwise the padding gets underlined too.
                     var padding = chunk.Link != null ? text.Length - text.TrimEnd(' ').Length : 0;
                     if (padding > 0 && padding < text.Length) text = text.Substring(0, text.Length - padding);
                     else padding = 0;
 
                     var run = new Run(text);
-                    // At the mouse: MaterialDesign's tooltip is centred under its element, and a run's element is the
-                    // whole console.
+                    // MaterialDesign centres the tooltip under the element, which here is the whole console.
                     if (chunk.ToolTip != null) run.ToolTip = new ToolTip { Content = chunk.ToolTip, Placement = PlacementMode.Mouse };
                     if (chunk.Link != null)
                     {
@@ -319,7 +308,7 @@ namespace RevitDevKit.UI.Console
                     _lineLength += text.Length;
                     if (padding > 0)
                     {
-                        // Copied with the cell: its copy text already holds the padding.
+                        // The cell's copy text already has the padding.
                         _paragraph.Inlines.Add(new Run(new string(' ', padding)) { Tag = new RunTag(chunk.CopyText != null ? string.Empty : null, null, chunk.Table) });
                         _lineLength += padding;
                     }
@@ -351,8 +340,7 @@ namespace RevitDevKit.UI.Console
                 Colored(new Run(ConsoleStrings.EarlyOutputDropped + Environment.NewLine), DevKitTheme.DebugKey));
         }
 
-        // The colour of a level, by the key of its brush in the window's resources: output already written takes
-        // the other theme's colours as well when the theme changes.
+        // By resource key, so written output recolours on theme change.
         private static string BrushKeyFor(LogLevel level)
         {
             switch (level)
@@ -388,8 +376,7 @@ namespace RevitDevKit.UI.Console
             }
         }
 
-        // The text between two points, with a table cell taken whole wherever it is selected whole: the console may
-        // show it cut, but a copied table keeps every value and its columns in line.
+        // Take a table cell whole if it's selected whole, so copied tables keep their values.
         private string TextOf(TextPointer start, TextPointer end)
         {
             var text = new System.Text.StringBuilder();
@@ -418,8 +405,7 @@ namespace RevitDevKit.UI.Console
             return text.ToString();
         }
 
-        // Elements are underlined with dots, solid under the mouse. The dots are a gray that shows in both themes and
-        // under any level's colour, which they leave as it is.
+        // Gray dots so they show in both themes under any level's colour.
         private static readonly TextDecorationCollection DottedUnderline = CreateDottedUnderline();
 
         private static TextDecorationCollection CreateDottedUnderline()
@@ -440,13 +426,12 @@ namespace RevitDevKit.UI.Console
         private Run _pressed;
         private Point _pressedAt;
 
-        // The run of an element under the mouse, or null.
         private Run LinkRunAt(Point point)
         {
             var position = Output.GetPositionFromPoint(point, false);
             if (position == null) return null;
 
-            // At the edge of a run the position belongs to the one on either side: the one under the mouse is taken.
+            // At a run's edge the position belongs to either neighbour.
             foreach (var direction in new[] { LogicalDirection.Forward, LogicalDirection.Backward })
             {
                 var inner = position.GetInsertionPosition(direction);
@@ -478,7 +463,7 @@ namespace RevitDevKit.UI.Console
             _pressedAt = e.GetPosition(Output);
         }
 
-        // A click, not the end of a drag that selects text.
+        // Not the end of a text-selecting drag.
         private void OnLinkMouseUp(object sender, MouseButtonEventArgs e)
         {
             var pressed = _pressed;
@@ -500,7 +485,6 @@ namespace RevitDevKit.UI.Console
             ElementLinks.Select(links, add);
         }
 
-        // The elements written between two points.
         private List<ElementLink> LinksIn(TextPointer start, TextPointer end) =>
             _paragraph.Inlines.OfType<Run>()
                 .Where(r => r.ElementEnd.CompareTo(start) > 0 && r.ElementStart.CompareTo(end) < 0)
@@ -508,7 +492,6 @@ namespace RevitDevKit.UI.Console
                 .Where(l => l != null)
                 .ToList();
 
-        // Copy, and the elements in the selected text or, with nothing selected, in all the output selected in Revit.
         private void OnOutputContextMenuOpening(object sender, ContextMenuEventArgs e)
         {
             var selected = !Output.Selection.IsEmpty;
@@ -529,7 +512,7 @@ namespace RevitDevKit.UI.Console
             select.Click += (s, a) => Select(links, false);
             menu.Items.Add(select);
 
-            // A table under the mouse or in the selected text: to Excel, or to a file.
+            // To Excel or to a file.
             var table = TableAt(new Point(e.CursorLeft, e.CursorTop));
             if (table == null) return;
 
@@ -542,7 +525,7 @@ namespace RevitDevKit.UI.Console
             menu.Items.Add(save);
         }
 
-        // Kept in a run's Tag: a table cell as it is copied, and the element a click selects.
+        // A table cell's copy text and the element a click selects.
         private sealed class RunTag(string copyText, ElementLink link, ConsoleTable table)
         {
             public string CopyText { get; } = copyText;
@@ -550,10 +533,9 @@ namespace RevitDevKit.UI.Console
             public ConsoleTable Table { get; } = table;
         }
 
-        // The table under the mouse, or else the first one in the selected text.
         private ConsoleTable TableAt(Point point)
         {
-            // Opened from the keyboard the menu has no mouse point (-1, -1): the selection only.
+            // Opened from the keyboard there's no mouse point (-1, -1).
             if (point.X >= 0 && Output.GetPositionFromPoint(point, true)?.Parent is Run run && run.Tag is RunTag tag && tag.Table != null)
                 return tag.Table;
 

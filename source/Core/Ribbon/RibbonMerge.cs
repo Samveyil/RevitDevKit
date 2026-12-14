@@ -16,8 +16,7 @@ using RevitDevKit.Localization;
 
 namespace RevitDevKit.Core.Ribbon
 {
-    // Private members of RevitAPIUI the preview relies on (the same in Revit 2019–2024).
-    // The API checks duplicate tab, panel and button names only against these registries.
+    // Private RevitAPIUI members (same in 2019-2024). The API checks duplicate names only against these.
     internal static class RibbonAccess
     {
         public const string AddInsTab = "Add-Ins";
@@ -88,19 +87,14 @@ namespace RevitDevKit.Core.Ribbon
         }
     }
 
-    // Carries the draft over to the live ribbon. A button that exists in both keeps its live
-    // object and command and gets the new text, tooltips and images; a new button, or one whose
-    // type changed, is taken from the draft. Every change is recorded, so Undo brings back
-    // the ribbon created from .addin.
+    // Existing buttons keep their object and command, only the look changes.
     internal sealed class RibbonMerge
     {
         private readonly List<Action> _undo = new List<Action>();
         private readonly Func<PushButton, bool> _isOwnCommand;
 
-        // isOwnCommand tells a live button of this add-in from buttons of other add-ins.
         public RibbonMerge(Func<PushButton, bool> isOwnCommand) => _isOwnCommand = isOwnCommand;
 
-        // Draft buttons that are now on the live ribbon: their commands must come from the new build.
         public List<PushButton> Adopted { get; } = new List<PushButton>();
 
         public int Updated { get; private set; }
@@ -162,9 +156,7 @@ namespace RevitDevKit.Core.Ribbon
             MergeForeignPanels(draft);
         }
 
-        // A panel the add-in made through AdWindows replaces nothing by name: its counterpart is the live panel
-        // on the same tab with the same buttons. That one is kept, as the add-in holds it to show and hide it,
-        // and gets the new buttons; a panel without a counterpart is new and goes away on Undo.
+        // No name to match by. Keep the live panel: the add-in holds a reference to it.
         private void MergeForeignPanels(RibbonDraft draft)
         {
             var apiPanels = new HashSet<Adw.RibbonPanel>(RibbonAccess.Registry.Values.SelectMany(p => p.Values).Select(p => p.ToAWRibbonPanel()));
@@ -198,7 +190,6 @@ namespace RevitDevKit.Core.Ribbon
             }
         }
 
-        // How sure it is the same panel: buttons with the same Id, then the same title.
         private static int Likeness(Adw.RibbonPanel live, Adw.RibbonPanel draft)
         {
             var ids = new HashSet<string>(Flatten(live.Source.Items).Select(i => i.Id).Where(id => !id.IsNullOrEmpty()));
@@ -222,7 +213,7 @@ namespace RevitDevKit.Core.Ribbon
             }
         }
 
-        // Buttons are paired by Id, or by place and type when the add-in gave none (a clone may have none).
+        // By Id, or by position and type when there's no Id.
         private void MergeForeignPanel(Adw.RibbonPanel live, Adw.RibbonPanel draft, List<PushButton> draftButtons)
         {
             var liveItems = live.Source.Items;
@@ -263,7 +254,6 @@ namespace RevitDevKit.Core.Ribbon
                 order.Add(match);
             }
 
-            // Buttons the new build no longer puts on this panel are hidden, not lost: Undo shows them again.
             foreach (var item in oldOrder.Where(l => !order.Contains(l) && !(l is Adw.RibbonSeparator)).ToList())
             {
                 if (!item.IsVisible) continue;
@@ -284,7 +274,6 @@ namespace RevitDevKit.Core.Ribbon
             Adopted.AddRange(draftButtons.Where(b => ReferenceEquals(b.ToAWRibbonItem(), item)));
         }
 
-        // What an add-in sets on an AdWindows item: its text, tooltip and images besides the appearance.
         private static readonly string[] ContentProperties = { "Text", "ToolTip", "Description", "Image", "LargeImage", "IsEnabled", "IsVisible" };
 
         private void CopyAdw(Adw.RibbonItem live, Adw.RibbonItem draft)
@@ -373,8 +362,7 @@ namespace RevitDevKit.Core.Ribbon
                     order.Add(element);
             }
 
-            // Buttons the new build no longer creates go away; buttons of other add-ins stay.
-            // A button whose name the new build took for another type is replaced, not kept.
+            // Drop buttons the new build doesn't create, keep other add-ins' ones.
             foreach (var item in liveItems.Values)
             {
                 if (chosen.Values.Contains(item) || chosen.ContainsKey(item.Name)) continue;
@@ -412,8 +400,7 @@ namespace RevitDevKit.Core.Ribbon
             return draft.ToAWRibbonItem();
         }
 
-        // A stack is kept only when the same buttons are stacked the same way; otherwise the
-        // whole stack is taken from the draft.
+        // Keep a stack only if it's stacked the same way.
         private Adw.RibbonItem MergeRow(Adw.RibbonRowPanel row, Dictionary<Adw.RibbonItem, RibbonItem> draftByAdw,
             Dictionary<string, RibbonItem> liveItems, Dictionary<Adw.RibbonItem, Adw.RibbonRowPanel> liveRows,
             Dictionary<string, RibbonItem> chosen)
@@ -501,7 +488,6 @@ namespace RevitDevKit.Core.Ribbon
             Replace(liveItems, chosen);
         }
 
-        // The command of a live button is left alone: only what the button looks like changes.
         private void Update(RibbonItem live, RibbonItem draft)
         {
             Updated++;
@@ -525,7 +511,7 @@ namespace RevitDevKit.Core.Ribbon
                 MergePulldown(livePulldown, draftPulldown);
         }
 
-        // Not in Revit's API: add-ins set them on the AdWindows item directly (ShowText and the like).
+        // Not in Revit API, add-ins set these on AdWindows items directly.
         private static readonly string[] AppearanceProperties =
         {
             "ShowText", "ShowImage", "Size", "Orientation", "ResizeStyle",
@@ -595,7 +581,6 @@ namespace RevitDevKit.Core.Ribbon
             return false;
         }
 
-        // Whole panels the new build no longer creates are hidden.
         private void HideRemovedPanels(RibbonDraft draft)
         {
             foreach (var tab in RibbonAccess.Registry.ToList())
@@ -632,10 +617,7 @@ namespace RevitDevKit.Core.Ribbon
         }
     }
 
-    // WPF resolves pack://application:,,,/Name;component/... (icons, and the BAML behind every
-    // InitializeComponent) through one resource wrapper per assembly name. Cached resource parts
-    // keep that wrapper, and LoadComponent refuses BAML from another copy than the component's.
-    // So the wrappers are never replaced, only pointed at the right copy of the assembly.
+    // WPF caches one resource wrapper per assembly name; we can only repoint them.
     internal static class PackResources
     {
         private static readonly FieldInfo ResourceManagersField = typeof(System.Windows.Application).Assembly
@@ -650,10 +632,7 @@ namespace RevitDevKit.Core.Ribbon
 
         private static HarmonyLib.Harmony _harmony;
 
-        // The installed add-in and a fresh build may have the same name (Dbg_BIMPlugins), and then two copies
-        // share one wrapper: whichever it points to, the other copy's windows fail with "the component does not
-        // have a resource identified by the URI". So each time a component loads its XAML, the wrapper of its
-        // name is pointed at the component's own assembly first.
+        // Installed add-in and fresh build can share a name, so repoint before each component loads its XAML.
         public static void FollowComponents()
         {
             if (_harmony != null || ResourceManagersField == null || WrapperAssembly == null) return;
@@ -700,8 +679,7 @@ namespace RevitDevKit.Core.Ribbon
             }
         }
 
-        // While the draft runs, the resources of the fresh build come from its copy. Afterwards an
-        // assembly Revit loaded under the same name gets its own resources back.
+        // Resources come from the fresh build while the draft runs, restored afterwards.
         public static IDisposable Pin(RibbonPreview.ShadowFolder folder)
         {
             var managers = ResourceManagersField?.GetValue(null) as IDictionary;
@@ -726,7 +704,6 @@ namespace RevitDevKit.Core.Ribbon
             return new Unpin(managers, folder);
         }
 
-        // Keys are the lower-cased assembly name, followed by the version if the URI has one.
         private static void Point(IDictionary managers, string name, Assembly assembly)
         {
             var lower = name.ToLowerInvariant();
@@ -738,7 +715,7 @@ namespace RevitDevKit.Core.Ribbon
             }
         }
 
-        // WPF also caches decoded images by URI: an icon file that kept its name would stay old.
+        // WPF caches decoded images by URI, so a changed icon with the same name would stay old.
         public static void Refresh(IEnumerable<RibbonItem> items, RibbonPreview.ShadowFolder folder)
         {
             foreach (var item in items)

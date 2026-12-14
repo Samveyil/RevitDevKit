@@ -15,8 +15,7 @@ namespace RevitDevKit.UI.ScriptEditor
         private readonly ScriptEditorVM _vm;
         private readonly ProgressOverlay _overlay = new ProgressOverlay();
 
-        // A new language: the window opens again in it, with the same tabs, editors and console output. What the view
-        // model puts into words (the samples, the status bar's document) is read again by the new window.
+        // New language: reopen the window with the same tabs, editors and console output.
         static ScriptEditorWindow()
         {
             Localization.Language.Changed += () => Single.Reopen(old =>
@@ -35,7 +34,7 @@ namespace RevitDevKit.UI.ScriptEditor
             _vm = vm;
             DataContext = vm;
 
-            // A script run from here draws this window while it works, and only this window takes input then.
+            // While a script runs, only this window is drawn and takes input.
             SourceInitialized += (s, e) => ScriptProgress.HostWindow = new WindowInteropHelper(this).Handle;
             ScriptProgress.Changed += OnProgressChanged;
             Closed += (s, e) =>
@@ -47,7 +46,7 @@ namespace RevitDevKit.UI.ScriptEditor
             PreviewKeyDown += OnPreviewKeyDownWhileLive;
         }
 
-        // Every pump of a running script: the status bar, and the overlay that keeps it moving between pumps.
+        // Every pump: the status bar, and the overlay that keeps moving between pumps.
         private void OnProgressChanged()
         {
             _vm.OnProgressChanged();
@@ -62,7 +61,7 @@ namespace RevitDevKit.UI.ScriptEditor
 
             try
             {
-                // The whole status bar, the document's name with it: a long name would run into the progress.
+                // Covers the document name too, a long one would run into the progress.
                 UpdateLayout();
                 if (StatusPanel.ActualWidth < 1 || StatusPanel.ActualHeight < 1) return;
 
@@ -79,22 +78,20 @@ namespace RevitDevKit.UI.ScriptEditor
             }
         }
 
-        // The colour the status bar shows: its own background if it has one, else the window's.
         private static System.Windows.Media.Color SolidColor(System.Windows.Controls.Control control, System.Windows.Media.Brush fallback) =>
             control.Background is System.Windows.Media.SolidColorBrush own && own.Color.A == 255 ? own.Color : SolidColor(fallback);
 
         private static System.Windows.Media.Color SolidColor(System.Windows.Media.Brush brush) =>
             brush is System.Windows.Media.SolidColorBrush solid ? solid.Color : System.Windows.Media.Colors.Gray;
 
-        // The script runs inside this window's messages: closing it then would pull the console from under the script.
+        // The script runs inside this window's messages, closing would pull the console from under it.
         protected override void OnClosing(CancelEventArgs e)
         {
             if (ScriptProgress.IsLive) e.Cancel = true;
             base.OnClosing(e);
         }
 
-        // While a script draws the window: Esc cancels it; the window's shortcuts (run, open, new tab, save) wait for it
-        // to end. Copying from the console and moving in it still work.
+        // While a script runs: Esc cancels, shortcuts wait. Copying from the console still works.
         private void OnPreviewKeyDownWhileLive(object sender, KeyEventArgs e)
         {
             if (!ScriptProgress.IsLive) return;
@@ -118,7 +115,7 @@ namespace RevitDevKit.UI.ScriptEditor
 
         public static void CloseIfOpen() => Single.Close();
 
-        // The AI list stays open on a click inside it, so that its Подробная checkbox can be ticked; its items close it.
+        // Stays open on a click inside so the checkbox can be ticked.
         private void AiMenuItem_Click(object sender, RoutedEventArgs e) => AiPopup.IsPopupOpen = false;
     }
 }

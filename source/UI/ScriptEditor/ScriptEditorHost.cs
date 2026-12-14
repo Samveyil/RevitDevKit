@@ -15,8 +15,7 @@ using RevitDevKit.UI.Shared;
 
 namespace RevitDevKit.UI.ScriptEditor
 {
-    // TabControl reuses one ContentPresenter for all tabs. Keep one editor per tab
-    // so caret, scroll and undo survive tab switches; it lives as long as the tab VM.
+    // TabControl reuses one ContentPresenter, so keep an editor per tab to keep caret, scroll and undo.
     public sealed class ScriptEditorHost : ContentControl
     {
         private static readonly ConditionalWeakTable<ScriptTabVM, TextEditor> Editors =
@@ -69,7 +68,7 @@ namespace RevitDevKit.UI.ScriptEditor
                     editor.ScrollToLine(line);
                     editor.Focus();
                 }
-                catch { } // line/column out of range after an edit
+                catch { } // out of range after an edit
             };
 
             return editor;
@@ -87,7 +86,7 @@ namespace RevitDevKit.UI.ScriptEditor
                 WordWrap = false
             };
 
-            // The colours of the editor and of its highlighting follow the theme; the caret takes the text's colour.
+            // Caret takes the text colour.
             editor.SetResourceReference(Control.BackgroundProperty, DevKitTheme.EditorBackgroundKey);
             editor.SetResourceReference(Control.ForegroundProperty, DevKitTheme.EditorTextKey);
             DevKitTheme.Follow(editor, e =>
@@ -116,10 +115,7 @@ namespace RevitDevKit.UI.ScriptEditor
             return editor;
         }
 
-        // The vertical scroll stops on a line, whatever moves it (wheel, thumb, arrows, the caret): the top line is shown whole.
-        // An offset between two lines goes on in the direction of the move, to the next line down or the one above, so a step
-        // shorter than half a line (an arrow click with a large font) still moves. At the very end the last line is shown whole
-        // instead, as the document may end between two line tops.
+        // Snap to whole lines in the direction of the move, so small steps still move.
         internal static void SnapScrollToLines(TextEditor editor)
         {
             var view = editor.TextArea.TextView;
@@ -131,7 +127,7 @@ namespace RevitDevKit.UI.ScriptEditor
                 var movedDown = offset > last;
                 last = offset;
 
-                // Half a pixel ahead: line tops are sums of fractional heights, and an offset right on one may come out a hair above it.
+                // Line tops are sums of fractional heights, an offset right on one may land a hair above.
                 var line = view.GetDocumentLineByVisualTop(offset + 0.5);
                 if (line == null)
                     return;
@@ -152,8 +148,7 @@ namespace RevitDevKit.UI.ScriptEditor
             };
         }
 
-        // The square where the editor's two scroll bars meet is a gray rectangle of its ScrollViewer's template, darker
-        // than the scroll bar tracks of BIMPluginsTheme; it takes the tracks' colour, light or dark. Missing parts are left alone.
+        // The corner between the scroll bars is a darker gray rectangle in the template, give it the tracks' colour.
         private static void PaintScrollCorner(TextEditor editor)
         {
             try
@@ -169,8 +164,7 @@ namespace RevitDevKit.UI.ScriptEditor
             }
         }
 
-        // Ctrl+D as in Visual Studio: duplicates the current line, or the selection,
-        // as a single undo step.
+        // Ctrl+D like VS: duplicate the line or selection, one undo step.
         internal static void Duplicate(TextEditor editor)
         {
             var document = editor.Document;

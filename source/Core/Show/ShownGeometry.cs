@@ -12,26 +12,22 @@ using RevitDevKit.Localization;
 
 namespace RevitDevKit.Core.Show
 {
-    // One Show(...) of a script: what it drew, as segments and triangles in model coordinates.
     public sealed class ShownShape
     {
         public string Label { get; set; }
         public Color Color { get; set; }
         public string ColorName { get; set; }
 
-        // Pairs of points: every two make a segment.
+        // Every two points make a segment.
         public List<XYZ> Lines { get; } = new List<XYZ>();
 
-        // Triples of points: every three make a triangle, drawn see-through.
+        // Every three make a triangle, drawn see-through.
         public List<XYZ> Triangles { get; } = new List<XYZ>();
 
-        // "Solid (6 граней)": what it was, for the console.
         public string What { get; set; }
     }
 
-    // What scripts showed on the views of a document, drawn by ShownGeometryServer over the model. Nothing goes into
-    // the model. Cleared before each run from DevKit, so the views show the last run; ClearShown() clears it on demand.
-    // Add-ins show geometry too, with Debug.WriteLine(geometry) (see TraceShow).
+    // Drawn over the model by ShownGeometryServer, nothing goes into the model.
     public static class ShownGeometry
     {
         private static readonly object Sync = new object();
@@ -40,22 +36,19 @@ namespace RevitDevKit.Core.Show
         private static bool _dirty;
         private static int _refreshPosted;
 
-        // The thread Revit runs the API on, taken at start-up. Geometry from another thread is not touched.
+        // Geometry from other threads is ignored.
         public static int ApiThreadId { get; set; }
 
         public static bool IsApiThread => ApiThreadId == 0 || Thread.CurrentThread.ManagedThreadId == ApiThreadId;
 
-        // The names a colour goes by in Debug.WriteLine(geometry, "Red: label"), as the ScriptBase properties are named.
         internal static readonly string[] PaletteNames = { "Orange", "Green", "Blue", "Red", "Purple", "Teal" };
 
-        // Bumped on every change: the server rebuilds its buffers when it differs from the one they were built for.
+        // The server rebuilds its buffers when this changes.
         public static int Version { get; private set; }
 
-        // The document the shapes belong to; views of other documents show nothing.
         public static Document Document { get; private set; }
 
-        // A colour of its own for every Show: orange, green, blue, red, purple, teal, then again. The Russian names are
-        // what the colours are called in the console in Russian, and taken in Debug.WriteLine(geometry, "красный: ...") in any language.
+        // Cycled per Show. Russian names are accepted in Debug.WriteLine labels in any language.
         internal static readonly Tuple<string, Color>[] Palette =
         {
             Tuple.Create("оранжевый", new Color(255, 128, 0)),
@@ -102,7 +95,6 @@ namespace RevitDevKit.Core.Show
             return shape;
         }
 
-        // Show(...) of a script, or Debug.WriteLine(geometry) of an add-in: draws and writes what it drew to the console.
         public static ShownShape Show(Document document, object what, Color color, string label)
         {
             var shape = Add(document, what, color, label);
@@ -111,12 +103,10 @@ namespace RevitDevKit.Core.Show
             return shape;
         }
 
-        // A colour of the palette as the console names it: "orange", or in Russian "оранжевый".
         private static string ColorName(int index) =>
             Language.IsRussian ? Palette[index].Item1 : PaletteNames[index].ToLowerInvariant();
 
-        // Out of a run from DevKit (an add-in's own command or event) nothing redraws the views after it: they redraw
-        // when Revit is next free. One request covers any number of shapes added before it runs.
+        // Outside a DevKit run nothing redraws the views, so ask for it. One request covers all shapes before it.
         public static void RequestRefresh()
         {
             if (Interlocked.Exchange(ref _refreshPosted, 1) == 1)
@@ -129,7 +119,7 @@ namespace RevitDevKit.Core.Show
             });
         }
 
-        // "Red", "red", "красный", "#FF8000": a colour of the palette or any RGB; null for anything else.
+        // "Red", "red", Russian names, "#FF8000". null otherwise.
         public static Color ColorByName(string name)
         {
             if (name.IsNullOrWhiteSpace())
@@ -162,7 +152,6 @@ namespace RevitDevKit.Core.Show
             }
         }
 
-        // In an API context, after a run or a clear: the open views redraw with what is shown now.
         public static void RefreshIfChanged(UIDocument document)
         {
             lock (Sync)
@@ -184,10 +173,9 @@ namespace RevitDevKit.Core.Show
         private static bool Same(Color a, Color b) => a.Red == b.Red && a.Green == b.Green && a.Blue == b.Blue;
     }
 
-    // Revit geometry to segments and triangles: curves are tessellated, faces triangulated, by the API itself.
     public static class ShapeBuilder
     {
-        // Half the size of the cross a point is drawn as, in feet: 15 cm each way.
+        // Half the cross a point is drawn as, in feet (15 cm).
         internal const double PointSize = 0.5;
 
         public static ShownShape Build(object what, Document document)
@@ -306,7 +294,6 @@ namespace RevitDevKit.Core.Show
             }
         }
 
-        // A face: its triangles see-through, its edges as lines.
         private static void AddFace(ShownShape shape, Face face, Transform transform)
         {
             var mesh = face.Triangulate();
@@ -342,7 +329,6 @@ namespace RevitDevKit.Core.Show
             }
         }
 
-        // "Solid (6 faces)", "Line", "Wall (12 faces)", "list (2 curves, 1 point)"; in Russian "Solid (6 граней)" and so on.
         internal static string Describe(object what, int faces, int curves, int points, int boxes) =>
             Describe(what, new Counts { Faces = faces, Curves = curves, Points = points, Boxes = boxes });
 
