@@ -40,7 +40,7 @@
     <value>Русский</value>
   </data>
   <data name="LanguageNote" xml:space="preserve">
-    <value>Подсказки на ленте сменятся после перезапуска Revit</value>
+    <value>лента сменится после перезапуска Revit</value>
   </data>
   <data name="SaveFolder" xml:space="preserve">
     <value>Папка для скриптов</value>

@@ -22,8 +22,10 @@ namespace RevitDevKit.UI.ScriptEditor
     //   DevKit's Doc and Print) has no source here: its description shows at the caret instead.
     internal sealed class NavigationController
     {
-        private static readonly Brush ErrorBrush = Frozen(DiagnosticsController.ErrorColor);
-        private static readonly Brush WarningBrush = Frozen(DiagnosticsController.WarningColor);
+        // Lighter than the lines under the code: the tooltip's background is grey, and the underline colours are
+        // too dark on it.
+        private static readonly Brush ErrorBrush = Frozen(Color.FromRgb(0xFF, 0x80, 0x80));
+        private static readonly Brush WarningBrush = Frozen(Color.FromRgb(0x56, 0xD3, 0x64));
 
         private readonly TextEditor _editor;
         private ToolTip _toolTip;

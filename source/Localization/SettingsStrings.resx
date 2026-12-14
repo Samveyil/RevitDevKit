@@ -40,7 +40,7 @@
     <value>Русский</value>
   </data>
   <data name="LanguageNote" xml:space="preserve">
-    <value>Ribbon tooltips change after Revit restarts</value>
+    <value>ribbon updates after Revit restarts</value>
   </data>
   <data name="SaveFolder" xml:space="preserve">
     <value>Scripts folder</value>
