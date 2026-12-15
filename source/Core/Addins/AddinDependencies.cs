@@ -67,6 +67,9 @@ namespace RevitDevKit.Core.Addins
         // User can't change its DLLs.
         public bool IsAutodesk { get; set; }
 
+        // Load context of an isolated add-in, null for the shared one.
+        public string Context { get; set; }
+
         // After Revit.exe.config redirects.
         public Version EffectiveVersion { get; set; }
         public CopyState State { get; set; }
@@ -77,6 +80,9 @@ namespace RevitDevKit.Core.Addins
         public string Path { get; set; }
         public string FileVersion { get; set; }
         public string Owner { get; set; }
+
+        // False for copies in an isolated add-in's context.
+        public bool IsShared { get; set; }
     }
 
     public sealed class VersionGroup
@@ -86,6 +92,7 @@ namespace RevitDevKit.Core.Addins
         public DependencyLevel Level { get; set; }
 
         public string Reason { get; set; }
+        public string Tip { get; set; }
 
         public Version RedirectedTo { get; set; }
 
@@ -108,6 +115,7 @@ namespace RevitDevKit.Core.Addins
     public static class AddinDependencies
     {
         public const string RevitOwner = "Revit";
+        private const string RuntimeOwner = ".NET";
         private const string NoVersion = "—";
 
         // Tests point it elsewhere.
@@ -128,9 +136,10 @@ namespace RevitDevKit.Core.Addins
             public HashSet<string> Own = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             public bool Shared;
             public bool Autodesk;
+            public string Context;
         }
 
-        public static DependencyReport Scan(IEnumerable<AddinManifest> manifests, IList<Tuple<string, string>> loadedAssemblies,
+        public static DependencyReport Scan(IEnumerable<AddinManifest> manifests, IList<Tuple<string, string, bool>> loadedAssemblies,
             IList<string> loadedModules, CancellationToken token)
         {
             var revitFolder = RevitFolderPath;
@@ -143,6 +152,7 @@ namespace RevitDevKit.Core.Addins
                 var p = participants.FirstOrDefault(x => x.Name == manifest.Name);
                 if (p == null) participants.Add(p = new Participant { Name = manifest.Name });
                 p.Autodesk |= manifest.IsAutodesk;
+                p.Context ??= manifest.Context;
 
                 foreach (var main in manifest.Assemblies.Where(File.Exists))
                 {
@@ -192,7 +202,7 @@ namespace RevitDevKit.Core.Addins
             var report = new DependencyReport { RevitVersion = AddinManifests.RevitVersion, CheckedAt = DateTime.Now };
             var loadedByName = loadedAssemblies
                 .GroupBy(a => a.Item1, StringComparer.OrdinalIgnoreCase)
-                .ToDictionary(g => g.Key, g => g.Select(a => a.Item2).ToList(), StringComparer.OrdinalIgnoreCase);
+                .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
 
             string OwnerOf(string path)
             {
@@ -200,6 +210,9 @@ namespace RevitDevKit.Core.Addins
                 var owner = participants.FirstOrDefault(p => p.Own.Contains(path) || !p.Shared && p.Folders.Any(f => IsUnder(path, f)));
                 if (owner != null) return owner.Name;
                 if (string.Equals(Path.GetDirectoryName(path), revitFolder, StringComparison.OrdinalIgnoreCase)) return RevitOwner;
+#if !NETFRAMEWORK
+                if (RuntimeDlls.Value.Contains(path)) return RuntimeOwner;
+#endif
                 return path.Contains(@"\assembly\GAC", StringComparison.OrdinalIgnoreCase) ? "GAC" : null;
             }
 
@@ -211,7 +224,7 @@ namespace RevitDevKit.Core.Addins
                 foreach (var sameName in p.Own.Select(Read).Where(IsComparable).GroupBy(d => d.FileName, StringComparer.OrdinalIgnoreCase))
                 {
                     var nearest = sameName.OrderBy(d => Depth(d.Path, p.Folders)).ThenBy(d => d.Path, StringComparer.OrdinalIgnoreCase).First();
-                    Add(copies, new DllCopy { Owner = p.Name, Dll = nearest, IsAutodesk = p.Autodesk });
+                    Add(copies, new DllCopy { Owner = p.Name, Dll = nearest, IsAutodesk = p.Autodesk, Context = p.Context });
                 }
             }
 
@@ -222,7 +235,15 @@ namespace RevitDevKit.Core.Addins
                     Add(copies, new DllCopy { Owner = RevitOwner, Dll = Read(revitCopy), IsAutodesk = true });
             }
 
+#if NETFRAMEWORK
             var redirects = Redirects(Path.Combine(revitFolder, "Revit.exe.config"));
+#else
+            foreach (var path in RuntimeDlls.Value.Where(p => !IsUnder(p, revitFolder) && copies.ContainsKey(Path.GetFileName(p))))
+            {
+                if (Read(path).IsManaged)
+                    Add(copies, new DllCopy { Owner = RuntimeOwner, Dll = Read(path), IsAutodesk = true });
+            }
+#endif
             var modules = new HashSet<string>(loadedModules ?? new string[0], StringComparer.OrdinalIgnoreCase);
             foreach (var list in copies.Values)
             {
@@ -231,19 +252,24 @@ namespace RevitDevKit.Core.Addins
                 var group = new VersionGroup
                 {
                     FileName = list[0].Dll.FileName,
-                    Copies = list.OrderBy(c => c.Owner == RevitOwner ? 0 : 1).ThenBy(c => c.Owner, StringComparer.OrdinalIgnoreCase).ToList()
+                    Copies = list.OrderBy(c => c.Owner == RevitOwner || c.Owner == RuntimeOwner ? 0 : 1).ThenBy(c => c.Owner, StringComparer.OrdinalIgnoreCase).ToList()
                 };
                 var simpleName = list.FirstOrDefault(c => c.Dll.IsManaged)?.Dll.AssemblyName;
-                var loadedPaths = simpleName != null && loadedByName.TryGetValue(simpleName, out var paths) ? paths
-                    : modules.Where(m => string.Equals(Path.GetFileName(m), group.FileName, StringComparison.OrdinalIgnoreCase)).ToList();
-                foreach (var path in loadedPaths.Distinct(StringComparer.OrdinalIgnoreCase))
+                var loadedPaths = simpleName != null && loadedByName.TryGetValue(simpleName, out var known) ? known
+                    : modules.Where(m => string.Equals(Path.GetFileName(m), group.FileName, StringComparison.OrdinalIgnoreCase)).Select(m => Tuple.Create(simpleName, m, true)).ToList();
+                foreach (var samePath in loadedPaths.GroupBy(l => l.Item2, StringComparer.OrdinalIgnoreCase))
                 {
-                    group.Loaded.Add(new LoadedCopy { Path = path, FileVersion = File.Exists(path) ? Read(path).FileVersion : "?", Owner = OwnerOf(path) });
+                    var path = samePath.Key;
+                    group.Loaded.Add(new LoadedCopy { Path = path, IsShared = samePath.Any(l => l.Item3), FileVersion = File.Exists(path) ? Read(path).FileVersion : "?", Owner = OwnerOf(path) });
                     foreach (var copy in group.Copies.Where(c => string.Equals(c.Dll.Path, path, StringComparison.OrdinalIgnoreCase)))
                         copy.IsLoaded = true;
                 }
 
+#if NETFRAMEWORK
                 Evaluate(group, simpleName != null && redirects.TryGetValue(simpleName, out var ranges) ? ranges : null);
+#else
+                Evaluate(group);
+#endif
                 report.Groups.Add(group);
             }
 
@@ -251,6 +277,83 @@ namespace RevitDevKit.Core.Addins
             return report;
         }
 
+        private static DllInfo Newest(IEnumerable<DllInfo> dlls) =>
+            dlls.OrderByDescending(d => d.AssemblyVersion).ThenByDescending(d => ParseVersion(d.FileVersion)).First();
+
+#if !NETFRAMEWORK
+        // The runtime's own DLLs, they win over any other copy.
+        private static readonly Lazy<HashSet<string>> RuntimeDlls = new Lazy<HashSet<string>>(() =>
+            new HashSet<string>(((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") ?? string.Empty).Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries),
+                StringComparer.OrdinalIgnoreCase));
+
+        // A context holds one version, signed or not: an older request gets it, a newer one fails.
+        private static void Evaluate(VersionGroup group)
+        {
+            var copies = group.Copies;
+            if (!copies.All(c => c.Dll.IsManaged))
+            {
+                var file = group.Loaded.Where(l => File.Exists(l.Path)).Select(l => Read(l.Path)).FirstOrDefault() ?? Newest(copies.Select(c => c.Dll));
+                foreach (var copy in copies)
+                    copy.State = copy.Dll.FileVersion != file.FileVersion ? CopyState.Differs : CopyState.Fine;
+
+                var differs = copies.Any(c => c.State == CopyState.Differs);
+                group.Level = differs ? DependencyLevel.FileOnly : DependencyLevel.None;
+                group.Reason = differs ? ExplorerStrings.ReasonFileVersions : ExplorerStrings.ReasonSame;
+                return;
+            }
+
+            var runtime = copies.FirstOrDefault(c => c.Owner == RuntimeOwner)?.Dll;
+            foreach (var context in copies.GroupBy(c => c.Context, StringComparer.OrdinalIgnoreCase))
+                EvaluateContext(group, context.ToList(), context.Key == null ? runtime : null);
+            if (group.Level != DependencyLevel.None) return;
+
+            if (copies.Any(c => c.Context != null) && copies.Select(c => Tuple.Create(c.Dll.AssemblyVersion, c.Dll.FileVersion)).Distinct().Count() > 1)
+            {
+                group.Level = DependencyLevel.SideBySide;
+                group.Reason = ExplorerStrings.ReasonIsolated;
+                group.Tip = ExplorerStrings.IsolatedTip;
+            }
+            else if (runtime != null)
+            {
+                group.Reason = string.Format(ExplorerStrings.ReasonRuntime, runtime.AssemblyVersion);
+                group.Tip = ExplorerStrings.RuntimeTip;
+            }
+            else
+            {
+                group.Reason = ExplorerStrings.ReasonSame;
+            }
+        }
+
+        // Keeps the worst context's verdict in the group.
+        private static void EvaluateContext(VersionGroup group, List<DllCopy> copies, DllInfo runtime)
+        {
+            var loaded = group.Loaded.Where(l => File.Exists(l.Path) && (copies[0].Context == null ? l.IsShared
+                : copies.Any(c => string.Equals(c.Dll.Path, l.Path, StringComparison.OrdinalIgnoreCase)))).Select(l => Read(l.Path)).FirstOrDefault();
+            var reference = runtime ?? loaded ?? Newest(copies.Select(c => c.Dll));
+            foreach (var copy in copies)
+            {
+                var breaks = copy.Dll.AssemblyVersion > reference.AssemblyVersion;
+                copy.EffectiveVersion = breaks ? null : reference.AssemblyVersion;
+                copy.State = breaks ? CopyState.Breaks
+                    : runtime == null && (copy.Dll.AssemblyVersion != reference.AssemblyVersion || copy.Dll.FileVersion != reference.FileVersion) ? CopyState.Differs
+                    : CopyState.Fine;
+            }
+
+            var level = copies.Any(c => c.State == CopyState.Breaks) ? DependencyLevel.Assembly
+                : copies.Any(c => c.State == CopyState.Differs) ? DependencyLevel.FileOnly
+                : DependencyLevel.None;
+            if (level <= group.Level) return;
+
+            var versionsDiffer = copies.Select(c => c.Dll.AssemblyVersion).Distinct().Count() > 1;
+            group.Level = level;
+            group.Reason = runtime != null ? string.Format(ExplorerStrings.ReasonRuntimeOlder, runtime.AssemblyVersion)
+                : versionsDiffer ? ExplorerStrings.ReasonOneVersion
+                : ExplorerStrings.ReasonSameAssemblyFiles;
+            group.Tip = runtime != null ? ExplorerStrings.RuntimeOlderTip
+                : versionsDiffer ? ExplorerStrings.OneVersionTip
+                : ExplorerStrings.FileOnlyTip;
+        }
+#else
         private sealed class Redirect
         {
             public Version Low;
@@ -296,7 +399,6 @@ namespace RevitDevKit.Core.Addins
         {
             var copies = group.Copies;
             var loaded = group.Loaded.Where(l => File.Exists(l.Path)).Select(l => Read(l.Path)).ToList();
-            DllInfo Newest(IEnumerable<DllInfo> dlls) => dlls.OrderByDescending(d => d.AssemblyVersion).ThenByDescending(d => ParseVersion(d.FileVersion)).First();
 
             if (!copies.All(c => c.Dll.IsManaged) || !copies.All(c => c.Dll.IsSigned))
             {
@@ -369,6 +471,8 @@ namespace RevitDevKit.Core.Addins
                 group.Reason = ExplorerStrings.ReasonSame;
             }
         }
+
+#endif
 
         private static Version ParseVersion(string text) => Version.TryParse(text, out var version) ? version : new Version(0, 0);
 
@@ -537,7 +641,7 @@ namespace RevitDevKit.Core.Addins
             }
 
             var owners = groups.SelectMany(g => g.Copies.Select(c => c.Owner)).Distinct()
-                .OrderBy(o => o == RevitOwner ? 0 : 1).ThenBy(o => o, StringComparer.OrdinalIgnoreCase).ToList();
+                .OrderBy(o => o == RevitOwner || o == RuntimeOwner ? 0 : 1).ThenBy(o => o, StringComparer.OrdinalIgnoreCase).ToList();
             var header = new[] { "DLL", ExplorerStrings.ReportWhy }.Concat(owners).Concat(new[] { ExplorerStrings.ReportLoaded }).ToArray();
             Table(text, header, groups.Select(g => new[] { g.FileName, Reason(g) }
                 .Concat(owners.Select(o => g.Copies.FirstOrDefault(c => c.Owner == o)?.Dll.FileVersion ?? "-"))

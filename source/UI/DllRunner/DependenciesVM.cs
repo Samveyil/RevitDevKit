@@ -9,6 +9,9 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+#if !NETFRAMEWORK
+using System.Runtime.Loader;
+#endif
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -97,6 +100,8 @@ namespace RevitDevKit.UI.DllRunner
         {
             get
             {
+                if (Group.Tip != null) return Group.Tip;
+
                 var signed = Group.Copies.All(c => c.Dll.IsSigned);
                 var versionsDiffer = Group.Copies.All(c => c.Dll.IsManaged) && Group.Copies.Select(c => c.Dll.AssemblyVersion).Distinct().Count() > 1;
                 if (!signed && versionsDiffer)
@@ -145,7 +150,8 @@ namespace RevitDevKit.UI.DllRunner
                                      : string.Format(ExplorerStrings.CopyAssemblyVersion, Copy.Dll.AssemblyVersion)
                                        + (Copy.Dll.IsSigned ? string.Format(ExplorerStrings.CopySigned, Copy.Dll.PublicKeyToken) : ExplorerStrings.CopyUnsigned)
                                        + (Copy.EffectiveVersion != null && Copy.EffectiveVersion != Copy.Dll.AssemblyVersion
-                                           ? string.Format(ExplorerStrings.CopyGetsVersion, Copy.EffectiveVersion) : string.Empty));
+                                           ? string.Format(ExplorerStrings.CopyGetsVersion, Copy.EffectiveVersion) : string.Empty))
+                                 + (Copy.Context == null ? string.Empty : string.Format(ExplorerStrings.CopyContext, Copy.Context));
 
         public override string FilePath => Copy.Dll.Path;
     }
@@ -197,7 +203,7 @@ namespace RevitDevKit.UI.DllRunner
             Status = ExplorerStrings.Checking;
 
             List<AddinManifest> manifests;
-            List<Tuple<string, string>> loaded;
+            List<Tuple<string, string, bool>> loaded;
             try
             {
                 manifests = AddinManifests.Scan();
@@ -236,15 +242,16 @@ namespace RevitDevKit.UI.DllRunner
             IsBusy = false;
         }
 
-        private static List<Tuple<string, string>> LoadedAssemblies()
+        // Item3: in the context Revit and not isolated add-ins share.
+        private static List<Tuple<string, string, bool>> LoadedAssemblies()
         {
-            var result = new List<Tuple<string, string>>();
+            var result = new List<Tuple<string, string, bool>>();
             foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
             {
                 try
                 {
                     if (assembly.IsDynamic || assembly.Location.IsNullOrEmpty()) continue;
-                    result.Add(Tuple.Create(assembly.GetName().Name, assembly.Location));
+                    result.Add(Tuple.Create(assembly.GetName().Name, assembly.Location, IsShared(assembly)));
                 }
                 catch
                 {
@@ -253,6 +260,16 @@ namespace RevitDevKit.UI.DllRunner
             }
 
             return result;
+        }
+
+        private static bool IsShared(System.Reflection.Assembly assembly)
+        {
+#if NETFRAMEWORK
+            return true;
+#else
+            var context = AssemblyLoadContext.GetLoadContext(assembly);
+            return context == AssemblyLoadContext.Default || context == AssemblyLoadContext.GetLoadContext(typeof(Autodesk.Revit.DB.Document).Assembly);
+#endif
         }
 
         private static List<string> LoadedModules()
@@ -279,7 +296,7 @@ namespace RevitDevKit.UI.DllRunner
             }
 
             var query = SearchText?.Trim() ?? string.Empty;
-            bool Matches(params string[] values) => query.Length == 0 || values.Any(v => v.Contains(query, StringComparison.OrdinalIgnoreCase));
+            bool Matches(params string[] values) => query.Length == 0 || values.Any(v => v?.Contains(query, StringComparison.OrdinalIgnoreCase) == true);
 
             // Conflicts always; with the box cleared also side-by-side, identical and Autodesk-only ones.
             AddGroups(ExplorerStrings.SectionConflicts, "SourceBranch", g => g.IsConflict, Matches);

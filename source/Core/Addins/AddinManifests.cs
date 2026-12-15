@@ -37,6 +37,9 @@ namespace RevitDevKit.Core.Addins
         public IList<string> Assemblies { get; set; } = new List<string>();
         public IList<string> MissingAssemblies { get; set; } = new List<string>();
 
+        // Revit 2026+: load context of an isolated add-in, null for the shared one.
+        public string Context { get; set; }
+
         public string Error { get; set; }
 
         // Both X.addin and X.addin.disable exist, renaming would overwrite one.
@@ -126,7 +129,8 @@ namespace RevitDevKit.Core.Addins
             try
             {
                 var folder = Path.GetDirectoryName(path);
-                var addins = XDocument.Load(path).Root?.Elements().Where(e => e.Name.LocalName == "AddIn").ToList()
+                var root = XDocument.Load(path).Root;
+                var addins = root?.Elements().Where(e => e.Name.LocalName == "AddIn").ToList()
                              ?? new List<XElement>();
 
                 foreach (var addin in addins)
@@ -154,6 +158,10 @@ namespace RevitDevKit.Core.Addins
                     if (!File.Exists(full))
                         manifest.MissingAssemblies.Add(full);
                 }
+
+#if R2026_OR_GREATER
+                manifest.Context = ContextOf(root, manifest);
+#endif
             }
             catch (Exception ex)
             {
@@ -164,6 +172,21 @@ namespace RevitDevKit.Core.Addins
             manifest.IsDevKit = manifest.Assemblies.Any(a => string.Equals(SafeFullPath(a), devKit, StringComparison.OrdinalIgnoreCase));
             return manifest;
         }
+
+#if R2026_OR_GREATER
+        // Unnamed context: Revit makes one per add-in folder.
+        private static string ContextOf(XElement root, AddinManifest manifest)
+        {
+            var settings = root?.Elements().FirstOrDefault(e => e.Name.LocalName == "ManifestSettings");
+            string Value(string name) => settings?.Elements().FirstOrDefault(e => e.Name.LocalName == name)?.Value.Trim();
+
+            if (!string.Equals(Value("UseRevitContext"), "false", StringComparison.OrdinalIgnoreCase)) return null;
+            var contextName = Value("ContextName");
+            return !contextName.IsNullOrEmpty() ? contextName
+                : manifest.Assemblies.Count > 0 ? Path.GetDirectoryName(SafeFullPath(manifest.Assemblies[0]))
+                : null;
+        }
+#endif
 
         private static string SafeFullPath(string path)
         {

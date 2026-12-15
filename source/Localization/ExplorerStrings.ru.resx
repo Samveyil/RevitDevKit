@@ -244,6 +244,18 @@
   <data name="SameVersionTip" xml:space="preserve">
     <value>У всех одна и та же версия.</value>
   </data>
+  <data name="IsolatedTip" xml:space="preserve">
+    <value>Часть надстроек работает в своём контексте (UseRevitContext в .addin) и загружает свою копию, поэтому версии не мешают друг другу.</value>
+  </data>
+  <data name="RuntimeTip" xml:space="preserve">
+    <value>DLL входит в состав .NET: все надстройки получат её оттуда, их собственные копии не используются.</value>
+  </data>
+  <data name="RuntimeOlderTip" xml:space="preserve">
+    <value>DLL входит в состав .NET, и Revit всегда берёт её оттуда. Более новая версия (красным) не загрузится: возьмите версию пакета под .NET этого Revit.</value>
+  </data>
+  <data name="OneVersionTip" xml:space="preserve">
+    <value>Надстройки делят одну версию — ту, что загрузилась первой. Надстройка, собранная под более новую (красным), упадёт с ошибкой. Подпись в .NET 8+ не помогает.</value>
+  </data>
   <data name="CopyNative" xml:space="preserve">
     <value>, нативная DLL</value>
   </data>
@@ -259,6 +271,10 @@
   <data name="CopyGetsVersion" xml:space="preserve">
     <value>
 Получит версию {0}</value>
+  </data>
+  <data name="CopyContext" xml:space="preserve">
+    <value>
+Свой контекст: {0}</value>
   </data>
   <data name="PressCheck" xml:space="preserve">
     <value>Нажмите «Проверить»</value>
@@ -383,6 +399,18 @@
   </data>
   <data name="ReasonSigned" xml:space="preserve">
     <value>подписана, каждая версия загрузится отдельно</value>
+  </data>
+  <data name="ReasonIsolated" xml:space="preserve">
+    <value>изолированные надстройки загружают свою копию</value>
+  </data>
+  <data name="ReasonRuntime" xml:space="preserve">
+    <value>все получат {0} из .NET</value>
+  </data>
+  <data name="ReasonRuntimeOlder" xml:space="preserve">
+    <value>в .NET более старая {0}</value>
+  </data>
+  <data name="ReasonOneVersion" xml:space="preserve">
+    <value>одна версия на всех</value>
   </data>
   <data name="ReportDependencies" xml:space="preserve">
     <value>версии DLL у надстроек</value>

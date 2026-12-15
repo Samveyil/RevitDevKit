@@ -267,6 +267,18 @@ Loaded {0} times: </value>
   <data name="SameVersionTip" xml:space="preserve">
     <value>All add-ins use the same version.</value>
   </data>
+  <data name="IsolatedTip" xml:space="preserve">
+    <value>Some add-ins run in their own context (UseRevitContext in .addin) and load their own copy, so versions don't clash.</value>
+  </data>
+  <data name="RuntimeTip" xml:space="preserve">
+    <value>The DLL is part of .NET: every add-in gets .NET's copy, its own is not used.</value>
+  </data>
+  <data name="RuntimeOlderTip" xml:space="preserve">
+    <value>The DLL is part of .NET, and Revit always takes .NET's copy. A newer version (in red) can't load: use a package version that matches Revit's .NET.</value>
+  </data>
+  <data name="OneVersionTip" xml:space="preserve">
+    <value>Add-ins share one version, the one loaded first. An add-in built against a newer one (in red) won't start or will fail. Signing doesn't help on .NET 8+.</value>
+  </data>
   <data name="CopyNative" xml:space="preserve">
     <value>, native DLL</value>
   </data>
@@ -285,6 +297,11 @@ Loaded {0} times: </value>
     <value>
 Gets version {0}</value>
     <comment>starts with a line break; {0}: the version</comment>
+  </data>
+  <data name="CopyContext" xml:space="preserve">
+    <value>
+Own context: {0}</value>
+    <comment>{0}: the context</comment>
   </data>
   <data name="PressCheck" xml:space="preserve">
     <value>Press “Check”</value>
@@ -426,6 +443,20 @@ Disable DevKit?</value>
   </data>
   <data name="ReasonSigned" xml:space="preserve">
     <value>signed, each version loads separately</value>
+  </data>
+  <data name="ReasonIsolated" xml:space="preserve">
+    <value>isolated add-ins load their own copy</value>
+  </data>
+  <data name="ReasonRuntime" xml:space="preserve">
+    <value>everyone gets {0} from .NET</value>
+    <comment>{0}: the version</comment>
+  </data>
+  <data name="ReasonRuntimeOlder" xml:space="preserve">
+    <value>.NET has the older {0}</value>
+    <comment>{0}: the version</comment>
+  </data>
+  <data name="ReasonOneVersion" xml:space="preserve">
+    <value>one version for everyone</value>
   </data>
   <data name="ReportDependencies" xml:space="preserve">
     <value>DLL versions of the add-ins</value>
