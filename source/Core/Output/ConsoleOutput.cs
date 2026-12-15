@@ -65,41 +65,42 @@ namespace RevitDevKit.Core.Output
 
     public static class ConsoleText
     {
-        // Continuation lines keep the indent. Long words stay whole, detached punctuation sticks to the previous word.
-        public static IEnumerable<string> Wrap(string line, int width)
+        // Slices add up to the line, so it copies whole. Detached punctuation stays with the previous word.
+        public static IEnumerable<string> Slice(string line, int width)
         {
-            if (line == null || width <= 0 || line.Length <= width)
+            var indent = IndentOf(line);
+            var start = 0;
+            while (line.Length - start > width - (start == 0 ? 0 : indent))
             {
-                yield return line;
-                yield break;
-            }
+                // A long name is cut rather than left alone on the next line
+                var first = start + width / 2;
+                var limit = start + Math.Max(10, width - (start == 0 ? 0 : indent));
+                if (limit >= line.Length) break;
 
-            var indent = line.Substring(0, line.Length - line.TrimStart(' ').Length);
-            var current = new StringBuilder(indent);
-            var empty = true;
-            var words = new List<string>();
-            foreach (var token in line.Substring(indent.Length).Split(' '))
-            {
-                if (token.Length == 0) continue;
-                if (words.Count > 0 && token.All(char.IsPunctuation)) words[words.Count - 1] += " " + token;
-                else words.Add(token);
-            }
-
-            foreach (var word in words)
-            {
-                if (!empty && current.Length + 1 + word.Length > width)
+                var end = limit;
+                for (var i = limit; i > first; i--)
                 {
-                    yield return current.ToString();
-                    current.Clear().Append(indent);
-                    empty = true;
+                    if (line[i] != ' ' || IsPunctuation(line, i + 1)) continue;
+                    end = i + 1;
+                    break;
                 }
 
-                if (!empty) current.Append(' ');
-                current.Append(word);
-                empty = false;
+                yield return line.Substring(start, end - start);
+                start = end;
             }
 
-            yield return current.ToString();
+            if (start < line.Length || start == 0) yield return line.Substring(start);
+        }
+
+        public static int IndentOf(string line) => line.Length - line.TrimStart(' ').Length;
+
+        private static bool IsPunctuation(string line, int start)
+        {
+            var end = line.IndexOf(' ', start);
+            if (end < 0) end = line.Length;
+            for (var i = start; i < end; i++)
+                if (!char.IsPunctuation(line[i])) return false;
+            return end > start;
         }
     }
 

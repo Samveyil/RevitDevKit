@@ -6,6 +6,8 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
              xmlns:local="clr-namespace:RevitDevKit.UI.Console"
+             xmlns:shared="clr-namespace:RevitDevKit.UI.Shared"
+             shared:ActiveArea.IsTracked="True"
              d:DataContext="{d:DesignInstance local:ConsoleVM}"
              mc:Ignorable="d">
 
@@ -73,7 +75,7 @@
                         <CheckBox Content="{x:Static loc:ConsoleStrings.ShowDebug}" VerticalAlignment="Center" Margin="12 0 0 0" Padding="2 0" IsChecked="{Binding IsShowDebug}" ToolTip="{x:Static loc:ConsoleStrings.ShowDebugToolTip}"/>
                     </StackPanel>
 
-                    <Border x:Name="ViewMenu" Visibility="Collapsed" Height="23" BorderThickness="1" BorderBrush="{DynamicResource BIMPlugins.PrimaryBrush}" CornerRadius="3" VerticalAlignment="Center">
+                    <Border x:Name="ViewMenu" Visibility="Collapsed" Height="23" Style="{DynamicResource MenuFrame}" VerticalAlignment="Center">
                         <materialDesign:PopupBox x:Name="ViewOptions" StaysOpen="True" VerticalAlignment="Stretch" ToolTip="{x:Static loc:ConsoleStrings.ViewMenuToolTip}">
                             <materialDesign:PopupBox.ToggleContent>
                                 <TextBlock Text="{x:Static loc:ConsoleStrings.ViewMenu}" Margin="10 0 8 0" VerticalAlignment="Center"/>
@@ -98,6 +100,17 @@
                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
         </DockPanel>
 
-        <Border BorderThickness="1" BorderBrush="{DynamicResource BIMPlugins.PrimaryBrush}" CornerRadius="4" IsHitTestVisible="False"/>
+        <Border BorderThickness="1" CornerRadius="4" IsHitTestVisible="False">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="BorderBrush" Value="{DynamicResource DevKit.FrameBrush}"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding (shared:ActiveArea.IsActive), RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                            <Setter Property="BorderBrush" Value="{DynamicResource BIMPlugins.PrimaryBrush}"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+        </Border>
     </Grid>
 </UserControl>

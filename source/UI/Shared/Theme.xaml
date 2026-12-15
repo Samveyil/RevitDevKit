@@ -29,7 +29,66 @@
         <Setter Property="Background" Value="{DynamicResource DevKit.SeparatorBrush}"/>
     </Style>
 
+    <!-- Frames are grey, orange only under the mouse or while open. -->
+    <Style x:Key="ToolbarButton" TargetType="Button" BasedOn="{StaticResource MaterialDesignPaperButton}">
+        <Setter Property="BorderBrush" Value="{DynamicResource DevKit.FrameBrush}"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="BorderBrush" Value="{DynamicResource BIMPlugins.PrimaryBrush}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Around a PopupBox. -->
+    <Style x:Key="MenuFrame" TargetType="Border">
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="3"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource DevKit.FrameBrush}"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="BorderBrush" Value="{DynamicResource BIMPlugins.PrimaryBrush}"/>
+            </Trigger>
+            <DataTrigger Binding="{Binding Child.IsPopupOpen, RelativeSource={RelativeSource Self}}" Value="True">
+                <Setter Property="BorderBrush" Value="{DynamicResource BIMPlugins.PrimaryBrush}"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="CloseTabButton" TargetType="Button">
+        <Setter Property="Width" Value="20"/>
+        <Setter Property="Height" Value="20"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Visibility" Value="Hidden"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Back" CornerRadius="3" Background="Transparent">
+                        <materialDesign:PackIcon Kind="Close" Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                 Foreground="{DynamicResource IconBrush}"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Back" Property="Background" Value="{DynamicResource DevKit.RowHoverBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Back" Property="Background" Value="{DynamicResource DevKit.RowPressedBrush}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=TabItem}}" Value="True">
+                <Setter Property="Visibility" Value="Visible"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=TabItem}}" Value="True">
+                <Setter Property="Visibility" Value="Visible"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
     <Style x:Key="FramedTabControl" TargetType="TabControl">
+        <Setter Property="shared:ActiveArea.IsTracked" Value="True"/>
         <!-- Whole pixels, otherwise a hairline shows between the tab, frame and content. -->
         <Setter Property="UseLayoutRounding" Value="True"/>
         <Setter Property="Template">
@@ -47,8 +106,13 @@
 
                         <ContentPresenter Grid.Row="1" x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" Margin="1"/>
 
-                        <shared:TabFrame Grid.RowSpan="2" Stroke="{DynamicResource BIMPlugins.PrimaryBrush}" Radius="4"/>
+                        <shared:TabFrame x:Name="Frame" Grid.RowSpan="2" Stroke="{DynamicResource DevKit.FrameBrush}" Radius="4"/>
                     </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="shared:ActiveArea.IsActive" Value="True">
+                            <Setter TargetName="Frame" Property="Stroke" Value="{DynamicResource BIMPlugins.PrimaryBrush}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -64,13 +128,16 @@
                 <ControlTemplate TargetType="TabItem">
                     <Border x:Name="TabBorder" BorderThickness="1" CornerRadius="4" Padding="5" Background="Transparent"
                             BorderBrush="{DynamicResource MaterialDesignDivider}">
-                        <ContentPresenter ContentSource="Header" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+                        <ContentPresenter x:Name="Title" ContentSource="Header" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                                          TextElement.Foreground="{DynamicResource DevKit.SecondaryTextBrush}"/>
                     </Border>
 
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="TabBorder" Property="BorderBrush" Value="Transparent"/>
                             <Setter TargetName="TabBorder" Property="CornerRadius" Value="4 4 0 0"/>
+                            <Setter TargetName="Title" Property="TextElement.Foreground" Value="{DynamicResource DevKit.TextBrush}"/>
+                            <Setter TargetName="Title" Property="TextElement.FontWeight" Value="Bold"/>
                         </Trigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>

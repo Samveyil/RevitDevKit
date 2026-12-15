@@ -37,6 +37,7 @@ namespace RevitDevKit.UI.Shared
         public const string ToolTipBackgroundKey = "DevKit.ToolTipBackgroundBrush";
         public const string ToolTipTextKey = "DevKit.ToolTipTextBrush";
         public const string SecondaryTextKey = "DevKit.SecondaryTextBrush";
+        public const string FrameKey = "DevKit.FrameBrush";
 
         private static readonly Dictionary<string, (Color Light, Color Dark)> Palette = new Dictionary<string, (Color, Color)>
         {
@@ -61,7 +62,8 @@ namespace RevitDevKit.UI.Shared
             [ToolTipBackgroundKey] = (Rgb(0x757575), Rgb(0x464C55)),
             [ToolTipTextKey] = (Rgb(0xFFFFFF), Rgb(0xE3E3E3)),
             // Gray is hard to read at 11 px on dark.
-            [SecondaryTextKey] = (Rgb(0x808080), Rgb(0x9DA3AB))
+            [SecondaryTextKey] = (Rgb(0x808080), Rgb(0x9DA3AB)),
+            [FrameKey] = (Rgb(0xC8C8C8), Rgb(0x434A54))
         };
 
         private static bool _revitDark;

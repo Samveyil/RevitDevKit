@@ -42,7 +42,7 @@
         <!-- Locked while a running script draws the window: only the console and Cancel work. -->
         <Grid DockPanel.Dock="Top" IsEnabled="{Binding IsEditable}">
             <StackPanel Orientation="Horizontal" Margin="5">
-                <Button Style="{StaticResource MaterialDesignPaperButton}" Padding="8 0" Height="25" Command="{Binding RunCommand}"
+                <Button Style="{StaticResource ToolbarButton}" Padding="8 0" Height="25" Command="{Binding RunCommand}"
                         ToolTip="{x:Static loc:ScriptEditorStrings.RunToolTip}" >
                     <StackPanel Orientation="Horizontal">
                         <materialDesign:PackIcon Kind="Play" Width="20" Height="20" Foreground="{DynamicResource BIMPlugins.PrimaryBrush}"
@@ -99,7 +99,7 @@
 
                 <Border Style="{StaticResource ToolbarSeparator}"/>
 
-                <Border BorderThickness="1" BorderBrush="{DynamicResource BIMPlugins.PrimaryBrush}" CornerRadius="3">
+                <Border Style="{StaticResource MenuFrame}">
                     <materialDesign:PopupBox ToolTip="{x:Static loc:ScriptEditorStrings.SamplesToolTip}">
                         <materialDesign:PopupBox.ToggleContent>
                             <TextBlock Text="{x:Static loc:ScriptEditorStrings.Samples}" Margin="10 0 5 0" />
@@ -290,15 +290,12 @@
                                             </ContextMenu>
                                         </Grid.ContextMenu>
 
-                                        <TextBlock Text="{Binding Header}" ToolTip="{Binding FilePath}" FontSize="14" FontWeight="DemiBold" HorizontalAlignment="Center"
+                                        <TextBlock Text="{Binding Header}" ToolTip="{Binding FilePath}" FontSize="14" HorizontalAlignment="Center"
                                                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
 
-                                        <Button Grid.Column="1" Style="{StaticResource MaterialDesignToolButton}"
-                                                Padding="0" Margin="6 0 0 0" Width="14" Height="14" VerticalAlignment="Center" ToolTip="{x:Static loc:ScriptEditorStrings.Close}"
+                                        <Button Grid.Column="1" Style="{StaticResource CloseTabButton}" Margin="6 -2 -1 -2" ToolTip="{x:Static loc:ScriptEditorStrings.Close}"
                                                 Command="{Binding DataContext.CloseTabCommand, RelativeSource={RelativeSource AncestorType=TabControl}}"
-                                                CommandParameter="{Binding}">
-                                            <materialDesign:PackIcon Kind="Close" Width="12" Height="12"/>
-                                        </Button>
+                                                CommandParameter="{Binding}"/>
                                     </Grid>
                                 </DataTemplate>
                             </Setter.Value>

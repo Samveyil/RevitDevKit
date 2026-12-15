@@ -74,7 +74,7 @@
                 <Setter Property="LineStackingStrategy" Value="BlockLineHeight"/>
             </Style>
             <DataTemplate x:Key="TabHeader">
-                <TextBlock Text="{Binding}" FontSize="14" FontWeight="DemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </DataTemplate>
         </ResourceDictionary>
     </Window.Resources>
@@ -91,7 +91,7 @@
             <!-- Shown by SelectedTabIndex: 0 commands, 1 applications, 2 startup, 3 assemblies, 4 dependencies. -->
             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="5"
                         Visibility="{Binding SelectedTabIndex, Converter={StaticResource EqualsToVisibility}, ConverterParameter=0}">
-                <Button Style="{StaticResource MaterialDesignPaperButton}" Padding="8 0" Height="25" Command="{Binding RunCommand}"
+                <Button Style="{StaticResource ToolbarButton}" Padding="8 0" Height="25" Command="{Binding RunCommand}"
                         ToolTip="{x:Static loc:ExplorerStrings.RunToolTip}">
                     <StackPanel Orientation="Horizontal">
                         <materialDesign:PackIcon Kind="Play" Width="20" Height="20" Foreground="{DynamicResource BIMPlugins.PrimaryBrush}"
@@ -121,7 +121,7 @@
 
             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="5"
                         Visibility="{Binding SelectedTabIndex, Converter={StaticResource EqualsToVisibility}, ConverterParameter=1}">
-                <Button Style="{StaticResource MaterialDesignPaperButton}" Padding="8 0" Height="25" Command="{Binding Apps.ApplyCommand}"
+                <Button Style="{StaticResource ToolbarButton}" Padding="8 0" Height="25" Command="{Binding Apps.ApplyCommand}"
                         ToolTip="{x:Static loc:ExplorerStrings.ApplyToolTip}">
                     <StackPanel Orientation="Horizontal">
                         <materialDesign:PackIcon Kind="Refresh" Width="20" Height="20" Foreground="{DynamicResource BIMPlugins.PrimaryBrush}"
@@ -155,7 +155,7 @@
 
             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="5"
                         Visibility="{Binding SelectedTabIndex, Converter={StaticResource EqualsToVisibility}, ConverterParameter=2}">
-                <Button Style="{StaticResource MaterialDesignPaperButton}" Padding="8 0" Height="25" Command="{Binding Startup.RefreshCommand}"
+                <Button Style="{StaticResource ToolbarButton}" Padding="8 0" Height="25" Command="{Binding Startup.RefreshCommand}"
                         ToolTip="{x:Static loc:ExplorerStrings.RescanToolTip}">
                     <StackPanel Orientation="Horizontal">
                         <materialDesign:PackIcon Kind="Refresh" Width="20" Height="20" Foreground="{DynamicResource BIMPlugins.PrimaryBrush}"
@@ -179,7 +179,7 @@
 
             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="5"
                         Visibility="{Binding SelectedTabIndex, Converter={StaticResource EqualsToVisibility}, ConverterParameter=4}">
-                <Button Style="{StaticResource MaterialDesignPaperButton}" Padding="8 0" Height="25" Command="{Binding Dependencies.RefreshCommand}"
+                <Button Style="{StaticResource ToolbarButton}" Padding="8 0" Height="25" Command="{Binding Dependencies.RefreshCommand}"
                         ToolTip="{x:Static loc:ExplorerStrings.CheckToolTip}">
                     <StackPanel Orientation="Horizontal">
                         <materialDesign:PackIcon Kind="Refresh" Width="20" Height="20" Foreground="{DynamicResource BIMPlugins.PrimaryBrush}"
@@ -208,7 +208,7 @@
 
             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="5"
                         Visibility="{Binding SelectedTabIndex, Converter={StaticResource EqualsToVisibility}, ConverterParameter=3}">
-                <Button Style="{StaticResource MaterialDesignPaperButton}" Padding="8 0" Height="25" Command="{Binding LoadedAssemblies.RefreshCommand}"
+                <Button Style="{StaticResource ToolbarButton}" Padding="8 0" Height="25" Command="{Binding LoadedAssemblies.RefreshCommand}"
                         ToolTip="{x:Static loc:ExplorerStrings.RefreshAssembliesToolTip}">
                     <StackPanel Orientation="Horizontal">
                         <materialDesign:PackIcon Kind="Refresh" Width="20" Height="20" Foreground="{DynamicResource BIMPlugins.PrimaryBrush}"

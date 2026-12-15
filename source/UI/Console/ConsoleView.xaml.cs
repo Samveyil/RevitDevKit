@@ -234,6 +234,12 @@ namespace RevitDevKit.UI.Console
             _charWidth = sample.WidthIncludingTrailingWhitespace;
         }
 
+        // "HH:mm:ss.fff  "
+        private const int TimeColumns = 14;
+
+        // Marks a break made by wrapping, not copied
+        private static readonly object SoftBreak = new object();
+
         // Already written output isn't rewrapped on resize.
         private int WrapColumns(bool showTime)
         {
@@ -246,7 +252,7 @@ namespace RevitDevKit.UI.Console
                         - padding.Left - padding.Right - SystemParameters.VerticalScrollBarWidth - _charWidth;
             if (width <= 0 || _charWidth <= 0) return 100;
 
-            return Math.Max(40, (int)(width / _charWidth) - (showTime ? 14 : 0));
+            return Math.Max(40, (int)(width / _charWidth) - (showTime ? TimeColumns : 0));
         }
 
         private void UpdatePageWidth()
@@ -262,13 +268,7 @@ namespace RevitDevKit.UI.Console
         {
             var brush = BrushKeyFor(chunk.Level);
             var parts = chunk.Text.Replace("\r\n", "\n").Split('\n');
-            var columns = chunk.Wrappable ? WrapColumns(showTime) : 0;
-            if (columns > 0)
-            {
-                // Keep the tail after the last line break as is.
-                parts = parts.Take(parts.Length - 1).SelectMany(p => ConsoleText.Wrap(p, columns))
-                    .Concat(new[] { parts[parts.Length - 1] }).ToArray();
-            }
+            var columns = IsProse(chunk) ? WrapColumns(showTime) : 0;
 
             for (var i = 0; i < parts.Length; i++)
             {
@@ -282,7 +282,11 @@ namespace RevitDevKit.UI.Console
                     _atLineStart = false;
                 }
 
-                if (text.Length > 0)
+                if (columns > 0 && i < parts.Length - 1 && text.Length > columns)
+                {
+                    AppendWrapped(text, columns, brush, showTime);
+                }
+                else if (text.Length > 0)
                 {
                     // Otherwise the padding gets underlined too.
                     var padding = chunk.Link != null ? text.Length - text.TrimEnd(' ').Length : 0;
@@ -323,6 +327,33 @@ namespace RevitDevKit.UI.Console
                     _atLineStart = true;
                 }
             }
+        }
+
+        // Scripts may align their own plain text, so only messages wrap
+        private static bool IsProse(LogChunkEventArgs chunk) =>
+            chunk.Wrappable || chunk.Level != LogLevel.Info && chunk.CopyText == null && chunk.Link == null && chunk.Table == null;
+
+        private void AppendWrapped(string text, int columns, string brush, bool showTime)
+        {
+            var margin = new string(' ', ConsoleText.IndentOf(text) + (showTime ? TimeColumns : 0));
+            var first = true;
+            foreach (var slice in ConsoleText.Slice(text, columns))
+            {
+                if (!first)
+                {
+                    _paragraph.Inlines.Add(new LineBreak { Tag = SoftBreak });
+                    _longestLine = Math.Max(_longestLine, _lineLength);
+                    _lineLength = margin.Length;
+                    if (margin.Length > 0) _paragraph.Inlines.Add(new Run(margin) { Tag = new RunTag(string.Empty, null, null) });
+                }
+
+                var run = new Run(slice);
+                _paragraph.Inlines.Add(brush != null ? Colored(run, brush) : run);
+                _lineLength += slice.Length;
+                first = false;
+            }
+
+            _atLineStart = false;
         }
 
         private void Trim()
@@ -388,7 +419,7 @@ namespace RevitDevKit.UI.Console
 
                 if (inline is LineBreak)
                 {
-                    text.Append(Environment.NewLine);
+                    if (inline.Tag != SoftBreak) text.Append(Environment.NewLine);
                     continue;
                 }
 

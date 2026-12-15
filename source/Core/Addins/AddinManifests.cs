@@ -3,6 +3,7 @@ using BIMPlugins.ExtStorage.Extensions;
 using Microsoft.Win32.SafeHandles;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -126,6 +127,9 @@ namespace RevitDevKit.Core.Addins
                 HasTwin = twin
             };
 
+            // .NET errors are in Windows' language otherwise
+            var culture = CultureInfo.CurrentUICulture;
+            CultureInfo.CurrentUICulture = Language.Culture;
             try
             {
                 var folder = Path.GetDirectoryName(path);
@@ -144,12 +148,12 @@ namespace RevitDevKit.Core.Addins
                     else
                         manifest.Applications++;
 
-                    var assembly = addin.Elements().FirstOrDefault(e => e.Name.LocalName == "Assembly")?.Value.Trim();
+                    var assembly = addin.Elements().FirstOrDefault(e => e.Name.LocalName == "Assembly")?.Value.Trim(' ', '\t', '\r', '\n', '"');
                     if (assembly.IsNullOrEmpty())
                         continue;
 
-                    // Relative paths are from the .addin's folder.
-                    assembly = Environment.ExpandEnvironmentVariables(assembly);
+                    // Relative paths are from the .addin's folder. Dynamo quotes its path.
+                    assembly = Environment.ExpandEnvironmentVariables(assembly).Replace('/', '\\');
                     var full = Path.IsPathRooted(assembly) ? assembly : Path.Combine(folder ?? string.Empty, assembly);
                     if (manifest.Assemblies.Contains(full, StringComparer.OrdinalIgnoreCase))
                         continue;
@@ -166,6 +170,10 @@ namespace RevitDevKit.Core.Addins
             catch (Exception ex)
             {
                 manifest.Error = ex.Message;
+            }
+            finally
+            {
+                CultureInfo.CurrentUICulture = culture;
             }
 
             var devKit = typeof(AddinManifests).Assembly.Location;
