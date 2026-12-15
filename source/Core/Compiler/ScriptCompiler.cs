@@ -203,7 +203,7 @@ namespace RevitDevKit.Core.Compiler
                     paths[key] = path;
             }
 
-            foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+            foreach (var asm in LoadedAssemblies())
             {
                 try
                 {
@@ -248,6 +248,18 @@ namespace RevitDevKit.Core.Compiler
                     result.Add(reference);
             }
             return result;
+        }
+
+        // Same name in several add-ins' contexts: take DevKit's copy, the one the script will run with.
+        private static IEnumerable<Assembly> LoadedAssemblies()
+        {
+            var all = AppDomain.CurrentDomain.GetAssemblies();
+#if NETFRAMEWORK
+            return all;
+#else
+            var host = System.Runtime.Loader.AssemblyLoadContext.GetLoadContext(typeof(ScriptCompiler).Assembly);
+            return all.OrderBy(a => System.Runtime.Loader.AssemblyLoadContext.GetLoadContext(a) == host ? 0 : 1);
+#endif
         }
 
         private static string ResolveReference(string item, Dictionary<string, string> known)

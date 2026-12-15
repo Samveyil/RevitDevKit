@@ -3,12 +3,16 @@ using Autodesk.Revit.UI;
 using BIMPlugins.ExtStorage;
 using BIMPlugins.ExtStorage.Extensions;
 using RevitDevKit.Core.Output;
+using RevitDevKit.Core.Ribbon;
 using RevitDevKit.Core.Running;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using RevitDevKit.Localization;
+#if !NETFRAMEWORK
+using System.Runtime.Loader;
+#endif
 
 namespace RevitDevKit.Core.Compiler
 {
@@ -50,6 +54,11 @@ namespace RevitDevKit.Core.Compiler
 
         public object Invoke()
         {
+#if !NETFRAMEWORK
+            PackResources.FollowComponents();
+            // WPF looks up XAML libraries in the current context
+            using var scope = AssemblyLoadContext.GetLoadContext(Type.Assembly).EnterContextualReflection();
+#endif
             if (Kind == RunTargetKind.ExternalCommand)
                 return InvokeCommand();
             return InvokeMethod();

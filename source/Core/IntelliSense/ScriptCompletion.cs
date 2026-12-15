@@ -353,7 +353,7 @@ namespace RevitDevKit.Core.IntelliSense
             if (parameter.HasValueTypeConstraint && !type.IsValueType)
                 return false;
             if (parameter.HasConstructorConstraint && !type.IsValueType
-                && (type.IsAbstract || !type.InstanceConstructors.Any(c => c.Parameters.Length == 0 && c.DeclaredAccessibility == Accessibility.Public)))
+                && (type.IsAbstract || !type.InstanceConstructors.Any(c => c.Parameters.Length == 0 && c.DeclaredAccessibility == Microsoft.CodeAnalysis.Accessibility.Public)))
                 return false;
 
             // where T : U can't be checked here, assume it's met.

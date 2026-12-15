@@ -2,6 +2,7 @@ using BIMPlugins.ExtStorage.Extensions;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RevitDevKit.Core.Addins;
+using RevitDevKit.Core.Compiler;
 using RevitDevKit.Core.Output;
 using System;
 using System.Collections.Generic;
@@ -75,6 +76,7 @@ namespace RevitDevKit.UI.DllRunner
         {
             try
             {
+                ScriptAssemblyLoader.CollectUnloaded();
                 _all = Source();
             }
             catch (Exception ex)
@@ -92,7 +94,7 @@ namespace RevitDevKit.UI.DllRunner
             var query = SearchText?.Trim() ?? string.Empty;
             bool Matches(ProcessAssembly a) => query.Length == 0
                 || new[] { a.Number.ToString(), a.Name, a.Version?.ToString(), a.FileVersion, a.Owner, ProcessAssemblies.Where(a) }
-                    .Any(v => v.Contains(query, StringComparison.OrdinalIgnoreCase));
+                    .Any(v => v?.Contains(query, StringComparison.OrdinalIgnoreCase) == true);
 
             var byName = _all.GroupBy(a => a.Name, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(g => g.Key, g => (IReadOnlyList<ProcessAssembly>)g.ToList(), StringComparer.OrdinalIgnoreCase);

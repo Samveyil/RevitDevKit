@@ -29,6 +29,12 @@ namespace RevitDevKit.Core.Ai
             : ScriptEditorStrings.AutoTransaction;
         private const string ExtStoragePackage = "https://www.nuget.org/packages/BIMPlugins.ExtStorage";
 
+#if NETFRAMEWORK
+        private const string Platform = ".NET Framework 4.8, C# 9";
+#else
+        private static string Platform => ".NET " + Environment.Version.Major + ", C# 13";
+#endif
+
         // Given with signatures: most used, and AI guesses their parameters wrong.
         private static readonly HashSet<string> KeyMethods = new HashSet<string>
         {
@@ -81,7 +87,7 @@ namespace RevitDevKit.Core.Ai
             text.AppendLine();
 
             text.AppendLine("## Environment");
-            text.AppendLine("- " + revitName + ", .NET Framework 4.8, C# 9.");
+            text.AppendLine("- " + revitName + ", " + Platform + ".");
             text.AppendLine("- The code runs on the Revit API thread: no `async`/`await`, no `Task.Run` for model work.");
             text.AppendLine("- Imported: " + Usings() + ".");
             text.AppendLine();
@@ -98,9 +104,11 @@ namespace RevitDevKit.Core.Ai
                             "`element.get_Parameter(BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS)`. Read with `GetValue()`, write with `SetValue(value)`.");
             text.AppendLine("- An `ElementId` value is `id.GetValue()`: `int` before Revit 2024, `long` from 2024. `IntegerValue` is obsolete from 2024.");
             text.AppendLine("- Do not change the model while iterating a `FilteredElementCollector`: call `.ToList()` first.");
+#if NETFRAMEWORK
             text.AppendLine("- C# 9 on .NET Framework 4.8 has no `record`, `init`, `required`, `global using`, file-scoped `namespace`, raw strings `\"\"\"`, " +
                             "collection expressions `[1, 2]`, indices and ranges `^1`, `..`, and no .NET Core methods: `DistinctBy`, `MaxBy`, `MinBy`, " +
                             "`Chunk`, `TakeLast`, `string.Join(',', ...)`, `Split(\", \")` with a string (use `Split(new[] { \", \" }, StringSplitOptions.None)`), `Contains(char)`.");
+#endif
             text.AppendLine("- Do not invent methods: use the " + revitName + " API and the members listed below. " +
                             (detailed ? "" : "If you do not know the signature of a BIMPlugins.ExtStorage method, use the plain Revit API instead. ") +
                             "If unsure that a method exists, say so.");
@@ -449,7 +457,7 @@ namespace RevitDevKit.Core.Ai
                 return null;
 
             var types = Types(anchor.ContainingAssembly.GlobalNamespace)
-                .Where(t => t.DeclaredAccessibility == Accessibility.Public)
+                .Where(t => t.DeclaredAccessibility == Microsoft.CodeAnalysis.Accessibility.Public)
                 .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
@@ -520,7 +528,7 @@ namespace RevitDevKit.Core.Ai
         }
 
         private static bool IsListed(ISymbol member) =>
-            member.DeclaredAccessibility == Accessibility.Public && !member.IsImplicitlyDeclared &&
+            member.DeclaredAccessibility == Microsoft.CodeAnalysis.Accessibility.Public && !member.IsImplicitlyDeclared &&
             member.GetAttributes().All(a => a.AttributeClass?.Name != nameof(ObsoleteAttribute));
 
         // Receiver type, or the constraint of a generic one (this T where T : Element).

@@ -16,7 +16,6 @@ namespace RevitDevKit.Core.Compiler
 {
     public static class ScriptAssemblyLoader
     {
-        private static readonly List<IDisposable> Contexts = new List<IDisposable>();
         private static readonly object Sync = new object();
 
         // Origin of what we loaded from bytes: the DLL path, or "" for a compiled script.
@@ -39,13 +38,16 @@ namespace RevitDevKit.Core.Compiler
                 ? Assembly.Load(peBytes, pdbBytes)
                 : Assembly.Load(peBytes), null);
 #else
+            WpfAssemblyCache.RemoveUnloadable();
             var context = new UnloadableContext(name);
-            lock (Sync) Contexts.Add(context);
 
             using (var pe = new MemoryStream(peBytes))
             using (var pdb = pdbBytes != null && pdbBytes.Length > 0 ? new MemoryStream(pdbBytes) : null)
             {
-                return Remember(context.LoadFromStream(pe, pdb), null);
+                var assembly = Remember(context.LoadFromStream(pe, pdb), null);
+                // Takes effect once nothing uses the script. WPF timers keep the context itself alive
+                context.Dispose();
+                return assembly;
             }
 #endif
         }
@@ -77,7 +79,6 @@ namespace RevitDevKit.Core.Compiler
             Siblings.Watch(assembly, new SiblingFolder(sourceDir, shadowDir));
 #else
             var context = new UnloadableContext(Path.GetFileNameWithoutExtension(original), shadowDir);
-            lock (Sync) Contexts.Add(context);
             owner = context;
             assembly = context.LoadFromAssemblyPath(shadowPath);
 #endif
@@ -107,13 +108,29 @@ namespace RevitDevKit.Core.Compiler
             var context = loaded == null ? null : loaded.Owner as UnloadableContext;
             if (context == null) return false;
 
-            lock (Sync) Contexts.Remove(context);
             context.Dispose();
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
             return true;
 #endif
         }
+
+        // A context unloads only after its finalizer, so it takes several passes
+        public static void CollectUnloaded()
+        {
+#if !NETFRAMEWORK
+            WpfAssemblyCache.RemoveUnloadable();
+            for (var i = 0; i < 3 && AnyCollectible(); i++)
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+            }
+#endif
+        }
+
+#if !NETFRAMEWORK
+        // Not inlined, or the caller's stack would keep the assemblies
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool AnyCollectible() => AppDomain.CurrentDomain.GetAssemblies().Any(a => a.IsCollectible);
+#endif
 
 #if NETFRAMEWORK
         private static Assembly LoadBytes(string path)
@@ -253,13 +270,19 @@ namespace RevitDevKit.Core.Compiler
         }
 
 #if !NETFRAMEWORK
+        // Same order as on .NET Framework: what DevKit or Revit already loaded, then the DLL's own folder.
         private sealed class UnloadableContext : AssemblyLoadContext, IDisposable
         {
+            // Revit may load DevKit into its own context, then the default one doesn't know DevKit and its packages.
+            private static readonly AssemblyLoadContext Host = GetLoadContext(typeof(ScriptAssemblyLoader).Assembly) ?? Default;
+
             private readonly AssemblyDependencyResolver _resolver;
+            private readonly string _probeDir;
 
             public UnloadableContext(string name, string probeDir = null)
                 : base("RDK_" + name, isCollectible: true)
             {
+                _probeDir = probeDir;
                 if (probeDir != null)
                 {
                     var main = Path.Combine(probeDir, name + ".dll");
@@ -269,11 +292,28 @@ namespace RevitDevKit.Core.Compiler
 
             protected override Assembly Load(AssemblyName assemblyName)
             {
-                if (_resolver == null) return null;
+                var shared = Loaded(Host, assemblyName) ?? Loaded(Default, assemblyName);
+                if (shared != null) return shared;
 
-                var path = _resolver.ResolveAssemblyToPath(assemblyName);
+                if (Host != Default)
+                {
+                    try { return Host.LoadFromAssemblyName(assemblyName); }
+                    catch { }
+                }
+
+                var path = _resolver?.ResolveAssemblyToPath(assemblyName);
+                if (path == null && _probeDir != null)
+                {
+                    var sibling = Path.Combine(_probeDir, assemblyName.Name + ".dll");
+                    if (File.Exists(sibling)) path = sibling;
+                }
+
+                // null lets the default context and AssemblyResolve try.
                 return path == null ? null : LoadFromAssemblyPath(path);
             }
+
+            private static Assembly Loaded(AssemblyLoadContext context, AssemblyName name) =>
+                context.Assemblies.FirstOrDefault(a => AssemblyName.ReferenceMatchesDefinition(name, a.GetName()));
 
             public void Dispose()
             {

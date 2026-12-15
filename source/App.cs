@@ -154,9 +154,9 @@ namespace RevitDevKit
             try
             {
                 var requester = RequesterOf(args.RequestingAssembly);
-                if (requester == Requester.Foreign) return null;
-
                 var requested = new AssemblyName(args.Name);
+                if (requester == Requester.Foreign && !IsXamlLibrary(requested, args.RequestingAssembly)) return null;
+
                 var candidate = Path.Combine(PluginDirectory ?? ".", requested.Name + ".dll");
 
                 if (!File.Exists(candidate)) return null;
@@ -177,6 +177,11 @@ namespace RevitDevKit
                 return null;
             }
         }
+
+        // On .NET 8 WPF itself asks for libraries used in our XAML
+        private static bool IsXamlLibrary(AssemblyName requested, Assembly requester) =>
+            requester == typeof(System.Windows.Window).Assembly &&
+            requested.Name.StartsWith("BIMPlugins.", StringComparison.Ordinal);
 
         private enum Requester
         {

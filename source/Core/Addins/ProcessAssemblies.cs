@@ -52,6 +52,10 @@ namespace RevitDevKit.Core.Addins
 
     public static class ProcessAssemblies
     {
+        // dotnet\shared, or Windows\Microsoft.NET on .NET Framework
+        private static readonly string RuntimesFolder =
+            Path.GetFullPath(Path.Combine(Path.GetDirectoryName(typeof(object).Assembly.Location), "..", ".."));
+
         public static List<ProcessAssembly> Collect() =>
             Collect(AppDomain.CurrentDomain.GetAssemblies(), AddinManifests.Scan(), AddinDependencies.RevitFolderPath);
 
@@ -89,7 +93,7 @@ namespace RevitDevKit.Core.Addins
                     item.Origin = origin;
                     item.IsScript = origin.Length == 0;
                     item.Source = AssemblySource.DevKit;
-                    item.Owner = "DevKit";
+                    item.Owner = "RevitDevKit";
                 }
                 else
                 {
@@ -160,7 +164,7 @@ namespace RevitDevKit.Core.Addins
                 item.Source = AssemblySource.Revit;
                 item.Owner = "Revit";
             }
-            else if (AddinDependencies.IsUnder(path, Path.Combine(windows, "Microsoft.NET")))
+            else if (AddinDependencies.IsUnder(path, RuntimesFolder))
             {
                 item.Source = AssemblySource.Framework;
                 item.Owner = ".NET";
@@ -173,7 +177,7 @@ namespace RevitDevKit.Core.Addins
             else if (AddinDependencies.IsUnder(path, devKitTemp))
             {
                 item.Source = AssemblySource.DevKit;
-                item.Owner = "DevKit";
+                item.Owner = "RevitDevKit";
             }
             else
             {
