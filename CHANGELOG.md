@@ -5,6 +5,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.1.1] - 2026-12-16
 
+### Added
+- Closing Script Editor, a tab or Revit offers to save the changed scripts.
+- Elements in Revit warnings and errors are links in the console, in Quiet mode too: click to select.
+
 ### Fixed
 - Script Editor and Add-in Explorer could close by themselves, with unsaved scripts, if a Revit tooltip was on screen when they opened.
 - `Show` draws in the right colors in Revit 2026: red was blue, and faces were gray.
