@@ -3,7 +3,7 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.1.0] - Unreleased
+## [1.1.0] - 2026-12-16
 
 ### Added
 - Revit 2025, 2026 and 2027. Scripts there run on .NET 8 (2025, 2026) or .NET 10 (2027) with C# 13.
@@ -48,5 +48,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Older versions are on the [Releases](https://github.com/Samveyil/RevitDevKit/releases) page.
 
-[1.1.0]: https://github.com/Samveyil/RevitDevKit/compare/v1.0.0...master
+[1.1.0]: https://github.com/Samveyil/RevitDevKit/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Samveyil/RevitDevKit/compare/v0.9.3...v1.0.0
