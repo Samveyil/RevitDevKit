@@ -3,7 +3,17 @@
 		<OutputType>Library</OutputType>
 		<UseWPF>true</UseWPF>
 		<LangVersion>latest</LangVersion>
-		<Configurations>Debug R2019;Debug R2020;Debug R2021;Debug R2022;Debug R2023;Debug R2024;Debug R2025;Debug R2026;Debug R2027;R2019;R2020;R2021;R2022;R2023;R2024;R2025;R2026;R2027</Configurations>
+		<Configurations>
+			Debug R2019; R2019;
+			Debug R2020; R2020;
+			Debug R2021; R2021;
+			Debug R2022; R2022;
+			Debug R2023; R2023;
+			Debug R2024; R2024;
+			Debug R2025; R2025;
+			Debug R2026; R2026;
+			Debug R2027; R2027
+		</Configurations>
 		<SatelliteResourceLanguages>ru</SatelliteResourceLanguages>
 		<NeutralLanguage>en</NeutralLanguage>
 		<AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
@@ -80,7 +90,6 @@
 	<PropertyGroup Condition="$(Configuration.Contains('2026'))">
 		<TargetFramework>net8.0-windows</TargetFramework>
 		<RevitVersion>2026</RevitVersion>
-		<!-- 2026.5 needs net10 -->
 		<RevitApiVersion>2026.4.*</RevitApiVersion>
 	</PropertyGroup>
 
@@ -102,15 +111,6 @@
 		<DefineConstants>$(DefineConstants);R$(RevitVersion)$(RevitConstants)</DefineConstants>
 	</PropertyGroup>
 
-	<PropertyGroup Condition="'$(RevitApiVersion)' == ''">
-		<RevitApiVersion>$(RevitVersion).*</RevitApiVersion>
-	</PropertyGroup>
-
-	<PropertyGroup Condition="$(RevitVersion) &gt;= 2025">
-		<UseWindowsForms>true</UseWindowsForms>
-		<EnableDynamicLoading>true</EnableDynamicLoading>
-	</PropertyGroup>
-
 	<PropertyGroup Condition="$(Configuration.Contains('Debug'))">
 		<DebugSymbols>true</DebugSymbols>
 		<DebugType>full</DebugType>
@@ -127,6 +127,10 @@
 		<DebugType>none</DebugType>
 	</PropertyGroup>
 
+	<PropertyGroup Condition="'$(RevitApiVersion)' == ''">
+		<RevitApiVersion>$(RevitVersion).*</RevitApiVersion>
+	</PropertyGroup>
+
 	<ItemGroup>
 		<PackageReference Include="BIMPlugins.AvalonEdit" Version="6.3.1" />
 		<PackageReference Include="BIMPlugins.ExtStorage" Version="$(RevitVersion).8.1" />
@@ -136,22 +140,29 @@
 		<PackageReference Include="Revit_All_Main_Versions_API_x64" Version="$(RevitApiVersion)" IncludeAssets="build; compile" PrivateAssets="All" />
 	</ItemGroup>
 
-	<ItemGroup Condition="$(RevitVersion) &lt; 2025">
-		<PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="3.11.0" />
-		<PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="3.11.0" />
-		<PackageReference Include="Lib.Harmony" Version="2.3.3" />
-		<!-- For EnableModelessKeyboardInterop, so Revit's shortcuts don't eat our windows' keys. -->
-		<Reference Include="System.Windows.Forms" />
-		<Reference Include="WindowsFormsIntegration" />
-	</ItemGroup>
+	<Choose>
+		<When Condition="$(RevitVersion) &lt; 2025">
+			<ItemGroup>
+				<PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="3.11.0" />
+				<PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="3.11.0" />
+				<PackageReference Include="Lib.Harmony" Version="2.3.3" />
+				<Reference Include="System.Windows.Forms" />
+				<Reference Include="WindowsFormsIntegration" />
+			</ItemGroup>
+		</When>
+		<Otherwise>
+			<ItemGroup>
+				<PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.12.0" />
+				<PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="4.12.0" />
+				<PackageReference Include="Lib.Harmony" Version="2.4.3" />
+			</ItemGroup>
 
-	<ItemGroup Condition="$(RevitVersion) &gt;= 2025">
-		<!-- 4.14 needs System.Collections.Immutable 9, .NET 8 has 8 -->
-		<PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.12.0" />
-		<PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="4.12.0" />
-		<!-- 2.4.2+ supports .NET 10 -->
-		<PackageReference Include="Lib.Harmony" Version="2.4.3" />
-	</ItemGroup>
+			<PropertyGroup>
+				<UseWindowsForms>true</UseWindowsForms>
+				<EnableDynamicLoading>true</EnableDynamicLoading>
+			</PropertyGroup>
+		</Otherwise>
+	</Choose>
 
 	<ItemGroup>
 	  <Resource Include="Resources\DevKit_16_light.png" />
