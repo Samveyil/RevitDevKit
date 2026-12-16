@@ -144,7 +144,8 @@
                                 <Condition Property="IsMouseOver" Value="True"/>
                                 <Condition Property="IsSelected" Value="False"/>
                             </MultiTrigger.Conditions>
-                            <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource MaterialDesignSelection}"/>
+                            <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource DevKit.RowHoverBrush}"/>
+                            <Setter TargetName="Title" Property="TextElement.Foreground" Value="{DynamicResource DevKit.TextBrush}"/>
                         </MultiTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
