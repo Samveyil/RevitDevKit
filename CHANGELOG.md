@@ -20,7 +20,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A failed run always opens the console pane. The bell menu's **Never** is now **Only on errors**.
 - `Dump` prints a table. Long cells are cut on screen but copied whole.
 - Messages in Script Editor's console wrap to the window width.
-- Tabs look as in Visual Studio, and only the active area has an orange frame.
 - Add-in Explorer reopens faster, on the same tab and in the same place.
 
 ### Fixed
