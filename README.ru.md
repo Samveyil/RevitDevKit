@@ -1,7 +1,7 @@
 # <img src="source/Resources/DevKit_32_light.png" width="32" height="32" alt="" /> Revit DevKit
 
 [![Revit 2019+](https://img.shields.io/badge/Revit-2019%2B-blue.svg)](https://github.com/Samveyil/RevitDevKit)
-[![Visual Studio 2022](https://img.shields.io/badge/Visual%20Studio-2022-blue)](https://github.com/Samveyil/RevitDevKit)
+[![Visual Studio 2026](https://img.shields.io/badge/Visual%20Studio-2026-blue)](https://github.com/Samveyil/RevitDevKit)
 [![Nuke](https://img.shields.io/badge/Nuke-Build-blue)](https://nuke.build/)
 [![License MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/Samveyil/RevitDevKit/blob/master/LICENSE.txt)
 [![README in English](https://img.shields.io/badge/README-in%20English-blue)](README.md)
