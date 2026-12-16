@@ -1,6 +1,6 @@
 # <img src="source/Resources/DevKit_32_light.png" width="32" height="32" alt="" /> Revit DevKit
 
-[![Revit 2019-2024](https://img.shields.io/badge/Revit-2019--2024-blue.svg)](https://github.com/Samveyil/RevitDevKit)
+[![Revit 2019+](https://img.shields.io/badge/Revit-2019%2B-blue.svg)](https://github.com/Samveyil/RevitDevKit)
 [![Visual Studio 2022](https://img.shields.io/badge/Visual%20Studio-2022-blue)](https://github.com/Samveyil/RevitDevKit)
 [![Nuke](https://img.shields.io/badge/Nuke-Build-blue)](https://nuke.build/)
 [![License MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/Samveyil/RevitDevKit/blob/master/LICENSE.txt)
@@ -11,21 +11,23 @@ A toolbox for people who write Revit add-ins. Try an idea as a C# script without
 
 ![Script Editor](assets/script-editor.png)
 
+![Script Editor in the dark theme](assets/script-editor-dark.png)
+
 ## What's inside
 
-- **Script Editor**: write a few lines of C#, press F5, and they run in the open model. IntelliSense with Revit API docs, Visual Studio debugging, ready-made examples.
+- **Script Editor**: write a few lines of C#, press F5, and they run in the open model. IntelliSense with Revit API docs, errors underlined while you type, Visual Studio debugging, ready-made examples. A script can ask you to pick elements or enter a value, and show its progress.
 - **Help from AI**: one click copies instructions for ChatGPT, Claude or any other chat, so it writes scripts in the right format. Another click sends your script and its errors along.
 - **Add-in Explorer**: run `IExternalCommand`s from a DLL that isn't locked, so you rebuild and run again without closing Revit. It can also refresh your add-in's ribbon buttons in place.
 - **Startup add-ins**: turn `.addin` files off and on without digging through folders.
 - **Assemblies and conflicts**: see everything loaded into Revit and which DLLs clash between add-ins.
 - **Drawing geometry**: `Show(solid)` in a script or `Debug.WriteLine(solid)` in your add-in draws it over the model without touching the document.
-- **Console**: output, exceptions and Revit warnings in one place.
+- **Console**: output, exceptions and Revit warnings in one place. Click a printed element to select it in Revit, save a table for Excel.
 
 ## Install
 
 Download the `.msi` from [Releases](https://github.com/Samveyil/RevitDevKit/releases/latest) and pick the Revit versions you need. It installs for the current user, no admin rights required.
 
-The add-in shows up on the **Add-Ins** tab as a DevKit panel.
+The add-in shows up on the **Add-Ins** tab as a DevKit panel. What changed between versions is in the [changelog](CHANGELOG.md).
 
 ## Quick start
 
