@@ -5,6 +5,7 @@ using System.IO;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
 using System.Text;
+using System.Threading;
 
 namespace RevitDevKit.Core
 {
@@ -187,19 +188,36 @@ namespace RevitDevKit.Core
 
             try
             {
-                // Write to a temp file and move, so Revit closing mid-write doesn't leave half a file.
-                var temp = FilePath + ".tmp";
-                using (var stream = File.Create(temp))
-                using (var writer = JsonReaderWriterFactory.CreateJsonWriter(stream, Encoding.UTF8, false, true, "  "))
-                    new DataContractJsonSerializer(typeof(SettingsFile)).WriteObject(writer, file);
-
-                if (File.Exists(FilePath)) File.Replace(temp, FilePath, null);
-                else File.Move(temp, FilePath);
+                for (var attempt = 1; ; attempt++)
+                {
+                    try
+                    {
+                        Write(file);
+                        return;
+                    }
+                    // An antivirus may hold the file for a moment
+                    catch (IOException) when (attempt < 5)
+                    {
+                        Thread.Sleep(50);
+                    }
+                }
             }
             catch (Exception ex)
             {
                 ConsoleOutput.Debug(string.Format(CoreStrings.SettingsSaveFailed, ex.Message));
             }
+        }
+
+        private static void Write(SettingsFile file)
+        {
+            // Write to a temp file and move, so Revit closing mid-write doesn't leave half a file.
+            var temp = FilePath + ".tmp";
+            using (var stream = File.Create(temp))
+            using (var writer = JsonReaderWriterFactory.CreateJsonWriter(stream, Encoding.UTF8, false, true, "  "))
+                new DataContractJsonSerializer(typeof(SettingsFile)).WriteObject(writer, file);
+
+            if (File.Exists(FilePath)) File.Replace(temp, FilePath, null);
+            else File.Move(temp, FilePath);
         }
 
         [DataContract]
