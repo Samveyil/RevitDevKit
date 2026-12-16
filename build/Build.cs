@@ -15,8 +15,5 @@ public partial class Build : BIMPluginsBuild
     [Parameter("Name of the project to build")]
     protected override string ProjectName { get; } = "RevitDevKit";
 
-    [Parameter("Configurations to build")]
-    protected override string[] Configurations { get; } = new[] { "R2019", "R2020", "R2021", "R2022", "R2023", "R2024", "R2025", "R2026", "R2027" };
-
     public static int Main() => Execute<Build>(x => x.Compile);
 }

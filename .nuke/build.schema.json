@@ -105,7 +105,7 @@
       "properties": {
         "Configurations": {
           "type": "array",
-          "description": "Configurations to build",
+          "description": "Configurations to build, by default taken from the .csproj",
           "items": {
             "type": "string"
           }

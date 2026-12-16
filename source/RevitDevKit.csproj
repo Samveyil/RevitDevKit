@@ -141,7 +141,7 @@
 	</ItemGroup>
 
 	<Choose>
-		<When Condition="$(RevitVersion) &lt; 2025">
+		<When Condition="'$(TargetFramework)' == 'net48'">
 			<ItemGroup>
 				<PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="3.11.0" />
 				<PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="3.11.0" />
