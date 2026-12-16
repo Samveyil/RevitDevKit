@@ -180,8 +180,10 @@ namespace RevitDevKit.Core.Running
 
                 if (transaction != null)
                 {
-                    transaction.Commit();
-                    ConsoleOutput.Debug(ConsoleStrings.TransactionCommitted);
+                    if (transaction.Commit() == TransactionStatus.RolledBack)
+                        ConsoleOutput.Warning(ConsoleStrings.TransactionRolledBack);
+                    else
+                        ConsoleOutput.Debug(ConsoleStrings.TransactionCommitted);
                 }
 
                 sw.Stop();

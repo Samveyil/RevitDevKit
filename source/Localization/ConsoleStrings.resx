@@ -156,6 +156,10 @@
   <data name="TransactionRolledBack" xml:space="preserve">
     <value>Transaction rolled back.</value>
   </data>
+  <data name="NamedTransactionRolledBack" xml:space="preserve">
+    <value>Transaction “{0}” rolled back, its changes are not saved.</value>
+    <comment>{0}: the transaction's name</comment>
+  </data>
   <data name="RunFailed" xml:space="preserve">
     <value>Run failed ({0} ms):</value>
     <comment>{0}: milliseconds; followed by the exception</comment>
