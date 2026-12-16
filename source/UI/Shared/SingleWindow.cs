@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.Windows;
 using System.Windows.Interop;
 using RevitDevKit.Localization;
@@ -41,7 +40,9 @@ namespace RevitDevKit.UI.Shared
             beforeShow?.Invoke(window);
             window.Closed += (s, e) =>
             {
-                if (_window == window) _window = null;
+                if (_window != window) return;
+                _window = null;
+                RevitWindow.Activate();
             };
 
             if (HideOnClose)
@@ -51,13 +52,14 @@ namespace RevitDevKit.UI.Shared
                     if (_closing || _window != window) return;
                     e.Cancel = true;
                     window.Hide();
+                    RevitWindow.Activate();
                 };
             }
 
             // Owned by Revit so it never hides behind it.
             try
             {
-                new WindowInteropHelper(window).Owner = Process.GetCurrentProcess().MainWindowHandle;
+                new WindowInteropHelper(window).Owner = RevitWindow.Handle;
             }
             catch { } // cosmetic
 
