@@ -150,6 +150,10 @@ namespace RevitDevKit.Core.Ribbon
 
             var references = new[]
                 {
+#if !NETFRAMEWORK
+                    // RevitAPI references it, not System.Private.CoreLib
+                    Assembly.Load("System.Runtime"),
+#endif
                     typeof(object).Assembly, typeof(Autodesk.Revit.DB.Document).Assembly, typeof(UIApplication).Assembly, typeof(ProxyCommands).Assembly
                 }
                 .Select(a => (MetadataReference)MetadataReference.CreateFromFile(a.Location));
