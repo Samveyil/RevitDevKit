@@ -50,7 +50,7 @@ public partial class Build
 
     AbsolutePath WriteInstallerManifest()
     {
-        var version = $"{MajorVersion}.{MinorVersion}.{MaintenanceVersion}";
+        var version = GetReleaseVersion();
         var addin = RootDirectory / "source" / $"{ProjectName}.addin";
 
         var builds = (RootDirectory / "source" / "bin" / "Release").GetDirectories()
@@ -63,7 +63,8 @@ public partial class Build
         var manifest = new
         {
             ProductName = ProjectName,
-            ProductVersion = version,
+            // MSI takes only numbers
+            ProductVersion = version.Split('-')[0],
             UpgradeCode,
             ReleaseVersion = version,
             OutputDirectory = OutputDirectory.ToString(),
