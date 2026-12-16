@@ -1,7 +1,0 @@
-<Project>
-	<!-- Visual Studio's background builds break WPF files of a build from the command line -->
-	<PropertyGroup Condition="'$(BuildingInsideVisualStudio)' != 'true'">
-		<BaseIntermediateOutputPath>obj\cli\</BaseIntermediateOutputPath>
-		<DefaultItemExcludes>$(DefaultItemExcludes);obj\**</DefaultItemExcludes>
-	</PropertyGroup>
-</Project>
