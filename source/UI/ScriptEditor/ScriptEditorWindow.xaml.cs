@@ -12,7 +12,10 @@ namespace RevitDevKit.UI.ScriptEditor
     {
         private static readonly SingleWindow<ScriptEditorWindow> Single = new SingleWindow<ScriptEditorWindow>();
 
+        private static bool _revitClosing;
+
         private readonly ScriptEditorVM _vm;
+        private bool _replaced;
         private readonly ProgressOverlay _overlay = new ProgressOverlay();
 
         // New language: reopen the window with the same tabs, editors and console output.
@@ -22,6 +25,7 @@ namespace RevitDevKit.UI.ScriptEditor
             {
                 var window = new ScriptEditorWindow(old._vm);
                 window.OutputConsole.TakeOutputFrom(old.OutputConsole);
+                old._replaced = true;
                 return window;
             });
         }
@@ -36,9 +40,11 @@ namespace RevitDevKit.UI.ScriptEditor
 
             // While a script runs, only this window is drawn and takes input.
             SourceInitialized += (s, e) => ScriptProgress.HostWindow = new WindowInteropHelper(this).Handle;
+            var revitClose = new RevitCloseHook(() => ScriptProgress.IsLive || _vm.OfferToSave());
             ScriptProgress.Changed += OnProgressChanged;
             Closed += (s, e) =>
             {
+                revitClose.ReleaseHandle();
                 ScriptProgress.Changed -= OnProgressChanged;
                 _overlay.Close();
                 if (ScriptProgress.HostWindow == new WindowInteropHelper(this).Handle) ScriptProgress.HostWindow = IntPtr.Zero;
@@ -88,6 +94,7 @@ namespace RevitDevKit.UI.ScriptEditor
         protected override void OnClosing(CancelEventArgs e)
         {
             if (ScriptProgress.IsLive) e.Cancel = true;
+            else if (!_replaced && !_revitClosing) e.Cancel = !_vm.OfferToSave();
             base.OnClosing(e);
         }
 
@@ -113,7 +120,11 @@ namespace RevitDevKit.UI.ScriptEditor
         public static void ShowSingleton() =>
             Single.Show(() => new ScriptEditorWindow(new ScriptEditorVM()), w => w._vm.RefreshContext());
 
-        public static void CloseIfOpen() => Single.Close();
+        public static void CloseIfOpen()
+        {
+            _revitClosing = true;
+            Single.Close();
+        }
 
         // Stays open on a click inside so the checkbox can be ticked.
         private void AiMenuItem_Click(object sender, RoutedEventArgs e) => AiPopup.IsPopupOpen = false;
