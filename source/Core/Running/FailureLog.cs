@@ -48,7 +48,7 @@ namespace RevitDevKit.Core.Running
                     var warning = group.Key.Severity == FailureSeverity.Warning;
                     var hidden = hideWarnings && warning;
                     var occurrences = group
-                        .Select(m => (IList<string>)m.GetFailingElementIds().Select(id => Describe(document, id)).ToList())
+                        .Select(m => (IList<OutputPiece>)m.GetFailingElementIds().Select(id => Describe(document, id)).ToList())
                         .ToList();
 
                     ConsoleOutput.WriteWrapped(Format(warning, transaction, group.Key.Text, occurrences, hidden),
@@ -67,9 +67,10 @@ namespace RevitDevKit.Core.Running
         }
 
         // Like Revit's dialog: repeated failures are one block, elements numbered by occurrence.
-        internal static string Format(bool warning, string transaction, string text, IList<IList<string>> occurrences, bool hidden)
+        internal static List<OutputPiece> Format(bool warning, string transaction, string text, IList<IList<OutputPiece>> occurrences, bool hidden)
         {
             var count = occurrences?.Count ?? 0;
+            var pieces = new List<OutputPiece>();
             var block = new StringBuilder();
             block.Append(warning ? ConsoleStrings.FailureWarning : ConsoleStrings.FailureError);
             if (!transaction.IsNullOrEmpty()) block.Append(string.Format(ConsoleStrings.FailureTransaction, transaction));
@@ -88,22 +89,34 @@ namespace RevitDevKit.Core.Running
                 if (elements.Count > 0)
                 {
                     block.AppendLine(string.Format(ConsoleStrings.FailureElements, elements.Count));
+                    pieces.Add(new OutputPiece(block.ToString()));
                     foreach (var element in elements)
-                        block.Append("    ").AppendLine(element);
+                        AddElement("    ", element);
+                }
+                else
+                {
+                    pieces.Add(new OutputPiece(block.ToString()));
                 }
             }
             else
             {
+                pieces.Add(new OutputPiece(block.ToString()));
                 for (var i = 0; i < count; i++)
                 {
                     var number = (i + 1) + ") ";
-                    var elements = occurrences[i].Count > 0 ? occurrences[i] : new[] { ConsoleStrings.FailureNoElements };
+                    var elements = occurrences[i].Count > 0 ? occurrences[i] : new[] { new OutputPiece(ConsoleStrings.FailureNoElements) };
                     for (var j = 0; j < elements.Count; j++)
-                        block.Append("  ").Append(j == 0 ? number : new string(' ', number.Length)).AppendLine(elements[j]);
+                        AddElement("  " + (j == 0 ? number : new string(' ', number.Length)), elements[j]);
                 }
             }
 
-            return block.ToString();
+            return pieces;
+
+            void AddElement(string prefix, OutputPiece element)
+            {
+                pieces.Add(new OutputPiece(prefix));
+                pieces.Add(new OutputPiece(element.Text + Environment.NewLine, element.Link));
+            }
         }
 
         // Russian has a form for 2-4 and one for the rest.
@@ -116,14 +129,16 @@ namespace RevitDevKit.Core.Running
         }
 
         // Category, family and type, or name if untyped. Rolled-back elements are just an Id.
-        private static string Describe(Document document, ElementId id)
+        private static OutputPiece Describe(Document document, ElementId id)
         {
             var parts = new List<string>();
+            ElementLink link = null;
             try
             {
                 var element = id.ToElement(document);
                 if (element != null)
                 {
+                    link = ElementLink.For(element);
                     parts.Add(element.Category?.Name);
                     if (element.ToElementType() is ElementType type)
                     {
@@ -142,7 +157,7 @@ namespace RevitDevKit.Core.Running
             }
 
             var name = string.Join(" · ", parts.Where(p => !p.IsNullOrWhiteSpace()).Distinct());
-            return (name.Length > 0 ? name + " : " : string.Empty) + "Id " + Id(id);
+            return new OutputPiece((name.Length > 0 ? name + " : " : string.Empty) + "Id " + Id(id), link);
         }
 
         private static string Id(ElementId id) => id.GetValue().ToString();

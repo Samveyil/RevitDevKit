@@ -282,41 +282,15 @@ namespace RevitDevKit.UI.Console
                     _atLineStart = false;
                 }
 
-                if (columns > 0 && i < parts.Length - 1 && text.Length > columns)
+                // WrapColumns already leaves out the time
+                var left = columns - _lineLength + (showTime && !_atLineStart ? TimeColumns : 0);
+                if (columns > 0 && i < parts.Length - 1 && text.Length > left)
                 {
-                    AppendWrapped(text, columns, brush, showTime);
+                    AppendWrapped(text, left, chunk, brush);
                 }
                 else if (text.Length > 0)
                 {
-                    // Otherwise the padding gets underlined too.
-                    var padding = chunk.Link != null ? text.Length - text.TrimEnd(' ').Length : 0;
-                    if (padding > 0 && padding < text.Length) text = text.Substring(0, text.Length - padding);
-                    else padding = 0;
-
-                    var run = new Run(text);
-                    // MaterialDesign centres the tooltip under the element, which here is the whole console.
-                    if (chunk.ToolTip != null) run.ToolTip = new ToolTip { Content = chunk.ToolTip, Placement = PlacementMode.Mouse };
-                    if (chunk.Link != null)
-                    {
-                        run.TextDecorations = DottedUnderline;
-                        var hint = ConsoleStrings.LinkToolTip;
-                        run.ToolTip = new ToolTip
-                        {
-                            Content = chunk.ToolTip != null ? chunk.ToolTip + Environment.NewLine + Environment.NewLine + hint : hint,
-                            Placement = PlacementMode.Mouse
-                        };
-                    }
-                    if (chunk.CopyText != null || chunk.Link != null || chunk.Table != null)
-                        run.Tag = new RunTag(chunk.CopyText, chunk.Link, chunk.Table);
-                    _paragraph.Inlines.Add(brush != null ? Colored(run, brush) : run);
-                    _lineLength += text.Length;
-                    if (padding > 0)
-                    {
-                        // The cell's copy text already has the padding.
-                        _paragraph.Inlines.Add(new Run(new string(' ', padding)) { Tag = new RunTag(chunk.CopyText != null ? string.Empty : null, null, chunk.Table) });
-                        _lineLength += padding;
-                    }
-                    _atLineStart = false;
+                    AppendRun(text, chunk, brush);
                 }
 
                 if (i < parts.Length - 1)
@@ -329,13 +303,46 @@ namespace RevitDevKit.UI.Console
             }
         }
 
+        private void AppendRun(string text, LogChunkEventArgs chunk, string brush)
+        {
+            // Otherwise the padding gets underlined too.
+            var padding = chunk.Link != null ? text.Length - text.TrimEnd(' ').Length : 0;
+            if (padding > 0 && padding < text.Length) text = text.Substring(0, text.Length - padding);
+            else padding = 0;
+
+            var run = new Run(text);
+            // MaterialDesign centres the tooltip under the element, which here is the whole console.
+            if (chunk.ToolTip != null) run.ToolTip = new ToolTip { Content = chunk.ToolTip, Placement = PlacementMode.Mouse };
+            if (chunk.Link != null)
+            {
+                run.TextDecorations = DottedUnderline;
+                var hint = ConsoleStrings.LinkToolTip;
+                run.ToolTip = new ToolTip
+                {
+                    Content = chunk.ToolTip != null ? chunk.ToolTip + Environment.NewLine + Environment.NewLine + hint : hint,
+                    Placement = PlacementMode.Mouse
+                };
+            }
+            if (chunk.CopyText != null || chunk.Link != null || chunk.Table != null)
+                run.Tag = new RunTag(chunk.CopyText, chunk.Link, chunk.Table);
+            _paragraph.Inlines.Add(brush != null ? Colored(run, brush) : run);
+            _lineLength += text.Length;
+            if (padding > 0)
+            {
+                // The cell's copy text already has the padding.
+                _paragraph.Inlines.Add(new Run(new string(' ', padding)) { Tag = new RunTag(chunk.CopyText != null ? string.Empty : null, null, chunk.Table) });
+                _lineLength += padding;
+            }
+            _atLineStart = false;
+        }
+
         // Scripts may align their own plain text, so only messages wrap
         private static bool IsProse(LogChunkEventArgs chunk) =>
             chunk.Wrappable || chunk.Level != LogLevel.Info && chunk.CopyText == null && chunk.Link == null && chunk.Table == null;
 
-        private void AppendWrapped(string text, int columns, string brush, bool showTime)
+        private void AppendWrapped(string text, int columns, LogChunkEventArgs chunk, string brush)
         {
-            var margin = new string(' ', ConsoleText.IndentOf(text) + (showTime ? TimeColumns : 0));
+            var margin = new string(' ', ConsoleText.IndentOf(text) + _lineLength);
             var first = true;
             foreach (var slice in ConsoleText.Slice(text, columns))
             {
@@ -347,13 +354,9 @@ namespace RevitDevKit.UI.Console
                     if (margin.Length > 0) _paragraph.Inlines.Add(new Run(margin) { Tag = new RunTag(string.Empty, null, null) });
                 }
 
-                var run = new Run(slice);
-                _paragraph.Inlines.Add(brush != null ? Colored(run, brush) : run);
-                _lineLength += slice.Length;
+                AppendRun(slice, chunk, brush);
                 first = false;
             }
-
-            _atLineStart = false;
         }
 
         private void Trim()
