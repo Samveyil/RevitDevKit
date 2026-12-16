@@ -1,6 +1,9 @@
 using Autodesk.Revit.DB;
 using BIMPlugins.ExtStorage;
 using BIMPlugins.ExtStorage.Extensions;
+#if !NETFRAMEWORK
+using HarmonyLib;
+#endif
 using RevitDevKit.Core.Output;
 using System;
 using System.Collections;
@@ -38,6 +41,33 @@ namespace RevitDevKit.Core.Show
 
             return true;
         }
+
+#if !NETFRAMEWORK
+        // .NET's Debug passes listeners text instead of the object, Trace is fine
+        public static void HookDebug()
+        {
+            var harmony = new Harmony("RevitDevKit.DebugShow");
+            foreach (var name in new[] { nameof(System.Diagnostics.Debug.Write), nameof(System.Diagnostics.Debug.WriteLine) })
+            {
+                try
+                {
+                    var type = typeof(System.Diagnostics.Debug);
+                    harmony.Patch(type.GetMethod(name, new[] { typeof(object) }),
+                        prefix: new HarmonyMethod(typeof(TraceShow), nameof(BeforeDebug)));
+                    harmony.Patch(type.GetMethod(name, new[] { typeof(object), typeof(string) }),
+                        prefix: new HarmonyMethod(typeof(TraceShow), nameof(BeforeDebugWithCategory)));
+                }
+                catch (Exception ex)
+                {
+                    ConsoleOutput.Warning(string.Format(CoreStrings.HookFailed, "Debug." + name, ex.Message));
+                }
+            }
+        }
+
+        private static bool BeforeDebug(object __0) => !TryShow(__0, null);
+
+        private static bool BeforeDebugWithCategory(object __0, string __1) => !TryShow(__0, __1);
+#endif
 
         // ElementId is skipped: Debug.WriteLine(id) is a common way to print the number.
         private static bool IsGeometry(object value, int depth)

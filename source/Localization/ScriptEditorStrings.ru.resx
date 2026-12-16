@@ -225,8 +225,13 @@
   <data name="SaveFailed" xml:space="preserve">
     <value>Не удалось сохранить файл:</value>
   </data>
-  <data name="UnsavedChanges" xml:space="preserve">
-    <value>Во вкладке «{0}» есть несохранённые изменения. Закрыть?</value>
+  <data name="UnsavedTab" xml:space="preserve">
+    <value>Сохранить изменения в «{0}»?</value>
+  </data>
+  <data name="UnsavedTabs" xml:space="preserve">
+    <value>Сохранить изменения в этих скриптах?
+
+{0}</value>
   </data>
   <data name="EmptyScript" xml:space="preserve">
     <value>Пустой скрипт</value>

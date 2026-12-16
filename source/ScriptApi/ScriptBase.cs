@@ -331,7 +331,9 @@ namespace RevitDevKit.ScriptApi
                 {
                     action();
 
-                    t.Commit();
+                    // The user may cancel it in Revit's error dialog
+                    if (t.Commit() == TransactionStatus.RolledBack)
+                        ConsoleOutput.Warning(string.Format(ConsoleStrings.NamedTransactionRolledBack, name));
                 }
                 catch
                 {

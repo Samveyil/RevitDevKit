@@ -1,6 +1,7 @@
 using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
+using RevitDevKit.Core.Output;
 using RevitDevKit.Core.Running;
 using RevitDevKit.Localization;
 
@@ -34,8 +35,10 @@ namespace RevitDevKit.Commands
         public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
         {
             RunRequest request;
+            bool repeat;
             lock (Sync)
             {
+                repeat = _pending == null;
                 request = _pending ?? _last;
                 _pending = null;
             }
@@ -46,6 +49,7 @@ namespace RevitDevKit.Commands
                 return Result.Cancelled;
             }
 
+            if (repeat && ConsoleOptions.ClearOnRun) ConsoleOutput.Clear();
             RevitTaskRunner.RunOne(request, commandData);
             return Result.Succeeded;
         }

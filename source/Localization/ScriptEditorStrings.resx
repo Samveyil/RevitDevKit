@@ -127,9 +127,15 @@
     <value>Could not save the file:</value>
     <comment>followed by the exception</comment>
   </data>
-  <data name="UnsavedChanges" xml:space="preserve">
-    <value>The tab “{0}” has unsaved changes. Close it?</value>
+  <data name="UnsavedTab" xml:space="preserve">
+    <value>Save changes to “{0}”?</value>
     <comment>{0}: the tab's title</comment>
+  </data>
+  <data name="UnsavedTabs" xml:space="preserve">
+    <value>Save changes to these scripts?
+
+{0}</value>
+    <comment>{0}: tab titles, one per line</comment>
   </data>
   <data name="EmptyScript" xml:space="preserve">
     <value>Empty script</value>

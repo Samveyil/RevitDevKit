@@ -209,7 +209,7 @@ namespace RevitDevKit.UI.Shared
             try
             {
                 var owner = GetActiveWindow();
-                if (owner == IntPtr.Zero) owner = System.Diagnostics.Process.GetCurrentProcess().MainWindowHandle;
+                if (owner == IntPtr.Zero) owner = RevitWindow.Handle;
                 if (owner != IntPtr.Zero) new WindowInteropHelper(this).Owner = owner;
                 else WindowStartupLocation = WindowStartupLocation.CenterScreen;
             }

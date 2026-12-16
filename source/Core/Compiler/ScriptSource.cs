@@ -102,6 +102,10 @@ namespace RevitDevKit.Core.Compiler
                 sb.Append(Line(debugFile)).Append(Break).Append('\n');
                 sb.Append(Line(debugFile));
             }
+            else
+            {
+                sb.Append("#line 1\n"); // own line numbers in stack traces
+            }
 
             sb.Append(body);
             sb.Append("\n} } }\n");
@@ -109,7 +113,7 @@ namespace RevitDevKit.Core.Compiler
             return new PreparedSource
             {
                 Code = sb.ToString(),
-                LineOffset = debugFile == null ? 2 : 5,
+                LineOffset = debugFile == null ? 3 : 5,
                 ExtraReferences = references
             };
         }

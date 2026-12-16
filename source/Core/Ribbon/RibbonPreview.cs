@@ -108,9 +108,17 @@ namespace RevitDevKit.Core.Ribbon
             var merge = new RibbonMerge(button =>
                 commandFiles.Contains(RibbonDraft.FileName(button.AssemblyName) ?? string.Empty) ||
                 folder.Loaded.Any(a => !button.ClassName.IsNullOrEmpty() && a.GetType(button.ClassName) != null));
-            merge.Apply(draft);
-            // Otherwise Revit loads the DLL by name, gets the first copy and its XAML isn't found.
-            ProxyCommands.Rebind(merge.Adopted.Concat(draft.Items().OfType<PushButton>()).Distinct(), folder, Path.GetDirectoryName(original));
+            try
+            {
+                merge.Apply(draft);
+                // Otherwise Revit loads the DLL by name, gets the first copy and its XAML isn't found.
+                ProxyCommands.Rebind(merge.Adopted.Concat(draft.Items().OfType<PushButton>()).Distinct(), folder, Path.GetDirectoryName(original));
+            }
+            catch
+            {
+                merge.Undo();
+                throw;
+            }
 
             ConsoleOutput.Info(string.Format(CoreStrings.RibbonMerged, merge.Updated, merge.Added, merge.Removed));
 

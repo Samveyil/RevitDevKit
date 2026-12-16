@@ -199,13 +199,14 @@ namespace RevitDevKit.UI.ScriptEditor
         [RelayCommand]
         private void SaveFile()
         {
-            var tab = SelectedTab;
-            if (tab == null)
-                return;
+            if (SelectedTab != null)
+                Save(SelectedTab);
+        }
 
+        private bool Save(ScriptTabVM tab)
+        {
             var path = tab.FilePath.IsNullOrEmpty() ? AskPath(tab) : tab.FilePath;
-            if (path != null)
-                Save(tab, path);
+            return path != null && Save(tab, path);
         }
 
         // Always asks, starting from the tab's file. The tab follows the copy.
@@ -237,7 +238,7 @@ namespace RevitDevKit.UI.ScriptEditor
             return dialog.ShowDialog() == true ? dialog.FileName : null;
         }
 
-        private void Save(ScriptTabVM tab, string path)
+        private bool Save(ScriptTabVM tab, string path)
         {
             try
             {
@@ -249,10 +250,12 @@ namespace RevitDevKit.UI.ScriptEditor
                 tab.IsDirty = false;
 
                 TxtStatus = string.Format(ScriptEditorStrings.Saved, path);
+                return true;
             }
             catch (Exception ex)
             {
                 ConsoleOutput.Exception(ex, ScriptEditorStrings.SaveFailed);
+                return false;
             }
         }
 
@@ -276,13 +279,7 @@ namespace RevitDevKit.UI.ScriptEditor
             tab ??= SelectedTab;
             if (tab == null) return;
 
-            if (tab.IsDirty)
-            {
-                var answer = MessageBox.Show(
-                    string.Format(ScriptEditorStrings.UnsavedChanges, tab.Title),
-                    "Script Editor", MessageBoxButton.YesNo, MessageBoxImage.Question);
-                if (answer != MessageBoxResult.Yes) return;
-            }
+            if (!OfferToSave(new[] { tab })) return;
 
             var index = Tabs.IndexOf(tab);
             Tabs.Remove(tab);
@@ -291,6 +288,29 @@ namespace RevitDevKit.UI.ScriptEditor
                 NewTab(Samples.Starter, ScriptEditorStrings.NewScript);
             else if (SelectedTab == null || SelectedTab == tab)
                 SelectedTab = Tabs[Math.Min(index, Tabs.Count - 1)];
+        }
+
+        public bool OfferToSave() => OfferToSave(Tabs);
+
+        // False: stay open
+        private bool OfferToSave(IEnumerable<ScriptTabVM> tabs)
+        {
+            var unsaved = tabs.Where(t => t.IsDirty).ToList();
+            if (unsaved.Count == 0) return true;
+
+            var text = unsaved.Count == 1
+                ? string.Format(ScriptEditorStrings.UnsavedTab, unsaved[0].Title)
+                : string.Format(ScriptEditorStrings.UnsavedTabs, string.Join("\n", unsaved.Select(t => "    " + t.Title)));
+            var answer = MessageBox.Show(text, "Script Editor", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+            if (answer != MessageBoxResult.Yes) return answer == MessageBoxResult.No;
+
+            foreach (var tab in unsaved)
+            {
+                if (!tab.HasFile) SelectedTab = tab;
+                if (!Save(tab)) return false;
+            }
+
+            return true;
         }
 
         [RelayCommand]

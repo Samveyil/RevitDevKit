@@ -55,6 +55,9 @@ namespace RevitDevKit
                 Language.Apply(revitIsRussian, Language.Auto);
                 DevKitSettings.Load();
                 Language.Apply(revitIsRussian, DevKitSettings.LanguageSetting);
+#if !NETFRAMEWORK
+                TraceShow.HookDebug();
+#endif
                 UI.Shared.DevKitTheme.Initialize(application);
 
                 RevitTaskRunner.Initialize();

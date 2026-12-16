@@ -32,7 +32,7 @@ namespace RevitDevKit.Core.Output
             Wrappable = wrappable;
         }
 
-        internal LogChunkEventArgs(string text, LogLevel level, string copyText, string toolTip, ElementLink link = null) : this(text, level)
+        internal LogChunkEventArgs(string text, LogLevel level, string copyText, string toolTip, ElementLink link = null, bool wrappable = false) : this(text, level, wrappable)
         {
             CopyText = copyText;
             ToolTip = toolTip;
@@ -229,6 +229,12 @@ namespace RevitDevKit.Core.Output
 
             if (!text.EndsWith("\n")) text += Environment.NewLine;
             Raise(new LogChunkEventArgs(text, level, wrappable: true));
+        }
+
+        internal static void WriteWrapped(IEnumerable<OutputPiece> pieces, LogLevel level)
+        {
+            foreach (var piece in pieces)
+                Raise(new LogChunkEventArgs(piece.Text, level, null, null, piece.Link, wrappable: true));
         }
 
         public static void WriteObject(object value, LogLevel level = LogLevel.Info)

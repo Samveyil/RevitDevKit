@@ -150,6 +150,9 @@
   <data name="TransactionRolledBack" xml:space="preserve">
     <value>Транзакция откачена.</value>
   </data>
+  <data name="NamedTransactionRolledBack" xml:space="preserve">
+    <value>Транзакция «{0}» откачена, её изменения не сохранены.</value>
+  </data>
   <data name="RunFailed" xml:space="preserve">
     <value>Ошибка выполнения ({0} мс):</value>
   </data>

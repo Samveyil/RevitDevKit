@@ -24,6 +24,7 @@ namespace RevitDevKit.Core.Show
 
         private readonly object _sync = new object();
         private int _builtVersion = -1;
+        private int _boundsVersion = -1;
         private List<Batch> _lines = new List<Batch>();
         private List<Batch> _faces = new List<Batch>();
         private Outline _bounds;
@@ -86,15 +87,21 @@ namespace RevitDevKit.Core.Show
 
         public Outline GetBoundingBox(View view)
         {
-            Build();
-            return _bounds;
+            // Vertex buffers can be created only in RenderScene
+            lock (_sync)
+            {
+                if (_boundsVersion != ShownGeometry.Version)
+                {
+                    var version = ShownGeometry.Version;
+                    _bounds = Bounds(ShownGeometry.Snapshot());
+                    _boundsVersion = version;
+                }
+
+                return _bounds;
+            }
         }
 
-        public bool UseInTransparentPass(View view)
-        {
-            Build();
-            return _faces.Count > 0;
-        }
+        public bool UseInTransparentPass(View view) => ShownGeometry.Snapshot().Any(s => s.Triangles.Count > 0);
 
         public void RenderScene(View view, DisplayStyle displayStyle)
         {
@@ -134,7 +141,6 @@ namespace RevitDevKit.Core.Show
                     _faces.AddRange(FaceBatches(shape));
                 }
 
-                _bounds = Bounds(shapes);
                 _builtVersion = version;
             }
         }
@@ -144,22 +150,15 @@ namespace RevitDevKit.Core.Show
             foreach (var batch in _lines.Concat(_faces)) batch.Dispose();
             _lines = new List<Batch>();
             _faces = new List<Batch>();
-            _bounds = null;
         }
 
         private static IEnumerable<Batch> LineBatches(ShownShape shape)
         {
-            var color = new ColorWithTransparency(shape.Color.Red, shape.Color.Green, shape.Color.Blue, 0);
             var step = MaxVertices - MaxVertices % 2;
             for (var start = 0; start < shape.Lines.Count; start += step)
             {
                 var count = Math.Min(step, shape.Lines.Count - start);
-                var vertices = new VertexBuffer(count * VertexPositionColored.GetSizeInFloats());
-                vertices.Map(count * VertexPositionColored.GetSizeInFloats());
-                var stream = vertices.GetVertexStreamPositionColored();
-                for (var i = 0; i < count; i++)
-                    stream.AddVertex(new VertexPositionColored(shape.Lines[start + i], color));
-                vertices.Unmap();
+                var vertices = Vertices(shape.Lines, start, count);
 
                 var lines = count / 2;
                 var indices = new IndexBuffer(lines * IndexLine.GetSizeInShortInts());
@@ -169,14 +168,13 @@ namespace RevitDevKit.Core.Show
                     indexStream.AddLine(new IndexLine(2 * i, 2 * i + 1));
                 indices.Unmap();
 
-                yield return new Batch(vertices, count, indices, lines * IndexLine.GetSizeInShortInts(), VertexFormatBits.PositionColored,
-                    PrimitiveType.LineList, lines, null);
+                yield return new Batch(vertices, count, indices, lines * IndexLine.GetSizeInShortInts(),
+                    PrimitiveType.LineList, lines, shape.Color, 0);
             }
         }
 
         private static IEnumerable<Batch> FaceBatches(ShownShape shape)
         {
-            var color = new ColorWithTransparency(shape.Color.Red, shape.Color.Green, shape.Color.Blue, FaceTransparency);
             var step = MaxVertices - MaxVertices % 3;
             for (var start = 0; start < shape.Triangles.Count; start += step)
             {
@@ -184,21 +182,7 @@ namespace RevitDevKit.Core.Show
                 count -= count % 3;
                 if (count == 0) yield break;
 
-                var vertices = new VertexBuffer(count * VertexPositionNormalColored.GetSizeInFloats());
-                vertices.Map(count * VertexPositionNormalColored.GetSizeInFloats());
-                var stream = vertices.GetVertexStreamPositionNormalColored();
-                for (var i = 0; i < count; i += 3)
-                {
-                    var a = shape.Triangles[start + i];
-                    var b = shape.Triangles[start + i + 1];
-                    var c = shape.Triangles[start + i + 2];
-                    var normal = (b - a).CrossProduct(c - a);
-                    normal = normal.GetLength() > 1e-12 ? normal.Normalize() : XYZ.BasisZ;
-                    stream.AddVertex(new VertexPositionNormalColored(a, normal, color));
-                    stream.AddVertex(new VertexPositionNormalColored(b, normal, color));
-                    stream.AddVertex(new VertexPositionNormalColored(c, normal, color));
-                }
-                vertices.Unmap();
+                var vertices = Vertices(shape.Triangles, start, count);
 
                 var triangles = count / 3;
                 var indices = new IndexBuffer(triangles * IndexTriangle.GetSizeInShortInts());
@@ -208,9 +192,21 @@ namespace RevitDevKit.Core.Show
                     indexStream.AddTriangle(new IndexTriangle(3 * i, 3 * i + 1, 3 * i + 2));
                 indices.Unmap();
 
-                yield return new Batch(vertices, count, indices, triangles * IndexTriangle.GetSizeInShortInts(), VertexFormatBits.PositionNormalColored,
-                    PrimitiveType.TriangleList, triangles, FaceTransparency / 255.0);
+                yield return new Batch(vertices, count, indices, triangles * IndexTriangle.GetSizeInShortInts(),
+                    PrimitiveType.TriangleList, triangles, shape.Color, FaceTransparency / 255.0);
             }
+        }
+
+        private static VertexBuffer Vertices(IReadOnlyList<XYZ> points, int start, int count)
+        {
+            var size = count * VertexPosition.GetSizeInFloats();
+            var vertices = new VertexBuffer(size);
+            vertices.Map(size);
+            var stream = vertices.GetVertexStreamPosition();
+            for (var i = 0; i < count; i++)
+                stream.AddVertex(new VertexPosition(points[start + i]));
+            vertices.Unmap();
+            return vertices;
         }
 
         private static Outline Bounds(IEnumerable<ShownShape> shapes)
@@ -227,16 +223,18 @@ namespace RevitDevKit.Core.Show
 
         private sealed class Batch : IDisposable
         {
-            public Batch(VertexBuffer vertices, int vertexCount, IndexBuffer indices, int indexCount, VertexFormatBits format,
-                PrimitiveType primitive, int primitiveCount, double? transparency)
+            public Batch(VertexBuffer vertices, int vertexCount, IndexBuffer indices, int indexCount,
+                PrimitiveType primitive, int primitiveCount, Color color, double transparency)
             {
                 Vertices = vertices;
                 VertexCount = vertexCount;
                 Indices = indices;
                 IndexCount = indexCount;
-                Format = new VertexFormat(format);
-                Effect = new EffectInstance(format);
-                if (transparency.HasValue) Effect.SetTransparency(transparency.Value);
+                // Revit 2026 swaps red and blue in vertex colors
+                Format = new VertexFormat(VertexFormatBits.Position);
+                Effect = new EffectInstance(VertexFormatBits.Position);
+                Effect.SetColor(color);
+                Effect.SetTransparency(transparency);
                 Primitive = primitive;
                 PrimitiveCount = primitiveCount;
             }

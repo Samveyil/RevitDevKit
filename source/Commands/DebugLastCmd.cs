@@ -1,6 +1,7 @@
 using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
+using RevitDevKit.Core.Output;
 using RevitDevKit.Core.Running;
 using RevitDevKit.Localization;
 
@@ -30,6 +31,7 @@ namespace RevitDevKit.Commands
             if (!DebugLaunch.TryAttach(request.SourceDll))
                 return Result.Cancelled;
 
+            if (ConsoleOptions.ClearOnRun) ConsoleOutput.Clear();
             RevitTaskRunner.RunOne(request, commandData);
             return Result.Succeeded;
         }
