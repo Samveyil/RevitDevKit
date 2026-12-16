@@ -203,7 +203,7 @@ namespace RevitDevKit.UI.ScriptEditor
             }
 
             // Not every caller has a WPF sync context.
-            _editor.Dispatcher.BeginInvoke(new Action(() => EditorGuard.Run(() => Show(list, pending, line, afterAngle))));
+            _ = _editor.Dispatcher.BeginInvoke(new Action(() => EditorGuard.Run(() => Show(list, pending, line, afterAngle))));
         }
 
         private void Show(ScriptCompletionList list, CancellationTokenSource pending, DocumentLine line, bool afterAngle)
@@ -311,7 +311,7 @@ namespace RevitDevKit.UI.ScriptEditor
                 return;
             }
 
-            _editor.Dispatcher.BeginInvoke(new Action(() => EditorGuard.Run(() => ShowSignatures(signatures, list, pending))));
+            _ = _editor.Dispatcher.BeginInvoke(new Action(() => EditorGuard.Run(() => ShowSignatures(signatures, list, pending))));
         }
 
         private void ShowSignatures(ScriptSignatures signatures, ScriptCompletionList list, CancellationTokenSource pending)

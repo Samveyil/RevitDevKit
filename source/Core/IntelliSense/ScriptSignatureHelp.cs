@@ -70,7 +70,7 @@ namespace RevitDevKit.Core.IntelliSense
 
             var argumentIndex = arguments.Arguments.GetSeparators().Count(s => s.SpanStart < position);
             var resolved = model.GetSymbolInfo(arguments.Parent, token).Symbol;
-            var selected = overloads.FindIndex(m => m.Equals(resolved));
+            var selected = overloads.FindIndex(m => SymbolEqualityComparer.Default.Equals(m, resolved));
             if (selected < 0)
                 selected = Math.Max(0, overloads.FindIndex(m => ParameterType(m, argumentIndex) != null));
 
@@ -210,7 +210,7 @@ namespace RevitDevKit.Core.IntelliSense
             }
 
             // Enum and its values like VS lists them, qualified when needed. A huge enum (BuiltInCategory) gets its name only.
-            foreach (var enumType in expected.Where(t => t.TypeKind == TypeKind.Enum).Distinct())
+            foreach (var enumType in expected.Where(t => t.TypeKind == TypeKind.Enum).Distinct<ITypeSymbol>(SymbolEqualityComparer.Default))
             {
                 var typeName = enumType.ToMinimalDisplayString(script.Model, position);
                 if (!names.Contains(typeName))

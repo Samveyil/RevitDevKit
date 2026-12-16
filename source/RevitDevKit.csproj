@@ -149,6 +149,11 @@
 				<Reference Include="System.Windows.Forms" />
 				<Reference Include="WindowsFormsIntegration" />
 			</ItemGroup>
+
+			<PropertyGroup>
+				<!-- Roslyn 3.11 also reports grouping by name -->
+				<NoWarn>$(NoWarn);RS1024</NoWarn>
+			</PropertyGroup>
 		</When>
 		<Otherwise>
 			<ItemGroup>

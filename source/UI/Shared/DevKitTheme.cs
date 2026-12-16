@@ -66,7 +66,7 @@ namespace RevitDevKit.UI.Shared
             [FrameKey] = (Rgb(0xC8C8C8), Rgb(0x434A54))
         };
 
-        private static bool _revitDark;
+        private static bool _revitDark = false;
         private static bool _announcedRevitDark;
 
         public static bool IsDark { get; private set; }
