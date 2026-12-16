@@ -3,6 +3,19 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-16
+
+### Fixed
+- Script Editor and Add-in Explorer could close by themselves, with unsaved scripts, if a Revit tooltip was on screen when they opened.
+- `Show` draws in the right colors in Revit 2026: red was blue, and faces were gray.
+- **Refresh** on the Applications tab works in Revit 2025 and newer. If it fails, the ribbon stays as it was.
+- Geometry passed to `Debug.WriteLine` is drawn in Revit 2025 and newer.
+- A transaction cancelled in Revit's error dialog is reported in the console instead of passing as committed.
+- Line numbers in a script's call stack match the editor.
+- Repeat Last clears the console when **Clear console** is on.
+- Revit stays in front after Script Editor or Add-in Explorer is closed.
+- Settings are saved even if another program holds the file for a moment.
+
 ## [1.1.0] - 2026-12-16
 
 ### Added
@@ -47,5 +60,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Older versions are on the [Releases](https://github.com/Samveyil/RevitDevKit/releases) page.
 
+[1.1.1]: https://github.com/Samveyil/RevitDevKit/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/Samveyil/RevitDevKit/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Samveyil/RevitDevKit/compare/v0.9.3...v1.0.0
