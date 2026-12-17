@@ -52,7 +52,8 @@ namespace RevitDevKit.Core.Compiler
 #endif
         }
 
-        internal static bool IsSatellite(AssemblyName name) => !name.CultureName.IsNullOrEmpty();
+        // No ExtStorage here, resolving it calls this
+        internal static bool IsSatellite(AssemblyName name) => !string.IsNullOrEmpty(name.CultureName);
 
         // "ru\MyAddin.resources" for a satellite
         internal static string RelativeName(AssemblyName name) => Path.Combine(name.CultureName ?? string.Empty, name.Name);
