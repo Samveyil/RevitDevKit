@@ -71,7 +71,7 @@ namespace RevitDevKit.Core.Compiler
                     emitResult = compilation.Emit(
                         peStream,
                         pdbStream,
-                        options: new EmitOptions(debugInformationFormat: DebugInformationFormat.PortablePdb));
+                        options: new EmitOptions(debugInformationFormat: PdbFormat(debugFile)));
                 }
                 catch (Exception ex)
                 {
@@ -133,6 +133,15 @@ namespace RevitDevKit.Core.Compiler
                     ElapsedMs = sw.ElapsedMilliseconds
                 };
             }
+        }
+
+        private static DebugInformationFormat PdbFormat(string debugFile)
+        {
+#if NETFRAMEWORK
+            // Revit 2024 and older show no line numbers from portable PDBs
+            if (debugFile == null) return DebugInformationFormat.Pdb;
+#endif
+            return DebugInformationFormat.PortablePdb;
         }
 
         // With* instead of constructors: Revit may load another Roslyn. DEBUG/TRACE keep [Conditional] calls.
