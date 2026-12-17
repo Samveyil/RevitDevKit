@@ -52,6 +52,11 @@ namespace RevitDevKit.Core.Compiler
 #endif
         }
 
+        internal static bool IsSatellite(AssemblyName name) => !name.CultureName.IsNullOrEmpty();
+
+        // "ru\MyAddin.resources" for a satellite
+        internal static string RelativeName(AssemblyName name) => Path.Combine(name.CultureName ?? string.Empty, name.Name);
+
         // From a shadow copy so the original stays unlocked. .NET Framework can't unload it; .NET 8 uses a collectible context.
         public static LoadedAssembly LoadFromFile(string path)
         {
@@ -180,7 +185,7 @@ namespace RevitDevKit.Core.Compiler
                     var requester = args.RequestingAssembly;
                     if (requester == null || !Folders.TryGetValue(requester, out var folder)) return null;
 
-                    var name = new AssemblyName(args.Name).Name;
+                    var name = RelativeName(new AssemblyName(args.Name));
 
                     lock (Sync)
                     {
@@ -247,10 +252,29 @@ namespace RevitDevKit.Core.Compiler
         }
 #endif
 
+        private static void CopySatellites(string sourceDir, string targetDir)
+        {
+            foreach (var dir in Directory.GetDirectories(sourceDir))
+            {
+                try
+                {
+                    var files = Directory.GetFiles(dir, "*.resources.dll");
+                    if (files.Length == 0) continue;
+
+                    var target = Path.Combine(targetDir, Path.GetFileName(dir));
+                    Directory.CreateDirectory(target);
+                    foreach (var file in files) File.Copy(file, Path.Combine(target, Path.GetFileName(file)), true);
+                }
+                catch { }
+            }
+        }
+
         private static void CopyWithSiblings(string sourceDir, string targetDir)
         {
             if (sourceDir.IsNullOrEmpty() || !Directory.Exists(sourceDir))
                 return;
+
+            CopySatellites(sourceDir, targetDir);
 
             foreach (var file in Directory.GetFiles(sourceDir))
             {
@@ -292,6 +316,12 @@ namespace RevitDevKit.Core.Compiler
 
             protected override Assembly Load(AssemblyName assemblyName)
             {
+                if (IsSatellite(assemblyName))
+                {
+                    var satellite = _probeDir == null ? null : Path.Combine(_probeDir, RelativeName(assemblyName) + ".dll");
+                    return File.Exists(satellite) ? LoadFromAssemblyPath(satellite) : null;
+                }
+
                 var shared = Loaded(Host, assemblyName) ?? Loaded(Default, assemblyName);
                 if (shared != null) return shared;
 

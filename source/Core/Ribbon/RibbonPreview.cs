@@ -243,7 +243,8 @@ namespace RevitDevKit.Core.Ribbon
         {
             try
             {
-                var name = new AssemblyName(args.Name).Name;
+                var requested = new AssemblyName(args.Name);
+                var name = ScriptAssemblyLoader.RelativeName(requested);
 
                 var own = args.RequestingAssembly == null
                     ? null
@@ -251,6 +252,9 @@ namespace RevitDevKit.Core.Ribbon
 
                 if (own != null)
                     return own.TryLoad(name);
+
+                // .NET Framework asks again with the requester
+                if (ScriptAssemblyLoader.IsSatellite(requested)) return null;
 
                 for (var i = Folders.Count - 1; i >= 0; i--)
                 {
@@ -308,7 +312,9 @@ namespace RevitDevKit.Core.Ribbon
                     return same;
                 }
 
-                return Load(path);
+                loaded = Assembly.LoadFile(path);
+                _loaded[name] = loaded;
+                return loaded;
             }
 
             private static Assembly SameFile(string name, string path)
