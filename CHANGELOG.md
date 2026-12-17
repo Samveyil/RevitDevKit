@@ -13,9 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Script Editor and Add-in Explorer could close by themselves, with unsaved scripts, if a Revit tooltip was on screen when they opened.
 - `Show` draws in the right colors in Revit 2026: red was blue, and faces were gray.
 - **Refresh** on the Applications tab works in Revit 2025 and newer. If it fails, the ribbon stays as it was.
+- Translated texts (`ru\MyAddin.resources.dll`) are used after **Refresh** on the Applications tab and for commands run from Add-in Explorer.
 - Geometry passed to `Debug.WriteLine` is drawn in Revit 2025 and newer.
 - A transaction cancelled in Revit's error dialog is reported in the console instead of passing as committed.
-- Line numbers in a script's call stack match the editor.
+- A script's call stack shows line numbers in Revit 2024 and older, and they match the editor in all versions.
 - Repeat Last clears the console when **Clear console** is on.
 - Revit stays in front after Script Editor or Add-in Explorer is closed.
 - Settings are saved even if another program holds the file for a moment.
